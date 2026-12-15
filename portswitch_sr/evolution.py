@@ -27,14 +27,35 @@ def translate(text, symbols):
     return visit(ast.parse(text, mode='eval').body)
 
 
-def islands(env, expressions, y, indices, seed, iterations, *, limit=4096):
+def sample_rows(env, y, indices, seed, limit, edge_sampling):
+    """Sample only fitted indices, optionally reserving half of each class for edges."""
+    if len(indices) <= limit:
+        return indices
+    rng = np.random.default_rng(seed)
+    changed = np.zeros(len(indices), dtype=bool)
+    if edge_sampling:
+        for name in env:
+            if name.startswith('G') and name[1:].isdigit() and name+'_prev' in env:
+                changed |= (env[name][indices] > 0) != (env[name+'_prev'][indices] > 0)
+    selected = []
+    for b in (0, 1):
+        mask = y[indices] == b
+        quota = min(int(mask.sum()), limit//2)
+        if edge_sampling:
+            edges = np.flatnonzero(mask & changed)
+            chosen = rng.choice(edges, min(quota//2, len(edges)), replace=False)
+            mask[chosen] = False
+            selected.append(indices[chosen])
+            quota -= len(chosen)
+        selected.append(rng.choice(indices[mask], quota, replace=False))
+    return np.concatenate(selected)
+
+
+def islands(env, expressions, y, indices, seed, iterations, *, limit=4096, edge_sampling=False):
     """Stratified by label for rare events. Pareto replay uses full trace counts."""
     from pysr import PySRRegressor
     import sympy as sp
-    rng = np.random.default_rng(seed)
-    if len(indices) > limit:
-        strata = [indices[y[indices] == b] for b in (0, 1)]
-        indices = np.concatenate([rng.choice(s, min(len(s), limit//2), replace=False) for s in strata])
+    indices = sample_rows(env, y, indices, seed, limit, edge_sampling)
     if len(np.unique(y[indices])) < 2:
         return []
     # Give PySR both physical predicates and the real leaves that they use.

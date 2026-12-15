@@ -1,0 +1,12 @@
+{
+  "common": {"iterations":8,"steps":14,"width":14,"max_depth":30,"parameters":{"eps_i":1e-6},"fraction":0.2,"blocks":53,"tune":true,"residual_steps":6,"gap":2},
+  "seeds": [97, 211],
+  "methods": {
+    "control": {},
+    "margin": {"voltage_margin":true},
+    "events": {"edge_sampling":true},
+    "diverse": {"diverse":true},
+    "penalty": {"regression_cost":2},
+    "combined": {"edge_sampling":true,"voltage_margin":true,"diverse":true,"regression_cost":2}
+  }
+}

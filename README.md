@@ -4,6 +4,8 @@
 
 Discover explicit converter switching rules from recorded port responses. This research preview provides a shared Python trainer, a PySR backend, four newly fitted models and portable scalar kernels. The same search code handles different numbers of gates and switch groups. Each fit learns its own expressions.
 
+**Run 06** introduces [grouped parallel search](docs/parallel.md) and [exact X audits](docs/run06.md). Any binary switching error fails the measured check. Only ANPC has zero X errors on all currently evaluated development and original holdout trajectories. The latest experiments leave the published snapshots in place.
+
 **Run 05** adds optional gate-edge calibration and two versioned [NPC and TNPC candidates](models/run05). The original four snapshots remain available.
 
 ## Run without study data

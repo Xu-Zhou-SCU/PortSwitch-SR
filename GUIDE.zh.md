@@ -2,9 +2,22 @@
 
 本版本只处理 PortSwitch-SR。目标是让不同换流器共用一套符号回归程序。拓扑差异由输入列、门极配置和对称置换描述，各自得到一组显式表达式。论文中的历史模型和本仓库中新训练的模型需要分别评价。
 
+## 第 6 轮的 X 验收与并行搜索
+
+X 表示是否导通，二极管和 IGBT 导通均计为 1。任意工况、任意器件单步或状态递推错一个 X，就不能判为通过。迁移工况需要另测，缺测不算通过。S 改善不能抵消 X 错误。现有模型和上轮版本均已保留。[试验记录](docs/run06.md) 汇总全部四类模型的错误数。
+
+~~~bash
+python -m portswitch_sr sweep data/tnpc/train.npz --plan examples/x_guard.json --workers 4 --out runs/tnpc-cv --require-zero-x
+python -m portswitch_sr audit models/TNPC/model.json models/run05/TNPC/model.json data/tnpc/test.npz --out runs/tnpc-audit.json --require-zero-x
+~~~
+
+第一条命令只从开发包中按整条轨迹轮流留出验证组，拟合侧的验证窗后再隔离两个历史步。第二条命令用两版冻结模型重放同一组记录，分别统计误导通、漏导通、纠正及新增错误。带严格参数时，第一条命令中任一方法有 X 错误，或第二条命令中候选有 X 错误，保存报告后返回退出码 1。检查结果保存在新目录或新文件，禁止用留出数据选择阈值。训练和验证需要原始录波，安装验证可使用[合成示例](docs/parallel.md)。
+
+全门极闭锁时仍可能由二极管导通。启用 x_blocked 可以搜索该条件下的物理判据，x_limited 在电压变化不超过上步电压幅值时尝试一阶外推，优先保留含正向压降的比较式。搜索和复核不使用工况号、时间戳或通道特例。TNPC 两折验证的闭锁段由 39,877 错降至 0，其他时段仍错 2,491 项。NPC 和储能 VSC 仍需要新的激励及误差分析。
+
 ## 从哪里开始
 
-[第 5 轮 NPC 和 TNPC](models/run05/README.md) 为另存的新候选，前四轮模型保留在原目录。使用新版时把示例配置路径改为 `models/run05/TNPC/config.json` 或 `models/run05/NPC/config.json`。训练参数 `residual_steps` 默认是 0，设为正整数可启用区间搜索。程序在开发集的拟合部分搜索各门极上升沿、下降沿或无门极限制时的电压及电流区间。每次只接受能净减少至少 4 个拟合错误的表达式，再通过复杂度和验证集筛选。
+[第 5 轮 NPC 和 TNPC](models/run05/README.md) 为另存的新候选，前四轮模型保留在原目录。使用新版时把示例配置路径改为 `models/run05/TNPC/config.json` 或 `models/run05/NPC/config.json`。训练参数 `residual_steps` 默认是 0，设为正整数可启用区间搜索。程序在开发集的拟合部分搜索各门极上升沿、下降沿或无门极限制时的电压及电流区间。第 5 轮每次只接受能净减少至少 4 个拟合错误的表达式，再通过复杂度和验证集筛选。
 
 第 5 轮在已使用的留出工况上，NPC 路径错误从 380 降到 17，TNPC 从 292 降到 15。NPC 仍新增了 3 个误判。10 μs 模型移至 5 μs 时，路径错误从 5,009 降到 3,905，其中 80 项为新增错误。上述结果用于跟踪开发进展，仍需全新工况和闭环仿真。
 

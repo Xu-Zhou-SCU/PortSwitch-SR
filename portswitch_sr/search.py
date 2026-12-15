@@ -99,13 +99,28 @@ def permute(names, spec, count):
 
 
 def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual_steps=0,
-        parameters=None, symmetries=(), fraction=.2, blocks=10, tune=True, verbose=False):
+        parameters=None, symmetries=(), fraction=.2, blocks=10, tune=True, verbose=False,
+        voltage_margin=False, edge_sampling=False, diverse=False, regression_cost=1, gap=0,
+        x_min_gain=4, x_blocked=False, x_tail_steps=0, x_support=2, x_limited=False):
     """Fit only training traces, reserving chronological windows for validation."""
     if min(steps, iterations, residual_steps) < 0 or width < 1 or max_depth < 8:
         raise ValueError("Invalid search budget")
+    if type(regression_cost) is not int or regression_cost < 1 or type(gap) is not int or gap < 0:
+        raise ValueError("Expected integer regression_cost >= 1 and gap >= 0")
+    if type(x_min_gain) is not int or x_min_gain < 1:
+        raise ValueError("Expected integer x_min_gain >= 1")
+    if (type(x_limited) is not bool or (x_limited and not x_blocked)
+            or type(x_blocked) is not bool or type(x_tail_steps) is not int or x_tail_steps < 0
+            or type(x_support) is not int or x_support < 2):
+        raise ValueError("Use x_limited only with x_blocked, integer x_tail_steps >= 0 and x_support >= 2")
     parameters = parameters or {}
     n = len(data.channels)
     valid = data.split(fraction, blocks)
+    train = ~valid
+    for lag in range(1, min(gap+1, len(valid))):
+        train[lag:] &= ~(valid[:-lag] & (data.group[lag:] == data.group[:-lag]))
+    if not train.any():
+        raise ValueError("No training rows remain after the history gap")
     env = dict(zip(data.names, data.X.T))
     def bits(e):
         return pack(np.broadcast_to(evaluate(e, env), len(data.X)) > .5)
@@ -118,8 +133,8 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
         for task, target, domain in [('on',on,np.ones_like(on)),('igbt',data.y[:,j] == 2, on & enabled)]:
             if not domain.any():
                 continue
-            rows = np.flatnonzero(domain & ~valid)
-            tr, va, truth = pack(domain & ~valid), pack(domain & valid), pack(target)
+            rows = np.flatnonzero(domain & train)
+            tr, va, truth = pack(domain & train), pack(domain & valid), pack(target)
             pool = {}
             def add(e, origin):
                 if depth(e) <= max_depth:
@@ -130,16 +145,30 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
             if iterations and len(rows):
                 rank = sorted(bank, key=lambda a: min(((a[0]^truth)&tr).bit_count(),
                                                       ((~a[0]^truth)&tr).bit_count()))
-                top = [e for _, e in rank[:16]]
+                if diverse:
+                    seen = set()
+                    top = []
+                    for b, e in rank:
+                        signature = min(b & tr, ~b & tr)
+                        if signature and signature not in seen:
+                            seen.add(signature)
+                            top.append(e)
+                        if len(top) == 16:
+                            break
+                else:
+                    top = [e for _, e in rank[:16]]
                 raw = [k for k in (gate, f'ice{j+1}_prev',f'vce{j+1}_prev','vfvd') if k in env]
-                for e in islands(env, top+raw, target, rows, seed+j, iterations):
+                for e in islands(env, top+raw, target, rows, seed+j, iterations,
+                                 edge_sampling=edge_sampling):
                     add(e, 'pysr')
                     if depth(e) <= max_depth:
                         bank.append((bits(e),e))
             for base in candidate_set(bank, truth, tr, steps, width, max_depth):
                 add(base, 'boolean')
             if residual_steps:
-                for e in refine_windows(base, env, rows, target, residual_steps, max_depth):
+                for e in refine_windows(base, env, rows, target, residual_steps, max_depth,
+                                        min_gain=x_min_gain if task == 'on' else 4,
+                                        voltage_margin=voltage_margin, regression_cost=regression_cost):
                     add(e, 'residual')
             if verbose:
                 print(f"{data.channels[j]} {task}: {len(pool)} candidates", flush=True)
@@ -180,6 +209,17 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
     rules = []
     for j in range(n):
         on, path = chosen.get((j,'on'),0), chosen.get((j,'igbt'),0)
+        if x_blocked or x_tail_steps:
+            from .guard import guard_x
+            on, edits = guard_x(on, j+1, env, data.y[:, j] > 0, train, valid, blocked=x_blocked,
+                                steps=x_tail_steps, support=x_support, max_depth=max_depth,
+                                eps_u=parameters.get('eps_u', 0.), limited=x_limited)
+            entry = report[f'{data.channels[j]}.on']
+            entry['x_refinement'] = edits
+            misses = (evaluate(on, env) > .5) != (data.y[:, j] > 0)
+            entry['final_x'] = dict(fit_errors=int(np.count_nonzero(misses & train)),
+                                    validation_errors=int(np.count_nonzero(misses & valid)),
+                                    nodes=cost(on))
         # Projection: the switch may conduct through the diode without gate enablement.
         gate = f'G{j+1}'
         rules.append(op('mul',on,op('add',1,op('and',op('pos',gate),path)))
@@ -188,4 +228,8 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
                 state_codes={"off":0,"diode":1,"igbt":2},
                 search=dict(iterations=iterations,seed=seed,steps=steps,width=width,
                             max_depth=max_depth,parameters=parameters,symmetries=symmetries,
-                            fraction=fraction,blocks=blocks,tune=tune,residual_steps=residual_steps)), report
+                            fraction=fraction,blocks=blocks,tune=tune,residual_steps=residual_steps,
+                            voltage_margin=voltage_margin,edge_sampling=edge_sampling,
+                            diverse=diverse,regression_cost=regression_cost,gap=gap,
+                            x_min_gain=x_min_gain, x_blocked=x_blocked,
+                            x_tail_steps=x_tail_steps, x_support=x_support, x_limited=x_limited)), report

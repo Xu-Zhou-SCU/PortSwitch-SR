@@ -29,7 +29,7 @@ class Trace:
         for k, name in enumerate(names):
             if not re.fullmatch(r'G[1-9]\d*|vfvd|[A-Za-z][A-Za-z0-9_]*_prev(?:[2-9]|[1-9]\d+)?', name):
                 raise ValueError(f"Only current gates, vfvd and completed histories allowed: {name}")
-            if re.fullmatch(r's\d+_prev', name) and not np.isin(x[:, k], [0, 1, 2]).all():
+            if re.fullmatch(r's\d+_prev\d*', name) and not np.isin(x[:, k], [0, 1, 2]).all():
                 raise ValueError("State memory uses 0 off, 1 diode, 2 IGBT")
             if name == 'vfvd' and (x[:, k] < 0).any():
                 raise ValueError("Forward voltage drop must be nonnegative")
@@ -193,6 +193,10 @@ def _scores(data, pred):
 
 
 def recursive_replay(model, data):
+    return _scores(data, recursive_predictions(model, data))
+
+
+def recursive_predictions(model, data):
     """Sequential path-state feedback, still using recorded electrical histories."""
     import importlib.util
     from tempfile import TemporaryDirectory
@@ -207,13 +211,21 @@ def recursive_replay(model, data):
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         step = module.step
-        slots = [(data.names.index(f's{j+1}_prev'), j) for j in range(len(data.channels))
-                 if f's{j+1}_prev' in data.names]
+        slots = []
+        for pos, name in enumerate(data.names):
+            match = re.fullmatch(r's([1-9]\d*)_prev(\d*)', name)
+            if match:
+                j = int(match[1])-1
+                if j >= len(data.channels):
+                    raise ValueError("State history refers to an unknown channel")
+                slots.append((pos, j, int(match[2] or 1)))
         out = np.empty_like(data.y)
         for k, row in enumerate(data.X):
             x = row.copy()
-            if k and data.group[k] == data.group[k-1]:
-                for position, j in slots:
-                    x[position] = out[k-1, j]
+            if k == 0 or data.group[k] != data.group[k-1]:
+                start = k
+            for position, j, lag in slots:
+                if k-start >= lag:
+                    x[position] = out[k-lag, j]
             out[k] = step(x)
-    return _scores(data, out)
+    return out

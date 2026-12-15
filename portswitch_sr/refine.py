@@ -30,15 +30,21 @@ def _predicate(signal, left, right):
     return lower or upper or 1
 
 
-def _signals(env):
+def _signals(env, voltage_margin=False):
     for name in env:
         if not name.startswith(('ice', 'io', 'vce')) or not name.endswith('_prev'):
             continue
-        yield name
+        signal = name
+        if voltage_margin and name.startswith('vce') and 'vfvd' in env:
+            # Keep the original orientation. Subtract the forward drop in
+            # the observed direction and preserve exact zero at the origin.
+            sign = op('sub', op('pos', name), op('neg', name))
+            signal = op('sub', name, op('mul', sign, 'vfvd'))
+        yield signal
         if name+'2' in env:
             delta = op('sub', name, name+'2')
             yield delta
-            yield op('add', name, delta)
+            yield op('add', signal, delta)
 
 
 def _contexts(env):
@@ -52,7 +58,8 @@ def _contexts(env):
             yield op('and', old, op('not', now))
 
 
-def refine_windows(seed, env, rows, target, steps, max_depth, min_gain=4):
+def refine_windows(seed, env, rows, target, steps, max_depth, min_gain=4,
+                   voltage_margin=False, regression_cost=1):
     """Learn additions and vetoes on fit rows only, with unit misclassification loss."""
     if not len(rows):
         return
@@ -65,7 +72,7 @@ def refine_windows(seed, env, rows, target, steps, max_depth, min_gain=4):
         if np.count_nonzero(current != y) < min_gain:
             return
         if not ordered:
-            for signal in _signals(local):
+            for signal in _signals(local, voltage_margin):
                 x = evaluate(signal, local)
                 if not np.isfinite(x).all() or np.min(x) == np.max(x):
                     continue
@@ -76,7 +83,7 @@ def refine_windows(seed, env, rows, target, steps, max_depth, min_gain=4):
             active = current != grow
             if np.count_nonzero(active & (y == grow)) < min_gain:
                 continue
-            rewards = np.where(y == grow, 1, -1)
+            rewards = np.where(y == grow, 1, -regression_cost)
             for edge in _contexts(local):
                 domain = active if edge is None else active & (evaluate(edge, local) > .5)
                 possible = np.count_nonzero(domain & (y == grow))

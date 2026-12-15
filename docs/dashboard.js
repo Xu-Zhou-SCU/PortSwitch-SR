@@ -28,8 +28,15 @@
   const list = value => Array.isArray(value) ? value.filter(item => item && typeof item === 'object') : [];
   const date = value => Number.isFinite(Date.parse(value)) ? formatDate.format(new Date(value)) : value || '未记录';
   const validPct = value => Number.isFinite(value) && value >= 0 && value <= 100;
-  const percent = value => validPct(value) ? value.toFixed(4) + '%' : '—';
-  const samples = n => Number.isSafeInteger(n) && n >= 0 ? n.toLocaleString('en-US') : '—';
+  const validCount = n => Number.isSafeInteger(n) && n >= 0;
+  const samples = n => validCount(n) ? n.toLocaleString('en-US') : '—';
+  const errorsText = n => validCount(n) ? samples(n) : '待测';
+  function percent(value, errors) {
+    if (!validPct(value)) return '—';
+    const rounded = value.toFixed(4);
+    if (rounded === '100.0000' && (value < 100 || errors > 0)) return '<100%';
+    return rounded + '%';
+  }
   const state = value => Object.hasOwn(stateNames, value) ? value : 'pending';
   function badge(value) {
     return el('span', 'badge ' + state(value), Object.hasOwn(stateNames, value) ? stateNames[value] : '暂无状态');
@@ -45,12 +52,99 @@
     }
     return box;
   }
+  // The zero-error criterion uses integer label counts, never rounded accuracy.
+  function checkX(model) {
+    const counts = [['单步', model.xErrors], ['递推', model.feedbackXErrors]];
+    if (Object.hasOwn(model, 'transferXErrors')) counts.push(['迁移', model.transferXErrors]);
+    const failed = counts.some(([, n]) => validCount(n) && n > 0);
+    const zero = counts.every(([, n]) => n === 0);
+    const result = failed ? 'failed' : zero ? 'zero' : 'waiting';
+    const check = el('div', 'x-check ' + result);
+    check.append(el('strong', '', failed ? 'X 未通过' : zero ? '仅已测轨迹 X 零错' : 'X 待测'));
+    const detail = el('div', 'x-counts');
+    for (const [label, n] of counts) {
+      const item = el('span', '', label + ' ');
+      item.append(el('b', validCount(n) && n > 0 ? 'failed' : '', errorsText(n)));
+      detail.append(item);
+    }
+    check.append(detail);
+    return { result, check };
+  }
+  // The public snapshot supplies paired validation counts per method. Never
+  // substitute a fit score or a held-out test result for missing validation.
+  function renderSearch(search) {
+    const show = !!search && typeof search === 'object' && !Array.isArray(search);
+    find('search').hidden = find('search-link').hidden = !show;
+    if (!show) return;
+    const groups = list(search.series);
+    const batch = find('batch');
+    find('batch-label').hidden = !groups.length;
+    if (groups.length) {
+      const current = batch.value;
+      batch.replaceChildren(...groups.map(b => new Option(b.title, b.id)));
+      search = groups.find(b => b.id === current) || groups[0];
+      batch.value = search.id;
+    }
+    const visibleText = value => typeof value === 'string'
+      && !/(?:[a-z]:[\\/]|\\\\|file:\/\/|\/(?:home|Users|mnt|tmp|private|var|opt)\/)/i.test(value)
+      ? value.trim() : '';
+    const runs = (n, total) => samples(n) + ' / ' + samples(total);
+    find('search-title').textContent = visibleText(search.title);
+    find('search-note').textContent = visibleText(search.note);
+    const stats = find('search-stats');
+    stats.replaceChildren();
+    for (const [label, value] of [
+      ['进程数', samples(search.parallel)], ['每种方法的标签数', samples(search.labels)],
+      ['已完成', runs(search.done, search.total)]
+    ]) {
+      if (value === '—' || value === '— / —') continue;
+      const item = el('span', '', label + ' ');
+      item.append(el('strong', '', value));
+      stats.append(item);
+    }
+    const fragment = document.createDocumentFragment();
+    for (const method of list(search.methods)) {
+      const row = el('article', 'method-grid method');
+      const title = el('div', 'method-title');
+      title.append(el('h3', '', visibleText(method.name) || '未命名方法'));
+      const counts = [method.xErrors, method.oneStepX];
+      const failure = counts.some(n => validCount(n) && n > 0);
+      const zero = counts.every(n => n === 0) && method.total > 0 && method.runs === method.total;
+      title.append(el('small', failure ? 'failed' : zero ? 'zero' : 'missing',
+                      failure ? 'X 未通过' : zero ? '本批 X 零错' : 'X 待测'));
+      const progress = field('已完成 / 总试验', [['', runs(method.runs, method.total)]]);
+      if (Number.isSafeInteger(method.total) && method.total > 0 &&
+          Number.isSafeInteger(method.runs) && method.runs >= 0 && method.runs <= method.total) {
+        const bar = el('progress');
+        bar.setAttribute('aria-hidden', 'true');
+        bar.max = method.total;
+        bar.value = method.runs;
+        progress.append(bar);
+      }
+      const errors = field('递推错误数', [['X', errorsText(method.xErrors)], ['S', errorsText(method.sErrors)]]);
+      errors.classList.add('error-pair');
+      if (validCount(method.xErrors)) {
+        errors.querySelector('.metric').classList.add(method.xErrors > 0 ? 'failed' : 'zero');
+      }
+      const nodes = Number.isFinite(method.nodes) && method.nodes >= 0
+        ? method.nodes.toLocaleString('en-US', { maximumFractionDigits: 2 }) : '—';
+      const complexity = field('表达式节点数', [['', nodes]]);
+      row.append(title, progress, errors, complexity, el('p', 'note', visibleText(method.note) || ''));
+      fragment.append(row);
+    }
+    if (!fragment.childElementCount) fragment.append(el('p', 'empty', '暂无分方法试验记录，X 待测。'));
+    find('methods').replaceChildren(fragment);
+  }
   function renderModels(data) {
     const isAcc = view === 'accuracy';
+    const actualHeading = isAcc ? '新版单步实测' : '新版闭环实测';
+    find('actual-heading').textContent = actualHeading;
     const fragment = document.createDocumentFragment();
-    let tested = 0;
+    const totals = { failed: 0, zero: 0, waiting: 0 };
     for (const [name, ref] of Object.entries(reference)) {
       const model = data.models?.[name] || {};
+      const { result, check } = checkX(model);
+      totals[result]++;
       const row = el('article', 'row');
       const title = el('div', 'model');
       const heading = el('h3', '', name === 'VSC' ? '储能 VSC' : name);
@@ -67,16 +161,19 @@
       const paper = field('论文报告值', isAcc ? [['X', ref.x], ['S', ref.s]] : [['', ref.error]]);
       const hasError = (typeof model.rmse === 'string' && model.rmse.trim() !== '' && model.rmse !== '—')
         || (Number.isFinite(model.rmse) && model.rmse >= 0);
-      const actual = field('新版实测值', isAcc
-        ? [['X', percent(model.x)], ['S', percent(model.s)]]
+      const actual = field(actualHeading, isAcc
+        ? [['X', percent(model.x, model.xErrors)], ['S', percent(model.s)]]
         : [['', hasError ? model.rmse : '—']]);
       actual.classList.add('actual');
-      if (isAcc ? validPct(model.x) && validPct(model.s) : hasError) tested++;
-      row.append(title, stats, paper, actual, note);
+      row.append(title, check, stats, paper, actual, note);
       fragment.append(row);
     }
     find('rows').replaceChildren(fragment);
-    find('count').textContent = tested + ' / ' + Object.keys(reference).length + ' 项已完成新版测量';
+    find('count').replaceChildren(
+      el('b', totals.failed ? 'failed' : '', 'X 未通过 ' + totals.failed + ' 项'),
+      el('span', '', '已测轨迹零错 ' + totals.zero + ' 项'),
+      el('span', '', '待测 ' + totals.waiting + ' 项')
+    );
     find('key').textContent = isAcc
       ? 'X 为二值开关准确率，S 为导通路径准确率。新版列为整工况留出的单步实测值，训练样本数含验证窗。新旧划分不同，准确率仅供对照。'
       : '闭环 RMSE 衡量仿真电流与详细模型电流的均方根误差。储能 VSC 按论文表头列出 i_rms 与 i_avg。“—” 表示尚无可比数据。';
@@ -104,6 +201,7 @@
     }
     find('summary').textContent = data.summary || defaultSummary;
     find('updated').textContent = date(data.updated);
+    renderSearch(data.search);
     renderModels(data);
     const steps = list(data.steps);
     find('completed').textContent = steps.length
@@ -130,6 +228,7 @@
 
   // Classic scripts work on file:// without a local web server. Keep the last
   // verified snapshot on transient read errors while the data file is replaced.
+  find('batch').addEventListener('change', () => renderSearch(snapshot?.search));
   const refresh = find('refresh');
   function reload(manual = false) {
     if (refresh.disabled) return;
