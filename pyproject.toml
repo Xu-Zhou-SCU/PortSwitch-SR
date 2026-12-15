@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "portswitch-sr"
-version = "0.2.0.dev2"
+version = "0.2.0.dev3"
 description = "Physics-constrained symbolic discovery of converter switching rules"
 requires-python = ">=3.10"
 dependencies = ["numpy>=1.24"]

@@ -101,7 +101,8 @@ def permute(names, spec, count):
 def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual_steps=0,
         parameters=None, symmetries=(), fraction=.2, blocks=10, tune=True, verbose=False,
         voltage_margin=False, edge_sampling=False, diverse=False, regression_cost=1, gap=0,
-        x_min_gain=4, x_blocked=False, x_tail_steps=0, x_support=2, x_limited=False):
+        x_min_gain=4, x_blocked=False, x_tail_steps=0, x_support=2, x_limited=False,
+        x_hold='off', x_rails=None, x_span=4):
     """Fit only training traces, reserving chronological windows for validation."""
     if min(steps, iterations, residual_steps) < 0 or width < 1 or max_depth < 8:
         raise ValueError("Invalid search budget")
@@ -113,7 +114,11 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
             or type(x_blocked) is not bool or type(x_tail_steps) is not int or x_tail_steps < 0
             or type(x_support) is not int or x_support < 2):
         raise ValueError("Use x_limited only with x_blocked, integer x_tail_steps >= 0 and x_support >= 2")
+    if x_hold not in ('off', 'level', 'directional', 'agreement', 'weak', 'weak_limited'):
+        raise ValueError("Unknown x_hold mode")
     parameters = parameters or {}
+    from .balance import balance_edges, validate_rails
+    validate_rails(data.names, x_rails, x_span)
     n = len(data.channels)
     valid = data.split(fraction, blocks)
     train = ~valid
@@ -209,11 +214,17 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
     rules = []
     for j in range(n):
         on, path = chosen.get((j,'on'),0), chosen.get((j,'igbt'),0)
-        if x_blocked or x_tail_steps:
+        if x_blocked or x_tail_steps or x_hold != 'off' or x_rails is not None:
             from .guard import guard_x
             on, edits = guard_x(on, j+1, env, data.y[:, j] > 0, train, valid, blocked=x_blocked,
                                 steps=x_tail_steps, support=x_support, max_depth=max_depth,
-                                eps_u=parameters.get('eps_u', 0.), limited=x_limited)
+                                eps_u=parameters.get('eps_u', 0.), limited=x_limited, hold=x_hold,
+                                eps_i=parameters.get('eps_i', 0.))
+            if x_rails is not None:
+                on, extra = balance_edges(on, j+1, env, data.y[:, j] > 0, train, valid,
+                                          rails=x_rails, span=x_span, support=x_support,
+                                          eps_i=parameters.get('eps_i', 0.), max_depth=max_depth)
+                edits.extend(extra)
             entry = report[f'{data.channels[j]}.on']
             entry['x_refinement'] = edits
             misses = (evaluate(on, env) > .5) != (data.y[:, j] > 0)
@@ -232,4 +243,5 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
                             voltage_margin=voltage_margin,edge_sampling=edge_sampling,
                             diverse=diverse,regression_cost=regression_cost,gap=gap,
                             x_min_gain=x_min_gain, x_blocked=x_blocked,
-                            x_tail_steps=x_tail_steps, x_support=x_support, x_limited=x_limited)), report
+                            x_tail_steps=x_tail_steps, x_support=x_support, x_limited=x_limited,
+                            x_hold=x_hold, x_rails=x_rails, x_span=x_span)), report

@@ -71,6 +71,10 @@ def _validate_config(data, cfg):
             raise ValueError(f'{key} must be a boolean')
     if cfg.get('x_limited') and not cfg.get('x_blocked'):
         raise ValueError('x_limited requires x_blocked=true')
+    if cfg.get('x_hold', 'off') not in ('off', 'level', 'directional', 'agreement', 'weak', 'weak_limited'):
+        raise ValueError('Unknown x_hold mode')
+    from .balance import validate_rails
+    validate_rails(data.names, cfg.get('x_rails'), cfg.get('x_span', 4))
     fraction = cfg.get('fraction', .2)
     if type(fraction) not in (int, float) or not 0 < fraction < 1:
         raise ValueError('fraction must be in (0, 1)')

@@ -72,6 +72,44 @@
   }
   // The public snapshot supplies paired validation counts per method. Never
   // substitute a fit score or a held-out test result for missing validation.
+  // Each paired count row holds false ON, false OFF, fixed and newly wrong.
+  function addBreakdown(note, method) {
+    const slices = list(method.slices);
+    if (!slices.length) return;
+    const details = el('details', 'breakdown');
+    details.append(el('summary', '', '逐器件 X 错误'));
+    const chooser = el('select');
+    chooser.setAttribute('aria-label', method.name + ' 的种子和工况');
+    slices.forEach((v, i) => chooser.add(new Option('种子 ' + v.seed + ' · 工况 ' + v.group, i)));
+    const table = el('table');
+    const head = el('tr');
+    for (const heading of ['器件', '误导通', '漏导通', '修复', '新增']) head.append(el('th', '', heading));
+    table.createTHead().append(head);
+    const mode = el('select');
+    mode.setAttribute('aria-label', method.name + ' 的回放方式');
+    mode.add(new Option('单步', 'step'));
+    mode.add(new Option('递推', 'feedback'));
+    const body = table.createTBody();
+    const update = () => {
+      const data = slices[chooser.selectedIndex]?.[mode.value];
+      const rows = document.createDocumentFragment();
+      if (Array.isArray(data)) data.forEach((counts, i) => {
+        if (!Array.isArray(counts) || counts.length !== 4) return;
+        const row = el('tr');
+        row.append(el('th', '', 'S' + (i + 1)));
+        counts.forEach((n, j) => row.append(el('td', validCount(n) && n > 0 ?
+          (j === 2 ? 'zero' : 'failed') : '', errorsText(n))));
+        rows.append(row);
+      });
+      body.replaceChildren(rows);
+    };
+    chooser.addEventListener('change', update);
+    mode.addEventListener('change', update);
+    update();
+    details.append(chooser, mode, table);
+    note.append(details);
+  }
+
   function renderSearch(search) {
     const show = !!search && typeof search === 'object' && !Array.isArray(search);
     find('search').hidden = find('search-link').hidden = !show;
@@ -129,7 +167,9 @@
       const nodes = Number.isFinite(method.nodes) && method.nodes >= 0
         ? method.nodes.toLocaleString('en-US', { maximumFractionDigits: 2 }) : '—';
       const complexity = field('表达式节点数', [['', nodes]]);
-      row.append(title, progress, errors, complexity, el('p', 'note', visibleText(method.note) || ''));
+      const note = el('div', 'note', visibleText(method.note) || '');
+      addBreakdown(note, method);
+      row.append(title, progress, errors, complexity, note);
       fragment.append(row);
     }
     if (!fragment.childElementCount) fragment.append(el('p', 'empty', '暂无分方法试验记录，X 待测。'));

@@ -269,3 +269,12 @@ footer { padding-block: 24px 36px; justify-content: space-between; gap: 8px; col
 .batch:not([hidden]) { display:flex; align-items:center; flex-wrap:wrap; gap:10px; padding:0 var(--pad) 14px; font-size:14px; }
 .batch select { max-width:100%; font:inherit; color:var(--ink); background:white; padding:7px 12px; border:1px solid #b9cadb; border-radius:6px; }
 .method-title small { font-size:13px; font-weight:600; }
+
+.breakdown { margin-top: 6px; }
+.breakdown summary { cursor: pointer; font-weight: 600; color: var(--blue); }
+.breakdown select { color: var(--ink); background: white; border: 1px solid #b9cadb; border-radius: 5px; padding: 3px; font: inherit; font-size: 12px; max-width: 100%; margin: 7px 4px 6px 0; }
+.breakdown table { border-collapse: collapse; width: 100%; font-size: 12px; text-align: right; }
+.breakdown th, .breakdown td { border-bottom: 1px solid #e3ebf0; padding: 4px 1px; }
+.breakdown th:first-child { text-align: left; }
+.breakdown thead { background: #f4f8fb; }
+.method .note { min-width: 0; }
