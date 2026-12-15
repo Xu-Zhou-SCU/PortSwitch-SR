@@ -4,6 +4,8 @@
 
 Discover explicit converter switching rules from recorded port responses. This research preview provides a shared Python trainer, a PySR backend, four newly fitted models and portable scalar kernels. The same search code handles different numbers of gates and switch groups. Each fit learns its own expressions.
 
+**Run 09** adds [series voltage and separator agreement tests](docs/run09.md). In paired development folds, TNPC dropped from 36 to 10 X errors per seed and NPC from 33 to 27, with no newly wrong labels for the combined method. TNPC reached zero only when refitted and scored on the same development data. ANPC stayed at zero and storage VSC remained at 15 in grouped validation. No model was promoted.
+
 **Run 08** adds [weak-path, current reversal and driven-branch candidates](docs/run08.md) and a development-only rule protection tool. Per seed, grouped X errors fell from 61 to 36 for TNPC and 87 to 33 for NPC with zero newly wrong labels. Both cases still fail the binary criterion. Published models remain unchanged.
 
 **Run 07** adds [shared gate-hold and split-link voltage candidates](docs/run07.md). Paired development folds improved from 1,316 to 61 TNPC and 182 to 87 NPC binary errors per seed. A separate transfer check of the frozen VSC model found 838 false ON labels. No new candidate met the zero-X criterion.

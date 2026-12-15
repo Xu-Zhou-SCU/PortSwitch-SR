@@ -73,6 +73,9 @@ def _validate_config(data, cfg):
         raise ValueError('x_limited requires x_blocked=true')
     if cfg.get('x_hold', 'off') not in ('off', 'level', 'directional', 'agreement', 'weak', 'weak_limited'):
         raise ValueError('Unknown x_hold mode')
+    from .envelope import validate_settings
+    validate_settings(cfg.get('x_series_order', 0), cfg.get('x_envelope', 'off'),
+                      cfg.get('x_event_support', 4))
     from .drive import validate_drive
     validate_drive(cfg.get('x_drive', 'off'))
     from .diode import validate_diode

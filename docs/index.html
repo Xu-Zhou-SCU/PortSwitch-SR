@@ -54,9 +54,19 @@
     <noscript>请开启 JavaScript 以查看模型核验结果与项目进度。</noscript>
     <div id="notice" role="status"></div>
 
+    <section id="round" class="panel" hidden aria-labelledby="round-title">
+      <div class="head">
+        <h2 id="round-title">本轮开发集 · X 错误</h2>
+        <span id="round-label"></span>
+        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run09.md" target="_blank" rel="noopener noreferrer">方法与限制 ↗</a>
+      </div>
+      <div id="comparison"></div>
+      <div class="key" id="comparison-note"></div>
+    </section>
+
     <section id="models" class="panel">
       <div class="head">
-        <h2>模型核验</h2>
+        <h2>保留模型核验</h2>
         <span id="count"></span>
         <div class="tabs" role="group" aria-label="指标">
           <button type="button" data-view="accuracy" aria-pressed="true">状态准确率</button>
@@ -86,7 +96,7 @@
         <span>表达式节点数</span><span>与基线逐项对比</span>
       </div>
       <div id="methods"></div>
-      <div class="key">拟合使用训练组。分组交叉验证在轮流留出的组上统计二值开关错误（X）和导通路径错误（S），两项来自同一组试验。上方“模型核验”展示保留版本在原留出工况上的复测。</div>
+      <div class="key">拟合使用训练组。分组交叉验证在轮流留出的组上统计二值开关错误（X）和导通路径错误（S），两项来自同一组试验。上方“保留模型核验”展示保留版本在原留出工况上的复测。</div>
     </section>
 
     <div class="split">

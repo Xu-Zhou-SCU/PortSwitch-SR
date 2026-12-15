@@ -243,6 +243,58 @@
     if (!items.length) fragment.append(el('li', 'empty', '暂无记录'));
     find(id).replaceChildren(fragment);
   }
+  function renderRound(data) {
+    const group = data.round;
+    const entries = list(group?.results);
+    find('round').hidden = !entries.length;
+    if (!entries.length) return;
+    find('round-label').textContent = group.title;
+    find('comparison-note').textContent = group.note;
+    const fragment = document.createDocumentFragment();
+    for (const item of entries) {
+      const node = el('button', 'compare-case');
+      node.type = 'button';
+      const title = el('span', 'compare-title', item.name);
+      title.append(el('small', '', samples(item.labels) + ' 个标签'));
+      node.append(title);
+      const batch = list(data.search?.series).find(b => b.id === item.batch);
+      const method = list(batch?.methods)[item.method];
+      const repeats = batch?.labels / item.labels;
+      const complete = Number.isSafeInteger(repeats) && repeats > 0
+        && validCount(method?.total) && method.total > 0 && method.runs === method.total
+        && list(method.slices).length === method.total
+        && method.oneStepX === repeats * item.after && method.xErrors === repeats * item.feedback
+        && [item.before, item.after, item.fixed, item.regressed, item.feedback,
+                        item.falseOn, item.falseOff, item.labels].every(validCount)
+        && item.labels > 0 && item.before <= item.labels && item.after <= item.labels
+        && item.before - item.fixed + item.regressed === item.after
+        && item.after === item.falseOn + item.falseOff
+        && item.feedback === item.after;
+      if (complete) {
+        const total = el('span', 'compare-total', samples(item.before) + ' → ');
+        total.append(el('strong', item.after ? 'failed' : 'zero', samples(item.after)));
+        const pair = el('span', 'compare-pair');
+        pair.append('修复 ' + samples(item.fixed) + '　', el('b', item.regressed ? 'failed' : '', '新增 ' + samples(item.regressed)));
+        node.append(total, pair, el('span', 'compare-split',
+          '误导通 ' + samples(item.falseOn) + '　漏导通 ' + samples(item.falseOff)));
+      } else {
+        node.append(el('span', 'missing', '请分回放方式查看'));
+      }
+      node.append(el('span', 'compare-link', '逐器件核对 →'));
+      node.disabled = !method;
+      node.addEventListener('click', () => {
+        find('batch').value = item.batch;
+        renderSearch(snapshot.search);
+        const target = find('methods').children[item.method];
+        const details = target?.querySelector('details');
+        if (details) details.open = true;
+        find('search').scrollIntoView({ block: 'start' });
+        if (details) details.querySelector('summary').focus({ preventScroll: true });
+      });
+      fragment.append(node);
+    }
+    find('comparison').replaceChildren(fragment);
+  }
   function render(data) {
     const repo = find('repo');
     if (/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/?$/i.test(data.repo)) {
@@ -254,6 +306,7 @@
     find('summary').textContent = data.summary || defaultSummary;
     find('updated').textContent = date(data.updated);
     renderSearch(data.search);
+    renderRound(data);
     renderModels(data);
     const steps = list(data.steps);
     find('completed').textContent = steps.length

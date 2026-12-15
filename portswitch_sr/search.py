@@ -102,7 +102,8 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
         parameters=None, symmetries=(), fraction=.2, blocks=10, tune=True, verbose=False,
         voltage_margin=False, edge_sampling=False, diverse=False, regression_cost=1, gap=0,
         x_min_gain=4, x_blocked=False, x_tail_steps=0, x_support=2, x_limited=False,
-        x_hold='off', x_rails=None, x_span=4, x_diode='off', x_crossing=False, x_drive='off'):
+        x_hold='off', x_rails=None, x_span=4, x_diode='off', x_crossing=False, x_drive='off',
+        x_series_order=0, x_envelope='off', x_event_support=4):
     """Fit only training traces, reserving chronological windows for validation."""
     if min(steps, iterations, residual_steps) < 0 or width < 1 or max_depth < 8:
         raise ValueError("Invalid search budget")
@@ -120,6 +121,8 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
     if type(x_crossing) is not bool:
         raise ValueError('x_crossing must be a boolean')
     from .drive import drive_scale, validate_drive
+    from .envelope import envelope_x, validate_settings
+    validate_settings(x_series_order, x_envelope, x_event_support)
     validate_drive(x_drive)
     validate_diode(x_diode)
     parameters = parameters or {}
@@ -217,10 +220,13 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
             "selected":{k:v for k,v in selected.items() if k!='expr'},
             "counts":{s:list(pool.values()).count(s) for s in ('boolean','pysr','symmetry','residual')},
             "frontier":pareto}
-    rules = []
+    refine = (x_blocked or x_tail_steps or x_hold != 'off' or x_rails is not None
+              or x_diode != 'off' or x_crossing or x_drive != 'off'
+              or x_envelope != 'off' or x_series_order)
+    expressions, history = [], []
     for j in range(n):
-        on, path = chosen.get((j,'on'),0), chosen.get((j,'igbt'),0)
-        if x_blocked or x_tail_steps or x_hold != 'off' or x_rails is not None or x_diode != 'off' or x_crossing or x_drive != 'off':
+        on, edits = chosen.get((j,'on'), 0), []
+        if refine:
             from .guard import guard_x
             on, edits = guard_x(on, j+1, env, data.y[:, j] > 0, train, valid, blocked=x_blocked,
                                 steps=x_tail_steps, support=x_support, max_depth=max_depth,
@@ -246,6 +252,24 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
                                         mode=x_drive, support=x_support, max_depth=max_depth,
                                         eps_i=parameters.get('eps_i', 0.), eps_u=parameters.get('eps_u', 0.))
                 edits.extend(extra)
+            if x_envelope != 'off':
+                on, extra = envelope_x(on, j+1, env, data.y[:, j] > 0, train, valid,
+                                       mode=x_envelope, support=x_event_support, span=x_span,
+                                       rails=x_rails, eps_i=parameters.get('eps_i', 0.), max_depth=max_depth)
+                edits.extend(extra)
+        expressions.append(on)
+        history.append(edits)
+    if x_series_order:
+        from .series import series_veto
+        expressions, extra = series_veto(expressions, env, data.y > 0, data.group, train, valid,
+                                         order=x_series_order, support=x_event_support,
+                                         eps_i=parameters.get('eps_i', 0.), max_depth=max_depth)
+        for edits, additions in zip(history, extra):
+            edits.extend(additions)
+    rules = []
+    for j, (on, edits) in enumerate(zip(expressions, history)):
+        path = chosen.get((j,'igbt'), 0)
+        if refine:
             entry = report[f'{data.channels[j]}.on']
             entry['x_refinement'] = edits
             misses = (evaluate(on, env) > .5) != (data.y[:, j] > 0)
@@ -266,4 +290,5 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
                             x_min_gain=x_min_gain, x_blocked=x_blocked,
                             x_tail_steps=x_tail_steps, x_support=x_support, x_limited=x_limited,
                             x_hold=x_hold, x_rails=x_rails, x_span=x_span, x_diode=x_diode,
-                            x_crossing=x_crossing, x_drive=x_drive)), report
+                            x_crossing=x_crossing, x_drive=x_drive, x_series_order=x_series_order,
+                            x_envelope=x_envelope, x_event_support=x_event_support)), report
