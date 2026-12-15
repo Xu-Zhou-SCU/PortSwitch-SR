@@ -1,0 +1,116 @@
+kind,symbol,expression
+input,x1,G1
+input,x2,G2
+input,x3,G3
+input,x4,G4
+input,x5,G5
+input,x6,G6
+input,x7,G1_prev
+input,x8,G2_prev
+input,x9,G3_prev
+input,x10,G4_prev
+input,x11,G5_prev
+input,x12,G6_prev
+input,x13,io_prev
+input,x14,Udcp1_prev
+input,x15,Udcn1_prev
+input,x16,vce1_prev
+input,x17,vce2_prev
+input,x18,vce3_prev
+input,x19,vce4_prev
+input,x20,vce5_prev
+input,x21,vce6_prev
+input,x22,ice1_prev
+input,x23,ice2_prev
+input,x24,ice3_prev
+input,x25,ice4_prev
+input,x26,ice5_prev
+input,x27,ice6_prev
+input,x28,io_prev2
+input,x29,Udcp1_prev2
+input,x30,Udcn1_prev2
+input,x31,vce1_prev2
+input,x32,vce2_prev2
+input,x33,vce3_prev2
+input,x34,vce4_prev2
+input,x35,vce5_prev2
+input,x36,vce6_prev2
+input,x37,ice1_prev2
+input,x38,ice2_prev2
+input,x39,ice3_prev2
+input,x40,ice4_prev2
+input,x41,ice5_prev2
+input,x42,ice6_prev2
+input,x43,s1_prev
+input,x44,s2_prev
+input,x45,s3_prev
+input,x46,s4_prev
+input,x47,s5_prev
+input,x48,s6_prev
+input,x49,vfvd
+node,t1,x1
+node,t2,pos(t1)
+node,t3,1.0
+node,t4,"and(t2, t3)"
+node,t5,"add(t3, t4)"
+node,t6,"mul(t2, t5)"
+node,t7,x2
+node,t8,pos(t7)
+node,t9,x13
+node,t10,-0.00016496540833436712
+node,t11,"gt(t9, t10)"
+node,t12,"and(t8, t11)"
+node,t13,"add(t3, t12)"
+node,t14,"mul(t8, t13)"
+node,t15,x3
+node,t16,pos(t15)
+node,t17,x23
+node,t18,x38
+node,t19,"sub(t17, t18)"
+node,t20,-0.0002478520297554182
+node,t21,"gt(t19, t20)"
+node,t22,"and(t16, t21)"
+node,t23,"add(t3, t22)"
+node,t24,"mul(t16, t23)"
+node,t25,x4
+node,t26,pos(t25)
+node,t27,"and(t26, t3)"
+node,t28,"add(t3, t27)"
+node,t29,"mul(t26, t28)"
+node,t30,x5
+node,t31,pos(t30)
+node,t32,x17
+node,t33,abs(t32)
+node,t34,0.009458661068698443
+node,t35,"gt(t33, t34)"
+node,t36,x26
+node,t37,abs(t36)
+node,t38,4.436971582872792e-07
+node,t39,"gt(t37, t38)"
+node,t40,"and(t35, t39)"
+node,t41,not(t40)
+node,t42,0.5
+node,t43,"gt(t41, t42)"
+node,t44,"and(t31, t43)"
+node,t45,"add(t3, t44)"
+node,t46,"mul(t31, t45)"
+node,t47,x6
+node,t48,pos(t47)
+node,t49,x27
+node,t50,abs(t49)
+node,t51,4.154820881052592e-07
+node,t52,"gt(t50, t51)"
+node,t53,-0.00043384503919028603
+node,t54,"gt(t9, t53)"
+node,t55,"gt(t52, t54)"
+node,t56,not(t55)
+node,t57,"gt(t56, t42)"
+node,t58,"and(t48, t57)"
+node,t59,"add(t3, t58)"
+node,t60,"mul(t48, t59)"
+output,S1,t6
+output,S2,t14
+output,S3,t24
+output,S4,t29
+output,S5,t46
+output,S6,t60

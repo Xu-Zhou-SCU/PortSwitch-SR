@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "portswitch-sr"
+version = "0.2.0.dev1"
+description = "Physics-constrained symbolic discovery of converter switching rules"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24"]
+
+[project.optional-dependencies]
+search = ["pysr==1.5.10"]
+csv = ["pandas>=2.0"]
+
+[project.scripts]
+portswitch-sr = "portswitch_sr.__main__:main"
+
+[tool.setuptools]
+packages = ["portswitch_sr"]

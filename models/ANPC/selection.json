@@ -1,0 +1,182 @@
+{
+  "S1.on": {
+    "fit": 6400,
+    "validation": 1600,
+    "selected": {
+      "source": "boolean",
+      "fit_errors": 0,
+      "validation_errors": 0,
+      "nodes": 2
+    },
+    "counts": {
+      "boolean": 1,
+      "pysr": 2,
+      "symmetry": 0
+    }
+  },
+  "S1.igbt": {
+    "fit": 2300,
+    "validation": 0,
+    "selected": {
+      "source": "boolean",
+      "fit_errors": 0,
+      "validation_errors": 0,
+      "nodes": 1
+    },
+    "counts": {
+      "boolean": 1,
+      "pysr": 0,
+      "symmetry": 0
+    }
+  },
+  "S2.on": {
+    "fit": 6400,
+    "validation": 1600,
+    "selected": {
+      "source": "boolean",
+      "fit_errors": 0,
+      "validation_errors": 0,
+      "nodes": 2
+    },
+    "counts": {
+      "boolean": 1,
+      "pysr": 1,
+      "symmetry": 0
+    }
+  },
+  "S2.igbt": {
+    "fit": 3994,
+    "validation": 6,
+    "selected": {
+      "source": "boolean",
+      "fit_errors": 0,
+      "validation_errors": 0,
+      "nodes": 3
+    },
+    "counts": {
+      "boolean": 1,
+      "pysr": 2,
+      "symmetry": 0
+    }
+  },
+  "S3.on": {
+    "fit": 6400,
+    "validation": 1600,
+    "selected": {
+      "source": "boolean",
+      "fit_errors": 0,
+      "validation_errors": 0,
+      "nodes": 2
+    },
+    "counts": {
+      "boolean": 1,
+      "pysr": 2,
+      "symmetry": 0
+    }
+  },
+  "S3.igbt": {
+    "fit": 2406,
+    "validation": 1594,
+    "selected": {
+      "source": "boolean",
+      "fit_errors": 0,
+      "validation_errors": 0,
+      "nodes": 5
+    },
+    "counts": {
+      "boolean": 1,
+      "pysr": 2,
+      "symmetry": 0
+    }
+  },
+  "S4.on": {
+    "fit": 6400,
+    "validation": 1600,
+    "selected": {
+      "source": "boolean",
+      "fit_errors": 0,
+      "validation_errors": 0,
+      "nodes": 2
+    },
+    "counts": {
+      "boolean": 1,
+      "pysr": 2,
+      "symmetry": 0
+    }
+  },
+  "S4.igbt": {
+    "fit": 1480,
+    "validation": 860,
+    "selected": {
+      "source": "boolean",
+      "fit_errors": 0,
+      "validation_errors": 0,
+      "nodes": 1
+    },
+    "counts": {
+      "boolean": 1,
+      "pysr": 0,
+      "symmetry": 0
+    }
+  },
+  "S5.on": {
+    "fit": 6400,
+    "validation": 1600,
+    "selected": {
+      "source": "boolean",
+      "fit_errors": 0,
+      "validation_errors": 0,
+      "nodes": 2
+    },
+    "counts": {
+      "boolean": 1,
+      "pysr": 2,
+      "symmetry": 0
+    }
+  },
+  "S5.igbt": {
+    "fit": 1694,
+    "validation": 6,
+    "selected": {
+      "source": "pysr",
+      "fit_errors": 0,
+      "validation_errors": 0,
+      "nodes": 12
+    },
+    "counts": {
+      "boolean": 0,
+      "pysr": 3,
+      "symmetry": 0
+    }
+  },
+  "S6.on": {
+    "fit": 6400,
+    "validation": 1600,
+    "selected": {
+      "source": "boolean",
+      "fit_errors": 0,
+      "validation_errors": 0,
+      "nodes": 2
+    },
+    "counts": {
+      "boolean": 1,
+      "pysr": 2,
+      "symmetry": 0
+    }
+  },
+  "S6.igbt": {
+    "fit": 926,
+    "validation": 734,
+    "selected": {
+      "source": "pysr",
+      "fit_errors": 0,
+      "validation_errors": 2,
+      "nodes": 11
+    },
+    "counts": {
+      "boolean": 0,
+      "pysr": 3,
+      "symmetry": 0
+    }
+  }
+}

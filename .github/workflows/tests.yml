@@ -1,0 +1,17 @@
+name: PortSwitch-SR checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install .
+      - run: python -B -m unittest discover -s tests -v
+      - run: python examples/demo.py data/demo
+      - run: portswitch-sr fit data/demo/train.npz --iterations 0 --out runs/demo
+      - run: portswitch-sr evaluate runs/demo/model.json data/demo/test.npz --recursive

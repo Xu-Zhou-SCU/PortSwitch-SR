@@ -1,0 +1,64 @@
+# PortSwitch-SR
+
+[研究进展 / Live progress](https://xu-zhou-scu.github.io/PortSwitch-SR/) · [中文说明](GUIDE.zh.md) · [Model snapshots](models)
+
+Discover explicit converter switching rules from recorded port responses. This research preview provides a shared Python trainer, a PySR backend, four newly fitted models and portable scalar kernels. The same search code handles different numbers of gates and switch groups. Each fit learns its own expressions.
+
+## Run without study data
+
+Python 3.10+ and NumPy suffice for the synthetic installation check. From a fresh checkout run
+
+```bash
+python -m pip install -e .
+python examples/demo.py data/demo
+python -m portswitch_sr fit data/demo/train.npz --iterations 0 --out runs/check
+python -m portswitch_sr evaluate runs/check/model.json data/demo/test.npz --recursive
+python -m portswitch_sr export models/NPC/model.json --out runs/npc-kernel
+python -B -m unittest discover -s tests -v
+```
+
+The demo uses generated signals. Zero iterations runs only the Boolean search stage. For symbolic evolution install `python -m pip install -e ".[search]"`. The first PySR import can provision Julia and download packages. Use a fresh output directory for every run. The core package has no network services or telemetry.
+
+## Fit from measured traces
+
+For cell files named `NPC-Vfvd=<value>.csv`, run
+
+```bash
+python examples/prepare_cells.py data/raw --topology NPC --test-vfvd 5e-6 --out data/npc
+python -m portswitch_sr fit data/npc/train.npz --config models/NPC/config.json --out runs/npc01
+python -m portswitch_sr evaluate runs/npc01/model.json data/npc/test.npz
+python -m portswitch_sr evaluate runs/npc01/model.json data/npc/test.npz --recursive
+```
+
+Use `TNPC` or `ANPC` in place of `NPC` and select the corresponding model configuration. For the three-phase converter run `python examples/prepare_vsc.py data/raw --test-count 2 --out data/vsc`, then use the same trainer with `models/VSC/config.json`. CSV headers, history initialization and file naming are documented in the adapter docstrings. Each CSV must contain a single uniformly sampled trajectory. Never mix time steps within a data collection.
+
+To integrate a different converter, supply an NPZ with numeric `X[N,F]`, Unicode `names[F]`, signed targets `y[N,J]`, Unicode `channels[J]` named S1 through SJ and a contiguous trajectory id vector `group[N]`. Column names are case sensitive. Supply current commands `G1` through `GJ` for gated devices, `vce1_prev`, `ice1_prev` and their `_prev2` histories for every group, with the same scheme at each index. Optional columns include previous gates, `s1_prev` state memory, `io_prev` output current histories and nonnegative `vfvd`. A missing gate means a diode-only channel. Keep the device-oriented reference positive for the transistor. NPZ targets use -1 diode, 0 off and +1 IGBT. Input state memory and all published kernels use **0 OFF, 1 diode, 2 IGBT**. Feed recorded electrical measurements only after the corresponding step has completed.
+
+## Inspect and deploy
+
+Each folder in [models](models) contains its input order and prefix expressions in `model.json`, the fit settings, selection statistics, evaluation counts, and standalone `model.py`, `model.c` (C99 or C++11), `model.f90`, `rules.csv` and `rules.tex`. The Python kernel exposes `step(x)` and `resistance(states, table)`. Each table row is ordered Roff, Rdiode, Rigbt. Native kernels expose `int step(const double *x, int *s)` and `int resistance(const int *s, const double *table, double *r)`. Supply contiguous buffers of the correct length and discard outputs on nonzero status. Disable fast math and fused contraction for comparisons near thresholds. Keep separate histories for each component instance. The host supplies channel mapping, initial conditions and electrical parameters and performs the nodal solve.
+
+## What the measurements establish
+
+These models were trained afresh. Historical training and test manifests could not be established. The recorded study traces, original components and platform SDKs are outside this repository. The generated models and the synthetic demo are available for inspection and execution. Exact refitting of the study cases requires the underlying recordings.
+
+| Model | Development steps | Held-out steps | X accuracy | S accuracy | S with state feedback |
+|---|---:|---:|---:|---:|---:|
+| [TNPC](models/TNPC) | 120,000 | 60,000 | 99.8783% | 99.8783% | 99.8783% |
+| [NPC](models/NPC) | 39,998 | 19,999 | 99.8225% | 99.6833% | 99.6833% |
+| [ANPC](models/ANPC) | 8,000 | 4,000 | 100.0000% | 99.9958% | 99.9958% |
+| [Storage VSC](models/VSC) | 164,985 | 65,994 | 99.9934% | 99.9045% | 99.9010% |
+
+X denotes ON/OFF, S denotes the conduction path. Counts use time steps multiplied by switch groups, including both ungated NPC diodes. Holding out entire voltage-drop settings tests that specific parameter change. Controllers and waveforms can recur across settings. The cell experiments hold out 5e-6, with zero and the maximum available value for development. The VSC holds out 5e-5 and 1e-4 from seven values. The development pool includes blockwise validation. A TNPC feedback failure was diagnosed during development and the held-out traces were replayed again. Treat these numbers as development evidence. A fresh independent scenario set is still needed.
+
+One-step replay uses measured previous states. Feedback replay uses model states after initialization and resets per trace. Both retain recorded voltage and current histories. Closed-loop EMT current error, solver stability, timing and speedup require separate platform runs. No closed-loop or speedup claim is made for these snapshots.
+
+## Method and limits
+
+The shared terminal library constructs sign and deadband tests, conduction feasibility, state indicators and strict polarity crossings from past samples. Training fits ON and conditional IGBT expressions. A final projection selects a single path per device and prevents gate-disabled IGBT conduction. With `x` the inferred ON indicator, the output is `s = x * (1 + (gate AND igbt))`. This enforces local admissibility. Global circuit constraints require validation by the host.
+
+PySR 1.5.10 evolves arithmetic and logical expressions using a binary loss and Nelder–Mead constant optimization. A separate bit-parallel Boolean refinement stage searches for clauses to add or veto. Thresholds use training rows. Optional permutations consistently remap histories and outputs. Transferred expressions enter the candidate pool before Pareto filtering and validation replay. This implementation uses equal replay weights, balanced subsampling for PySR, hard local constraints and external candidate exchange. It does not implement a custom Julia population hook, an explicit global circuit penalty or the complete manuscript validation protocol. See [implementation notes](GUIDE.zh.md).
+
+## License
+
+The new code and generated model snapshots are available under [MIT](LICENSE). Third-party dependencies retain their own licenses.

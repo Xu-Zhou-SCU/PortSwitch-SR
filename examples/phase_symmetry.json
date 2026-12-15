@@ -1,0 +1,6 @@
+{
+  "symmetries": [
+    {"channels":[3,4,5,6,1,2], "ports":{"io14":"io36","io36":"io52","io52":"io14"}},
+    {"channels":[5,6,1,2,3,4], "ports":{"io14":"io52","io36":"io14","io52":"io36"}}
+  ]
+}

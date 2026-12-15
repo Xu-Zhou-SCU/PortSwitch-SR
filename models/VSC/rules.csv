@@ -1,0 +1,727 @@
+kind,symbol,expression
+input,x1,G1
+input,x2,G2
+input,x3,G3
+input,x4,G4
+input,x5,G5
+input,x6,G6
+input,x7,G1_prev
+input,x8,G2_prev
+input,x9,G3_prev
+input,x10,G4_prev
+input,x11,G5_prev
+input,x12,G6_prev
+input,x13,s1_prev
+input,x14,s2_prev
+input,x15,s3_prev
+input,x16,s4_prev
+input,x17,s5_prev
+input,x18,s6_prev
+input,x19,vce1_prev
+input,x20,vce2_prev
+input,x21,vce3_prev
+input,x22,vce4_prev
+input,x23,vce5_prev
+input,x24,vce6_prev
+input,x25,ice1_prev
+input,x26,ice2_prev
+input,x27,ice3_prev
+input,x28,ice4_prev
+input,x29,ice5_prev
+input,x30,ice6_prev
+input,x31,io14_prev
+input,x32,io36_prev
+input,x33,io52_prev
+input,x34,udc_prev
+input,x35,vce1_prev2
+input,x36,vce2_prev2
+input,x37,vce3_prev2
+input,x38,vce4_prev2
+input,x39,vce5_prev2
+input,x40,vce6_prev2
+input,x41,ice1_prev2
+input,x42,ice2_prev2
+input,x43,ice3_prev2
+input,x44,ice4_prev2
+input,x45,ice5_prev2
+input,x46,ice6_prev2
+input,x47,io14_prev2
+input,x48,io36_prev2
+input,x49,io52_prev2
+input,x50,udc_prev2
+input,x51,vce1_prev3
+input,x52,vce2_prev3
+input,x53,vce3_prev3
+input,x54,vce4_prev3
+input,x55,vce5_prev3
+input,x56,vce6_prev3
+input,x57,ice1_prev3
+input,x58,ice2_prev3
+input,x59,ice3_prev3
+input,x60,ice4_prev3
+input,x61,ice5_prev3
+input,x62,ice6_prev3
+input,x63,io14_prev3
+input,x64,io36_prev3
+input,x65,io52_prev3
+input,x66,udc_prev3
+input,x67,vfvd
+node,t1,x1
+node,t2,pos(t1)
+node,t3,1.0
+node,t4,x31
+node,t5,-0.0016249367817028303
+node,t6,"gt(t4, t5)"
+node,t7,0.0
+node,t8,1.3438521268860277
+node,t9,"sub(t7, t8)"
+node,t10,"or(t6, t9)"
+node,t11,"sub(t7, t4)"
+node,t12,1e-06
+node,t13,"add(t7, t12)"
+node,t14,"gt(t11, t13)"
+node,t15,x26
+node,t16,abs(t15)
+node,t17,1.5756651478886497e-06
+node,t18,"gt(t16, t17)"
+node,t19,pos(t18)
+node,t20,"gt(t14, t19)"
+node,t21,0.2263914944773746
+node,t22,"sub(t20, t21)"
+node,t23,"sub(t10, t22)"
+node,t24,0.5
+node,t25,"gt(t23, t24)"
+node,t26,x28
+node,t27,x44
+node,t28,"sub(t26, t27)"
+node,t29,"add(t26, t28)"
+node,t30,"mul(t26, t29)"
+node,t31,neg(t30)
+node,t32,abs(t29)
+node,t33,"gt(t32, t12)"
+node,t34,"and(t31, t33)"
+node,t35,x22
+node,t36,x38
+node,t37,"sub(t35, t36)"
+node,t38,"add(t35, t37)"
+node,t39,"mul(t35, t38)"
+node,t40,neg(t39)
+node,t41,abs(t38)
+node,t42,"gt(t41, t7)"
+node,t43,"and(t40, t42)"
+node,t44,not(t43)
+node,t45,"and(t34, t44)"
+node,t46,x27
+node,t47,x43
+node,t48,"sub(t46, t47)"
+node,t49,"add(t46, t48)"
+node,t50,1.5433269509213519e-06
+node,t51,"gt(t49, t50)"
+node,t52,"and(t45, t51)"
+node,t53,not(t52)
+node,t54,"and(t25, t53)"
+node,t55,x2
+node,t56,pos(t55)
+node,t57,x47
+node,t58,"sub(t4, t57)"
+node,t59,"add(t4, t58)"
+node,t60,-0.005798690090657383
+node,t61,"gt(t59, t60)"
+node,t62,"and(t56, t61)"
+node,t63,x6
+node,t64,pos(t63)
+node,t65,"and(t62, t64)"
+node,t66,"or(t54, t65)"
+node,t67,x16
+node,t68,"gt(t67, t3)"
+node,t69,x32
+node,t70,x48
+node,t71,"sub(t69, t70)"
+node,t72,0.0020649211753633887
+node,t73,"gt(t71, t72)"
+node,t74,"and(t68, t73)"
+node,t75,x33
+node,t76,x49
+node,t77,"sub(t75, t76)"
+node,t78,"add(t75, t77)"
+node,t79,abs(t78)
+node,t80,0.014267369487347059
+node,t81,"gt(t79, t80)"
+node,t82,"and(t74, t81)"
+node,t83,not(t82)
+node,t84,"and(t66, t83)"
+node,t85,x21
+node,t86,x37
+node,t87,"sub(t85, t86)"
+node,t88,"add(t85, t87)"
+node,t89,neg(t88)
+node,t90,"and(t61, t89)"
+node,t91,x20
+node,t92,x36
+node,t93,"sub(t91, t92)"
+node,t94,"add(t91, t93)"
+node,t95,abs(t94)
+node,t96,0.3268331509571534
+node,t97,"gt(t95, t96)"
+node,t98,"and(t90, t97)"
+node,t99,x19
+node,t100,-0.030174923993523815
+node,t101,"gt(t99, t100)"
+node,t102,"and(t98, t101)"
+node,t103,"or(t84, t102)"
+node,t104,"and(t2, t103)"
+node,t105,"add(t3, t104)"
+node,t106,"mul(t2, t105)"
+node,t107,0.1839375896999854
+node,t108,"sub(t7, t75)"
+node,t109,"gt(t108, t13)"
+node,t110,"add(t107, t109)"
+node,t111,"add(t69, t71)"
+node,t112,-0.0144570178127933
+node,t113,"gt(t111, t112)"
+node,t114,not(t113)
+node,t115,0.0016713454825526765
+node,t116,"gt(t75, t115)"
+node,t117,"or(t114, t116)"
+node,t118,"gt(t110, t117)"
+node,t119,"gt(t118, t24)"
+node,t120,x29
+node,t121,x45
+node,t122,"sub(t120, t121)"
+node,t123,"add(t120, t122)"
+node,t124,"mul(t120, t123)"
+node,t125,neg(t124)
+node,t126,abs(t123)
+node,t127,"gt(t126, t12)"
+node,t128,"and(t125, t127)"
+node,t129,"gt(t77, t13)"
+node,t130,not(t129)
+node,t131,"and(t128, t130)"
+node,t132,x24
+node,t133,x40
+node,t134,"sub(t132, t133)"
+node,t135,-1.030176375549341
+node,t136,"gt(t134, t135)"
+node,t137,"and(t131, t136)"
+node,t138,not(t137)
+node,t139,"and(t119, t138)"
+node,t140,x3
+node,t141,pos(t140)
+node,t142,0.005728123383742017
+node,t143,"gt(t78, t142)"
+node,t144,not(t143)
+node,t145,"and(t141, t144)"
+node,t146,"and(t145, t2)"
+node,t147,"or(t139, t146)"
+node,t148,x17
+node,t149,"gt(t148, t3)"
+node,t150,"sub(t7, t48)"
+node,t151,"gt(t150, t13)"
+node,t152,not(t151)
+node,t153,"and(t149, t152)"
+node,t154,-0.0022179967813978343
+node,t155,"gt(t58, t154)"
+node,t156,not(t155)
+node,t157,"and(t153, t156)"
+node,t158,not(t157)
+node,t159,"and(t147, t158)"
+node,t160,x67
+node,t161,"gt(t132, t160)"
+node,t162,"and(t64, t161)"
+node,t163,not(t162)
+node,t164,"and(t144, t163)"
+node,t165,pos(t91)
+node,t166,"and(t164, t165)"
+node,t167,"mul(t85, t88)"
+node,t168,neg(t167)
+node,t169,abs(t88)
+node,t170,"gt(t169, t7)"
+node,t171,"and(t168, t170)"
+node,t172,not(t171)
+node,t173,"and(t166, t172)"
+node,t174,"or(t159, t173)"
+node,t175,x42
+node,t176,"sub(t15, t175)"
+node,t177,"add(t15, t176)"
+node,t178,abs(t177)
+node,t179,1.6958417346888412e-06
+node,t180,"gt(t178, t179)"
+node,t181,not(t180)
+node,t182,-5.191540312843323e-08
+node,t183,"gt(t176, t182)"
+node,t184,"and(t181, t183)"
+node,t185,not(t184)
+node,t186,"and(t174, t185)"
+node,t187,x23
+node,t188,0.8896249209343896
+node,t189,"gt(t187, t188)"
+node,t190,"gt(t85, t160)"
+node,t191,"and(t141, t190)"
+node,t192,not(t191)
+node,t193,"and(t189, t192)"
+node,t194,not(t193)
+node,t195,"and(t186, t194)"
+node,t196,x4
+node,t197,pos(t196)
+node,t198,"gt(t35, t160)"
+node,t199,"and(t197, t198)"
+node,t200,"and(t114, t199)"
+node,t201,0.002589034027860455
+node,t202,"gt(t58, t201)"
+node,t203,not(t202)
+node,t204,"and(t200, t203)"
+node,t205,x39
+node,t206,"sub(t187, t205)"
+node,t207,"add(t187, t206)"
+node,t208,abs(t207)
+node,t209,abs(t187)
+node,t210,"gt(t208, t209)"
+node,t211,"and(t204, t210)"
+node,t212,not(t211)
+node,t213,"and(t195, t212)"
+node,t214,abs(t59)
+node,t215,0.0068977667247888804
+node,t216,"gt(t214, t215)"
+node,t217,not(t216)
+node,t218,"and(t191, t217)"
+node,t219,0.008138554964967463
+node,t220,"gt(t4, t219)"
+node,t221,"and(t218, t220)"
+node,t222,"or(t213, t221)"
+node,t223,pos(t67)
+node,t224,not(t68)
+node,t225,"and(t223, t224)"
+node,t226,"and(t225, t128)"
+node,t227,"and(t226, t129)"
+node,t228,"or(t222, t227)"
+node,t229,abs(t99)
+node,t230,0.05235413177695423
+node,t231,"gt(t229, t230)"
+node,t232,not(t231)
+node,t233,x35
+node,t234,"sub(t99, t233)"
+node,t235,"add(t99, t234)"
+node,t236,abs(t235)
+node,t237,"gt(t236, t229)"
+node,t238,not(t237)
+node,t239,"and(t232, t238)"
+node,t240,"and(t239, t199)"
+node,t241,x25
+node,t242,x41
+node,t243,"sub(t241, t242)"
+node,t244,"add(t241, t243)"
+node,t245,"mul(t241, t244)"
+node,t246,neg(t245)
+node,t247,abs(t244)
+node,t248,"gt(t247, t12)"
+node,t249,"and(t246, t248)"
+node,t250,not(t249)
+node,t251,"and(t240, t250)"
+node,t252,not(t251)
+node,t253,"and(t228, t252)"
+node,t254,"and(t56, t253)"
+node,t255,"add(t3, t254)"
+node,t256,"mul(t56, t255)"
+node,t257,"gt(t69, t5)"
+node,t258,"or(t257, t9)"
+node,t259,"sub(t7, t69)"
+node,t260,"gt(t259, t13)"
+node,t261,abs(t26)
+node,t262,"gt(t261, t17)"
+node,t263,pos(t262)
+node,t264,"gt(t260, t263)"
+node,t265,"sub(t264, t21)"
+node,t266,"sub(t258, t265)"
+node,t267,"gt(t266, t24)"
+node,t268,x30
+node,t269,x46
+node,t270,"sub(t268, t269)"
+node,t271,"add(t268, t270)"
+node,t272,"mul(t268, t271)"
+node,t273,neg(t272)
+node,t274,abs(t271)
+node,t275,"gt(t274, t12)"
+node,t276,"and(t273, t275)"
+node,t277,"add(t132, t134)"
+node,t278,"mul(t132, t277)"
+node,t279,neg(t278)
+node,t280,abs(t277)
+node,t281,"gt(t280, t7)"
+node,t282,"and(t279, t281)"
+node,t283,not(t282)
+node,t284,"and(t276, t283)"
+node,t285,"gt(t123, t50)"
+node,t286,"and(t284, t285)"
+node,t287,not(t286)
+node,t288,"and(t267, t287)"
+node,t289,"gt(t111, t60)"
+node,t290,"and(t197, t289)"
+node,t291,"and(t290, t56)"
+node,t292,"or(t288, t291)"
+node,t293,x18
+node,t294,"gt(t293, t3)"
+node,t295,"gt(t77, t72)"
+node,t296,"and(t294, t295)"
+node,t297,"gt(t214, t80)"
+node,t298,"and(t296, t297)"
+node,t299,not(t298)
+node,t300,"and(t292, t299)"
+node,t301,neg(t207)
+node,t302,"and(t289, t301)"
+node,t303,"gt(t41, t96)"
+node,t304,"and(t302, t303)"
+node,t305,"gt(t85, t100)"
+node,t306,"and(t304, t305)"
+node,t307,"or(t300, t306)"
+node,t308,1.6977850009879084e-06
+node,t309,"gt(t46, t308)"
+node,t310,not(t309)
+node,t311,"sub(t7, t243)"
+node,t312,"gt(t311, t13)"
+node,t313,"and(t310, t312)"
+node,t314,-0.006510644215036348
+node,t315,"gt(t78, t314)"
+node,t316,"and(t313, t315)"
+node,t317,0.007631945117719251
+node,t318,"gt(t247, t317)"
+node,t319,"and(t316, t318)"
+node,t320,not(t319)
+node,t321,"and(t307, t320)"
+node,t322,neg(t187)
+node,t323,"and(t322, t276)"
+node,t324,-1.054568328760324
+node,t325,"gt(t88, t324)"
+node,t326,"and(t323, t325)"
+node,t327,"or(t321, t326)"
+node,t328,"mul(t75, t78)"
+node,t329,neg(t328)
+node,t330,"gt(t79, t12)"
+node,t331,"and(t329, t330)"
+node,t332,neg(t35)
+node,t333,"and(t331, t332)"
+node,t334,not(t333)
+node,t335,"and(t327, t334)"
+node,t336,"and(t199, t171)"
+node,t337,"or(t335, t336)"
+node,t338,0.8901720979595784
+node,t339,"gt(t132, t338)"
+node,t340,"and(t339, t34)"
+node,t341,0.006632088638851159
+node,t342,"gt(t79, t341)"
+node,t343,not(t342)
+node,t344,"and(t340, t343)"
+node,t345,not(t344)
+node,t346,"and(t337, t345)"
+node,t347,0.01087245846589958
+node,t348,"gt(t28, t347)"
+node,t349,x5
+node,t350,pos(t349)
+node,t351,"gt(t187, t160)"
+node,t352,"and(t350, t351)"
+node,t353,"and(t348, t352)"
+node,t354,-0.002597309429720404
+node,t355,"gt(t77, t354)"
+node,t356,"and(t353, t355)"
+node,t357,"and(t356, t171)"
+node,t358,not(t357)
+node,t359,"and(t346, t358)"
+node,t360,"and(t141, t359)"
+node,t361,"add(t3, t360)"
+node,t362,"mul(t141, t361)"
+node,t363,1.6812273338411287e-06
+node,t364,"gt(t26, t363)"
+node,t365,abs(t364)
+node,t366,x13
+node,t367,"gt(t366, t3)"
+node,t368,"and(t367, t3)"
+node,t369,0.00774222595323186
+node,t370,"sub(t7, t369)"
+node,t371,"add(t196, t370)"
+node,t372,"sub(t368, t371)"
+node,t373,-0.0142497168224874
+node,t374,"gt(t78, t373)"
+node,t375,abs(t374)
+node,t376,"gt(t372, t375)"
+node,t377,not(t376)
+node,t378,pos(t377)
+node,t379,"and(t365, t378)"
+node,t380,"gt(t379, t24)"
+node,t381,0.005874119039329311
+node,t382,"gt(t59, t381)"
+node,t383,not(t382)
+node,t384,"gt(t91, t160)"
+node,t385,"and(t56, t384)"
+node,t386,not(t385)
+node,t387,"and(t383, t386)"
+node,t388,"and(t387, t191)"
+node,t389,abs(t75)
+node,t390,9.74661690325562e-05
+node,t391,"gt(t389, t390)"
+node,t392,"and(t388, t391)"
+node,t393,"or(t380, t392)"
+node,t394,abs(t91)
+node,t395,"gt(t95, t394)"
+node,t396,not(t395)
+node,t397,"and(t312, t396)"
+node,t398,"and(t397, t385)"
+node,t399,not(t398)
+node,t400,"and(t393, t399)"
+node,t401,0.0019191414208567707
+node,t402,"gt(t4, t401)"
+node,t403,"and(t402, t385)"
+node,t404,not(t403)
+node,t405,"and(t400, t404)"
+node,t406,"mul(t99, t235)"
+node,t407,neg(t406)
+node,t408,"gt(t236, t7)"
+node,t409,"and(t407, t408)"
+node,t410,not(t409)
+node,t411,"and(t34, t410)"
+node,t412,"or(t405, t411)"
+node,t413,abs(t241)
+node,t414,1.7858670242201307e-06
+node,t415,"gt(t413, t414)"
+node,t416,not(t415)
+node,t417,"gt(t271, t13)"
+node,t418,not(t417)
+node,t419,"and(t416, t418)"
+node,t420,5.8946291416743467e-08
+node,t421,"gt(t243, t420)"
+node,t422,not(t421)
+node,t423,"and(t419, t422)"
+node,t424,"or(t412, t423)"
+node,t425,"gt(t49, t13)"
+node,t426,not(t425)
+node,t427,"and(t367, t426)"
+node,t428,"and(t427, t162)"
+node,t429,"gt(t123, t13)"
+node,t430,not(t429)
+node,t431,"and(t428, t430)"
+node,t432,not(t431)
+node,t433,"and(t424, t432)"
+node,t434,not(t402)
+node,t435,"and(t331, t434)"
+node,t436,-0.0008731246555308307
+node,t437,"gt(t176, t436)"
+node,t438,not(t437)
+node,t439,"and(t435, t438)"
+node,t440,0.0026275116196815495
+node,t441,"gt(t71, t440)"
+node,t442,not(t441)
+node,t443,"and(t439, t442)"
+node,t444,"or(t433, t443)"
+node,t445,"and(t197, t444)"
+node,t446,"add(t3, t445)"
+node,t447,"mul(t197, t446)"
+node,t448,-0.002058808606237389
+node,t449,"gt(t75, t448)"
+node,t450,0.9561838330890207
+node,t451,0.01423555378445792
+node,t452,"gt(t111, t451)"
+node,t453,"mul(t450, t452)"
+node,t454,1.077772273527705
+node,t455,"sub(t7, t454)"
+node,t456,"mul(t455, t109)"
+node,t457,abs(t456)
+node,t458,"and(t453, t457)"
+node,t459,not(t458)
+node,t460,"and(t449, t459)"
+node,t461,abs(t460)
+node,t462,"gt(t461, t24)"
+node,t463,"mul(t15, t177)"
+node,t464,neg(t463)
+node,t465,"gt(t178, t12)"
+node,t466,"and(t464, t465)"
+node,t467,"mul(t91, t94)"
+node,t468,neg(t467)
+node,t469,"gt(t95, t7)"
+node,t470,"and(t468, t469)"
+node,t471,not(t470)
+node,t472,"and(t466, t471)"
+node,t473,-0.971844885960237
+node,t474,"gt(t87, t473)"
+node,t475,"and(t472, t474)"
+node,t476,not(t475)
+node,t477,"and(t462, t476)"
+node,t478,-0.00605543828433967
+node,t479,"gt(t78, t478)"
+node,t480,"and(t479, t192)"
+node,t481,"and(t480, t197)"
+node,t482,"mul(t46, t49)"
+node,t483,neg(t482)
+node,t484,abs(t49)
+node,t485,"gt(t484, t12)"
+node,t486,"and(t483, t485)"
+node,t487,not(t486)
+node,t488,"and(t481, t487)"
+node,t489,"or(t477, t488)"
+node,t490,"gt(t58, t13)"
+node,t491,"and(t480, t490)"
+node,t492,"gt(t29, t13)"
+node,t493,"and(t491, t492)"
+node,t494,"or(t489, t493)"
+node,t495,x14
+node,t496,"gt(t495, t3)"
+node,t497,0.002112910257276001
+node,t498,"gt(t58, t497)"
+node,t499,"and(t496, t498)"
+node,t500,"gt(t122, t13)"
+node,t501,not(t500)
+node,t502,"and(t499, t501)"
+node,t503,"and(t502, t191)"
+node,t504,not(t503)
+node,t505,"and(t494, t504)"
+node,t506,not(t199)
+node,t507,"and(t322, t506)"
+node,t508,5.882675638302358e-08
+node,t509,"gt(t176, t508)"
+node,t510,"and(t507, t509)"
+node,t511,not(t510)
+node,t512,"and(t505, t511)"
+node,t513,1.6926166659274442e-06
+node,t514,"gt(t120, t513)"
+node,t515,-0.0026759817009967823
+node,t516,"gt(t58, t515)"
+node,t517,not(t516)
+node,t518,"and(t514, t517)"
+node,t519,0.00660883996200008
+node,t520,"gt(t214, t519)"
+node,t521,"and(t518, t520)"
+node,t522,"or(t512, t521)"
+node,t523,"gt(t178, t16)"
+node,t524,not(t523)
+node,t525,"and(t524, t276)"
+node,t526,"or(t522, t525)"
+node,t527,not(t490)
+node,t528,"and(t470, t527)"
+node,t529,abs(t69)
+node,t530,0.017227550199970094
+node,t531,"gt(t529, t530)"
+node,t532,"and(t528, t531)"
+node,t533,not(t532)
+node,t534,"and(t526, t533)"
+node,t535,"and(t109, t43)"
+node,t536,"gt(t99, t160)"
+node,t537,"and(t2, t536)"
+node,t538,"and(t535, t537)"
+node,t539,not(t538)
+node,t540,"and(t534, t539)"
+node,t541,"and(t350, t540)"
+node,t542,"add(t3, t541)"
+node,t543,"mul(t350, t542)"
+node,t544,0.9990201912453334
+node,t545,"sub(t7, t544)"
+node,t546,0.0022519670074385
+node,t547,"gt(t69, t546)"
+node,t548,"sub(t547, t268)"
+node,t549,"sub(t545, t548)"
+node,t550,-0.012528880318469205
+node,t551,"gt(t4, t550)"
+node,t552,"or(t549, t551)"
+node,t553,-0.014230055267548012
+node,t554,"gt(t59, t553)"
+node,t555,"gt(t552, t554)"
+node,t556,1.8062199333670905e-06
+node,t557,"gt(t46, t556)"
+node,t558,not(t557)
+node,t559,0.2546917987974622
+node,t560,"sub(t558, t559)"
+node,t561,"and(t555, t560)"
+node,t562,"add(t268, t551)"
+node,t563,pos(t562)
+node,t564,"sub(t563, t547)"
+node,t565,"or(t561, t564)"
+node,t566,"gt(t565, t24)"
+node,t567,"gt(t71, t13)"
+node,t568,not(t567)
+node,t569,"and(t486, t568)"
+node,t570,-1.0145845956912514
+node,t571,"gt(t37, t570)"
+node,t572,"and(t569, t571)"
+node,t573,pos(t206)
+node,t574,"and(t572, t573)"
+node,t575,not(t574)
+node,t576,"and(t566, t575)"
+node,t577,"and(t557, t490)"
+node,t578,1.700549570008524e-06
+node,t579,"gt(t271, t578)"
+node,t580,not(t579)
+node,t581,"and(t577, t580)"
+node,t582,pos(t207)
+node,t583,"and(t581, t582)"
+node,t584,not(t583)
+node,t585,"and(t576, t584)"
+node,t586,1.9659303862761573e-06
+node,t587,"gt(t49, t586)"
+node,t588,not(t587)
+node,t589,"and(t537, t588)"
+node,t590,not(t109)
+node,t591,"and(t589, t590)"
+node,t592,"or(t585, t591)"
+node,t593,"and(t282, t386)"
+node,t594,not(t331)
+node,t595,"and(t593, t594)"
+node,t596,abs(t4)
+node,t597,"gt(t214, t596)"
+node,t598,"and(t595, t597)"
+node,t599,"or(t592, t598)"
+node,t600,"gt(t69, t13)"
+node,t601,0.05177945048021906
+node,t602,"gt(t209, t601)"
+node,t603,not(t602)
+node,t604,"and(t600, t603)"
+node,t605,not(t276)
+node,t606,"and(t604, t605)"
+node,t607,"and(t606, t44)"
+node,t608,not(t607)
+node,t609,"and(t599, t608)"
+node,t610,abs(t46)
+node,t611,"gt(t610, t556)"
+node,t612,not(t611)
+node,t613,"sub(t7, t28)"
+node,t614,"gt(t613, t13)"
+node,t615,"and(t612, t614)"
+node,t616,"or(t609, t615)"
+node,t617,neg(t132)
+node,t618,not(t352)
+node,t619,"and(t617, t618)"
+node,t620,0.007158625181733713
+node,t621,"gt(t32, t620)"
+node,t622,"and(t619, t621)"
+node,t623,not(t622)
+node,t624,"and(t616, t623)"
+node,t625,0.0027033633204779656
+node,t626,"gt(t77, t625)"
+node,t627,"and(t282, t626)"
+node,t628,0.07843064930628964
+node,t629,"gt(t208, t628)"
+node,t630,not(t629)
+node,t631,"and(t627, t630)"
+node,t632,"or(t624, t631)"
+node,t633,0.3015467187203316
+node,t634,"gt(t236, t633)"
+node,t635,not(t634)
+node,t636,"and(t635, t352)"
+node,t637,"and(t636, t312)"
+node,t638,"or(t632, t637)"
+node,t639,1.6929326797694473e-06
+node,t640,"gt(t268, t639)"
+node,t641,not(t640)
+node,t642,"gt(t28, t13)"
+node,t643,not(t642)
+node,t644,"and(t641, t643)"
+node,t645,5.875055188483492e-08
+node,t646,"gt(t48, t645)"
+node,t647,"and(t644, t646)"
+node,t648,"and(t647, t197)"
+node,t649,not(t648)
+node,t650,"and(t638, t649)"
+node,t651,"and(t64, t650)"
+node,t652,"add(t3, t651)"
+node,t653,"mul(t64, t652)"
+output,S1,t106
+output,S2,t256
+output,S3,t362
+output,S4,t447
+output,S5,t543
+output,S6,t653

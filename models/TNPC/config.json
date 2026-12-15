@@ -1,0 +1,15 @@
+{
+  "iterations": 8,
+  "seed": 97,
+  "steps": 14,
+  "width": 18,
+  "max_depth": 30,
+  "parameters": {
+    "eps_i": 1e-06,
+    "state_memory": false
+  },
+  "symmetries": [],
+  "fraction": 0.2,
+  "blocks": 37,
+  "tune": true
+}

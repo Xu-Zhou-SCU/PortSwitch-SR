@@ -1,0 +1,182 @@
+{
+  "S1.on": {
+    "fit": 132000,
+    "validation": 32985,
+    "selected": {
+      "source": "boolean",
+      "fit_errors": 0,
+      "validation_errors": 0,
+      "nodes": 2
+    },
+    "counts": {
+      "boolean": 1,
+      "pysr": 2,
+      "symmetry": 2
+    }
+  },
+  "S1.igbt": {
+    "fit": 66450,
+    "validation": 16260,
+    "selected": {
+      "source": "symmetry",
+      "fit_errors": 280,
+      "validation_errors": 68,
+      "nodes": 133
+    },
+    "counts": {
+      "boolean": 8,
+      "pysr": 2,
+      "symmetry": 30
+    }
+  },
+  "S2.on": {
+    "fit": 132000,
+    "validation": 32985,
+    "selected": {
+      "source": "boolean",
+      "fit_errors": 0,
+      "validation_errors": 0,
+      "nodes": 2
+    },
+    "counts": {
+      "boolean": 1,
+      "pysr": 2,
+      "symmetry": 3
+    }
+  },
+  "S2.igbt": {
+    "fit": 66270,
+    "validation": 16180,
+    "selected": {
+      "source": "boolean",
+      "fit_errors": 9,
+      "validation_errors": 25,
+      "nodes": 298
+    },
+    "counts": {
+      "boolean": 10,
+      "pysr": 5,
+      "symmetry": 25
+    }
+  },
+  "S3.on": {
+    "fit": 132000,
+    "validation": 32985,
+    "selected": {
+      "source": "boolean",
+      "fit_errors": 0,
+      "validation_errors": 0,
+      "nodes": 2
+    },
+    "counts": {
+      "boolean": 1,
+      "pysr": 2,
+      "symmetry": 2
+    }
+  },
+  "S3.igbt": {
+    "fit": 65650,
+    "validation": 16355,
+    "selected": {
+      "source": "boolean",
+      "fit_errors": 5,
+      "validation_errors": 25,
+      "nodes": 313
+    },
+    "counts": {
+      "boolean": 10,
+      "pysr": 4,
+      "symmetry": 26
+    }
+  },
+  "S4.on": {
+    "fit": 132000,
+    "validation": 32985,
+    "selected": {
+      "source": "boolean",
+      "fit_errors": 0,
+      "validation_errors": 0,
+      "nodes": 2
+    },
+    "counts": {
+      "boolean": 1,
+      "pysr": 2,
+      "symmetry": 3
+    }
+  },
+  "S4.igbt": {
+    "fit": 65550,
+    "validation": 16725,
+    "selected": {
+      "source": "boolean",
+      "fit_errors": 27,
+      "validation_errors": 85,
+      "nodes": 231
+    },
+    "counts": {
+      "boolean": 10,
+      "pysr": 3,
+      "symmetry": 27
+    }
+  },
+  "S5.on": {
+    "fit": 132000,
+    "validation": 32985,
+    "selected": {
+      "source": "boolean",
+      "fit_errors": 0,
+      "validation_errors": 0,
+      "nodes": 2
+    },
+    "counts": {
+      "boolean": 1,
+      "pysr": 2,
+      "symmetry": 2
+    }
+  },
+  "S5.igbt": {
+    "fit": 65730,
+    "validation": 16805,
+    "selected": {
+      "source": "boolean",
+      "fit_errors": 37,
+      "validation_errors": 74,
+      "nodes": 307
+    },
+    "counts": {
+      "boolean": 10,
+      "pysr": 6,
+      "symmetry": 24
+    }
+  },
+  "S6.on": {
+    "fit": 132000,
+    "validation": 32985,
+    "selected": {
+      "source": "boolean",
+      "fit_errors": 13,
+      "validation_errors": 2,
+      "nodes": 2
+    },
+    "counts": {
+      "boolean": 1,
+      "pysr": 2,
+      "symmetry": 3
+    }
+  },
+  "S6.igbt": {
+    "fit": 66337,
+    "validation": 16628,
+    "selected": {
+      "source": "boolean",
+      "fit_errors": 17,
+      "validation_errors": 42,
+      "nodes": 362
+    },
+    "counts": {
+      "boolean": 10,
+      "pysr": 2,
+      "symmetry": 28
+    }
+  }
+}

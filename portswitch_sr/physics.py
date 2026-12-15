@@ -1,0 +1,219 @@
+"""A single terminal library for every port count. No topology dispatch."""
+import math
+import re
+from dataclasses import dataclass
+import numpy as np
+
+
+@dataclass(frozen=True)
+class Trace:
+    X: np.ndarray
+    names: list
+    y: np.ndarray
+    channels: list
+    group: np.ndarray
+
+    @classmethod
+    def read(cls, path):
+        with np.load(path, allow_pickle=False) as a:
+            x, names = a['X'].astype(float), a['names'].tolist()
+            y, channels, groups = a['y'], a['channels'].tolist(), a['group']
+        if x.ndim != 2 or not len(x) or x.shape[1] != len(names) or not np.isfinite(x).all():
+            raise ValueError("Expected a finite, nonempty input matrix")
+        if y.shape != (len(x), len(channels)) or not np.isin(y, [-1, 0, 1]).all():
+            raise ValueError("Expected signed targets [-1 diode, 0 off, +1 IGBT]")
+        if groups.shape != (len(x),) or not len(channels) or len(set(names)) != len(names):
+            raise ValueError("Inconsistent channel, group or column metadata")
+        if channels != [f"S{j+1}" for j in range(len(channels))]:
+            raise ValueError("Order outputs as S1 through Sn")
+        for k, name in enumerate(names):
+            if not re.fullmatch(r'G[1-9]\d*|vfvd|[A-Za-z][A-Za-z0-9_]*_prev(?:[2-9]|[1-9]\d+)?', name):
+                raise ValueError(f"Only current gates, vfvd and completed histories allowed: {name}")
+            if re.fullmatch(r's\d+_prev', name) and not np.isin(x[:, k], [0, 1, 2]).all():
+                raise ValueError("State memory uses 0 off, 1 diode, 2 IGBT")
+            if name == 'vfvd' and (x[:, k] < 0).any():
+                raise ValueError("Forward voltage drop must be nonnegative")
+        # Keep the nonnegative codes in the entire public model API.
+        states = np.where(y == 1, 2, -y).astype(np.int8)
+        return cls(x, names, states, channels, groups)
+
+    def split(self, fraction=0.2, blocks=10):
+        if not 0 < fraction < 1:
+            raise ValueError("Validation fraction must be in (0,1)")
+        validation = np.zeros(len(self.X), dtype=bool)
+        for group in np.unique(self.group):
+            idx = np.flatnonzero(self.group == group)
+            if len(idx) < 2 or np.any(np.diff(idx) != 1):
+                raise ValueError("Each ordered trace needs one contiguous group of at least two rows")
+            # The tail of a gate-blocking trace can contain only OFF labels.
+            # Reserve whole time windows throughout the trajectory instead.
+            if blocks < 1:
+                raise ValueError("Expected a positive block count")
+            for block in np.array_split(idx, min(blocks, max(1,len(idx)//10))):
+                validation[block[-max(1, int(len(block)*fraction)):]] = True
+        if not validation.any() or validation.all():
+            raise ValueError("Empty training or validation split")
+        return validation
+
+
+def op(name, *args):
+    return (name, *args)
+
+
+def freeze(expr):
+    return tuple(map(freeze, expr)) if isinstance(expr, (list, tuple)) else expr
+
+
+def cost(e):
+    return 1 + sum(map(cost, e[1:])) if isinstance(e, (list, tuple)) else 1
+
+
+def depth(e):
+    return 1 + max(map(depth, e[1:])) if isinstance(e, (list, tuple)) else 1
+
+
+def evaluate(e, env):
+    if isinstance(e, str):
+        return env[e]
+    if isinstance(e, (int, float)) and math.isfinite(e):
+        return e
+    name, *args = e
+    v = [evaluate(a, env) for a in args]
+    functions = {
+        'add': np.add, 'sub': np.subtract, 'mul': np.multiply,
+        'abs': np.abs, 'pos': lambda a: a > 0, 'neg': lambda a: a < 0,
+        'gt': np.greater, 'not': lambda a: np.less_equal(a, .5),
+        'and': lambda a, b: (a > .5) & (b > .5),
+        'or': lambda a, b: (a > .5) | (b > .5),
+    }
+    if name not in functions:
+        raise ValueError(f"Unknown operator {name}")
+    return np.asarray(functions[name](*v), dtype=float)
+
+
+def predict(model, X):
+    X = np.asarray(X, dtype=float)
+    if X.ndim != 2 or X.shape[1] != len(model['inputs']) or not np.isfinite(X).all():
+        raise ValueError("Check dimensions and finite inputs")
+    env = dict(zip(model['inputs'], X.T))
+    out = np.column_stack([np.broadcast_to(evaluate(e, env), len(X)) for e in model['rules']])
+    if not np.isin(out, (0, 1, 2)).all():
+        raise ValueError("Nonphysical output state")
+    return out.astype(np.int8)
+
+
+def terminals(names, n, *, eps_i=0., eps_u=0., ith=0., qmin=0., alpha=(1.,),
+              state_memory=True):
+    """Generate symbolic terminals. All numeric parameters fixed before fitting."""
+    if min(eps_i, eps_u, ith, qmin) < 0 or not alpha or not all(
+        math.isfinite(x) for x in [eps_i, eps_u, ith, qmin, *alpha]
+    ):
+        raise ValueError("Check finite parameters, nonnegative thresholds and nonempty alpha")
+    vf = 'vfvd' if 'vfvd' in names else 0.
+    def polar(q, threshold, eps):
+        bound = op('add', threshold, eps) if eps else threshold
+        if bound == 0:
+            return op('pos', q), op('neg', q)
+        return op('gt', q, bound), op('gt', op('sub', 0, q), bound)
+
+    def slope(raw, eps):
+        hat = raw
+        for r, a in enumerate(alpha, 1):
+            before = raw if r == 1 else raw+str(r)
+            older = raw+str(r+1)
+            if older not in names:
+                raise ValueError(f"Missing history {older} for requested extrapolation")
+            diff = op('sub', before, older)
+            hat = op('add', hat, diff if a == 1 else op('mul', float(a), diff))
+        yield from polar(hat, 0, eps)
+        yield from polar(op('sub', raw, raw+'2'), 0, eps)
+        yield op('gt', op('abs', hat), op('abs', raw))
+        if eps:
+            yield op('gt',op('abs',hat),eps)
+        yield op('and', op('neg', op('mul', raw, hat)), op('gt', op('abs', hat), eps+qmin))
+
+    for j in range(1, n+1):
+        gate, i, u, s = f'G{j}', f'ice{j}_prev', f'vce{j}_prev', f's{j}_prev'
+        g = op('pos', gate) if gate in names else 0
+        if g:
+            yield g
+        if gate+'_prev' in names:
+            yield op('pos', gate+'_prev')
+        if state_memory and s in names:
+            t = op('gt', s, 1)
+            yield t
+            yield op('and', op('pos', s), op('not', t))
+            yield op('not', op('pos', s))
+        if i not in names or u not in names:
+            raise ValueError(f"Expected device-oriented {i} and {u}")
+        pi, ni = polar(i, ith, eps_i)
+        pu, nu = polar(u, vf, eps_u)
+        yield from (pi, ni, pu, nu)
+        if eps_i or ith:
+            yield from polar(i, 0, 0)
+        yield from polar(u, 0, 0)
+        if g:
+            yield op('and', g, pu)
+            yield op('or', op('not', g), ni)
+        # Diode ON and OFF evidence is already supplied by nu and pi.
+        yield from slope(i, eps_i)
+        yield from slope(u, eps_u)
+    for name in names:
+        if re.fullmatch(r'io\d*_prev', name):
+            yield from polar(name, 0, eps_i)
+            yield from slope(name, eps_i)
+
+
+def metrics(y, pred):
+    if y.shape != pred.shape or not y.size:
+        raise ValueError("Unequal or empty state matrices")
+    xerr = int(np.count_nonzero((y > 0) != (pred > 0)))
+    serr = int(np.count_nonzero(y != pred))
+    return dict(labels=y.size, x_errors=xerr, s_errors=serr,
+                x=100*(1-xerr/y.size), s=100*(1-serr/y.size))
+
+
+def replay(model, data):
+    if model['inputs'] != data.names or model['channels'] != data.channels:
+        raise ValueError("Input or output schema mismatch")
+    pred = predict(model, data.X)
+    return _scores(data, pred)
+
+
+def _scores(data, pred):
+    scores = metrics(data.y, pred)
+    scores['by_group'] = {str(g): metrics(data.y[data.group == g], pred[data.group == g])
+                          for g in np.unique(data.group)}
+    scores['gate_violations'] = sum(
+        int(np.count_nonzero((pred[:, j] == 2) &
+            (data.X[:, data.names.index(g)] <= 0 if g in data.names else True)))
+        for j, g in enumerate(f'G{k+1}' for k in range(len(data.channels))))
+    return scores
+
+
+
+def recursive_replay(model, data):
+    """Sequential path-state feedback, still using recorded electrical histories."""
+    import importlib.util
+    from tempfile import TemporaryDirectory
+    from pathlib import Path
+    from .export import export
+    if model['inputs'] != data.names or model['channels'] != data.channels:
+        raise ValueError("Input or output schema mismatch")
+    # Only load the checked numeric kernel we just generated in a new directory.
+    with TemporaryDirectory() as temp:
+        kernel = export(model, Path(temp)) / "model.py"
+        spec = importlib.util.spec_from_file_location("_portswitch_step", kernel)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        step = module.step
+        slots = [(data.names.index(f's{j+1}_prev'), j) for j in range(len(data.channels))
+                 if f's{j+1}_prev' in data.names]
+        out = np.empty_like(data.y)
+        for k, row in enumerate(data.X):
+            x = row.copy()
+            if k and data.group[k] == data.group[k-1]:
+                for position, j in slots:
+                    x[position] = out[k-1, j]
+            out[k] = step(x)
+    return _scores(data, out)

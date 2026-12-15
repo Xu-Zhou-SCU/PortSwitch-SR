@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light">
+  <title>PortSwitch-SR · 模型复现进度</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="dashboard.css">
+  <script src="dashboard.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <a href="#overview" class="brand">
+        <svg viewBox="0 0 37 36" width="37" height="36" fill="none" aria-hidden="true">
+          <path d="M3 25h9V9h12v16h10" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+          <circle cx="3" cy="25" r="2.8" fill="currentColor"/>
+          <circle cx="34" cy="25" r="2.8" fill="currentColor"/>
+          <path d="M3 14h4m22 0h5M17 25h2" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+        PortSwitch-SR
+      </a>
+      <nav aria-label="项目导航">
+        <a href="#models">模型核验</a>
+        <a href="#tasks">任务进度</a>
+        <a href="#history">工作记录</a>
+      </nav>
+      <a id="repo" hidden target="_blank" rel="noopener noreferrer">
+        GitHub
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <path d="M4 12 12 4M4 4h8v8"/>
+        </svg>
+      </a>
+    </div>
+  </header>
+  <main class="wrap" id="overview">
+    <section class="intro">
+      <div>
+        <h1>模型复现进度</h1>
+        <p id="summary">从端口响应中发现开关规则，核验三种半桥电路与三相储能 VSC。</p>
+      </div>
+      <div class="refresh">
+        <div><span>进度更新时间 · 北京时间</span><time id="updated">读取中…</time></div>
+        <button id="refresh" type="button" title="重新读取进度数据" aria-label="重新读取进度数据">
+          <svg width="19" height="19" viewBox="0 0 20 20" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" fill="none" aria-hidden="true">
+            <path d="M16.8 7a7.4 7.4 0 1 0 .3 5.2M17 2.7v4.6h-4.6"/>
+          </svg>
+        </button>
+      </div>
+    </section>
+    <noscript>请开启 JavaScript 以查看模型核验结果与项目进度。</noscript>
+    <div id="notice" role="status"></div>
+
+    <section id="models" class="panel">
+      <div class="head">
+        <h2>模型核验</h2>
+        <span id="count"></span>
+        <div class="tabs" role="group" aria-label="指标">
+          <button type="button" data-view="accuracy" aria-pressed="true">状态准确率</button>
+          <button type="button" data-view="rmse" aria-pressed="false">闭环 RMSE</button>
+        </div>
+      </div>
+      <div class="columns" aria-hidden="true">
+        <span>模型</span><span>样本数</span><span>论文报告值</span><span>新版实测值</span><span>核验记录</span>
+      </div>
+      <div id="rows"></div>
+      <div class="key" id="key"></div>
+    </section>
+
+    <div class="split">
+      <section id="tasks" class="panel">
+        <div class="head"><h2>任务进度</h2><span id="completed"></span></div>
+        <ol id="steps"></ol>
+      </section>
+      <section class="panel">
+        <div class="head"><h2>训练服务器</h2></div>
+        <ul id="servers"></ul>
+      </section>
+    </div>
+    <section id="history" class="panel">
+      <div class="head"><h2>工作记录</h2><span>按更新时间倒序排列</span></div>
+      <ol id="events"></ol>
+    </section>
+  </main>
+  <footer class="wrap">
+    <span>PortSwitch-SR · 符号回归与开关状态预测</span>
+    <span>每 60 秒检查一次进度文件</span>
+  </footer>
+</body>
+</html>

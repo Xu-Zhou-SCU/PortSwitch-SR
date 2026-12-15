@@ -1,0 +1,176 @@
+(() => {
+  'use strict';
+  // PortSwitch-SR, Section VI, cell- and converter-level accuracy tables.
+  // The two converter errors follow the table headings, including i_avg.
+  const reference = {
+    TNPC: { title: 'T 型中点箝位半桥', x: '99.98%', s: '99.97%', error: '2.00 × 10⁻⁵ kA' },
+    NPC:  { title: '中点箝位半桥', x: '99.98%', s: '99.96%', error: '2.60 × 10⁻⁵ kA' },
+    ANPC: { title: '有源中点箝位半桥', x: '100.00%', s: '99.99%', error: '6.00 × 10⁻⁶ kA' },
+    VSC:  { title: '三相两电平储能 VSC', x: '100.00%', s: '99.91%', error: 'i_rms  1.77 × 10⁻⁶\ni_avg  4.85 × 10⁻⁵' }
+  };
+  const stateNames = { done: '已完成', running: '进行中', blocked: '受阻', pending: '待开展' };
+  const find = id => document.getElementById(id);
+  const defaultSummary = find('summary').textContent;
+  const formatDate = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
+  });
+  let snapshot;
+  let lastData;
+  let view = 'accuracy';
+
+  function el(tag, className, value) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (value != null) node.textContent = value;
+    return node;
+  }
+  const list = value => Array.isArray(value) ? value.filter(item => item && typeof item === 'object') : [];
+  const date = value => Number.isFinite(Date.parse(value)) ? formatDate.format(new Date(value)) : value || '未记录';
+  const validPct = value => Number.isFinite(value) && value >= 0 && value <= 100;
+  const percent = value => validPct(value) ? value.toFixed(4) + '%' : '—';
+  const samples = n => Number.isSafeInteger(n) && n >= 0 ? n.toLocaleString('en-US') : '—';
+  const state = value => Object.hasOwn(stateNames, value) ? value : 'pending';
+  function badge(value) {
+    return el('span', 'badge ' + state(value), Object.hasOwn(stateNames, value) ? stateNames[value] : '暂无状态');
+  }
+  function field(title, pairs) {
+    const box = el('div', 'field');
+    box.append(el('span', 'field-title', title));
+    for (const [label, value] of pairs) {
+      const line = el('div', 'metric');
+      if (label) line.append(el('span', '', label));
+      line.append(el('strong', value === '—' ? 'missing' : '', value));
+      box.append(line);
+    }
+    return box;
+  }
+  function renderModels(data) {
+    const isAcc = view === 'accuracy';
+    const fragment = document.createDocumentFragment();
+    let tested = 0;
+    for (const [name, ref] of Object.entries(reference)) {
+      const model = data.models?.[name] || {};
+      const row = el('article', 'row');
+      const title = el('div', 'model');
+      const heading = el('h3', '', name === 'VSC' ? '储能 VSC' : name);
+      heading.title = ref.title;
+      title.append(heading, badge(model.state));
+      const note = el('div', 'note');
+      note.append(el('p', '', model.note || '暂无核验记录'));
+      if (model.trial) {
+        const trial = el('p', 'trial');
+        trial.append(el('b', '', '回放'), ' ' + model.trial);
+        note.append(trial);
+      }
+      const stats = field('样本数', [['训练', samples(model.train)], ['测试', samples(model.test)]]);
+      const paper = field('论文报告值', isAcc ? [['X', ref.x], ['S', ref.s]] : [['', ref.error]]);
+      const hasError = (typeof model.rmse === 'string' && model.rmse.trim() !== '' && model.rmse !== '—')
+        || (Number.isFinite(model.rmse) && model.rmse >= 0);
+      const actual = field('新版实测值', isAcc
+        ? [['X', percent(model.x)], ['S', percent(model.s)]]
+        : [['', hasError ? model.rmse : '—']]);
+      actual.classList.add('actual');
+      if (isAcc ? validPct(model.x) && validPct(model.s) : hasError) tested++;
+      row.append(title, stats, paper, actual, note);
+      fragment.append(row);
+    }
+    find('rows').replaceChildren(fragment);
+    find('count').textContent = tested + ' / ' + Object.keys(reference).length + ' 项已完成新版测量';
+    find('key').textContent = isAcc
+      ? 'X 为二值开关准确率，S 为导通路径准确率。新版列为整工况留出的单步实测值，训练样本数含验证窗。新旧划分不同，准确率仅供对照。'
+      : '闭环 RMSE 衡量仿真电流与详细模型电流的均方根误差。储能 VSC 按论文表头列出 i_rms 与 i_avg。“—” 表示尚无可比数据。';
+  }
+  function renderWork(id, items) {
+    const fragment = document.createDocumentFragment();
+    for (const item of items) {
+      const li = el('li', state(item.state));
+      const label = el('div', 'label');
+      label.append(el('h3', '', item.name), badge(item.state));
+      li.append(label);
+      if (item.note) li.append(el('p', '', item.note));
+      fragment.append(li);
+    }
+    if (!items.length) fragment.append(el('li', 'empty', '暂无记录'));
+    find(id).replaceChildren(fragment);
+  }
+  function render(data) {
+    const repo = find('repo');
+    if (/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/?$/i.test(data.repo)) {
+      repo.href = data.repo;
+      repo.hidden = false;
+    } else {
+      repo.hidden = true;
+    }
+    find('summary').textContent = data.summary || defaultSummary;
+    find('updated').textContent = date(data.updated);
+    renderModels(data);
+    const steps = list(data.steps);
+    find('completed').textContent = steps.length
+      ? steps.filter(item => item.state === 'done').length + ' / ' + steps.length + ' 项已完成' : '';
+    renderWork('steps', steps);
+    renderWork('servers', list(data.servers));
+    const fragment = document.createDocumentFragment();
+    const events = list(data.events).sort((a, b) => Date.parse(b.time) - Date.parse(a.time));
+    for (const event of events) {
+      const li = el('li');
+      li.append(el('time', '', date(event.time)), el('p', '', event.text));
+      fragment.append(li);
+    }
+    if (!events.length) fragment.append(el('li', 'empty', '暂无记录'));
+    find('events').replaceChildren(fragment);
+  }
+  for (const button of document.querySelectorAll('[data-view]')) {
+    button.addEventListener('click', () => {
+      view = button.dataset.view;
+      for (const b of button.parentElement.children) b.setAttribute('aria-pressed', String(b === button));
+      renderModels(snapshot || {});
+    });
+  }
+
+  // Classic scripts work on file:// without a local web server. Keep the last
+  // verified snapshot on transient read errors while the data file is replaced.
+  const refresh = find('refresh');
+  function reload(manual = false) {
+    if (refresh.disabled) return;
+    refresh.disabled = true;
+    const script = el('script');
+    const notice = find('notice');
+    const release = () => {
+      script.remove();
+      refresh.disabled = false;
+    };
+    const fail = () => {
+      notice.textContent = snapshot ? '读取更新失败，保留上次进度。'
+        : '暂时无法读取进度文件，当前仅展示论文报告值。';
+      notice.className = 'warning';
+      release();
+    };
+    window.PORTSWITCH_STATUS = undefined;
+    script.src = 'status.js?t=' + Date.now();
+    script.onerror = fail;
+    script.onload = () => {
+      const data = window.PORTSWITCH_STATUS;
+      if (!data || typeof data !== 'object' || Array.isArray(data)) return fail();
+      const next = JSON.stringify(data);
+      const changed = next !== lastData;
+      if (changed) {
+        render(data);
+        snapshot = data;
+        lastData = next;
+      }
+      notice.textContent = manual ? (changed ? '已读取新进度。' : '已检查，进度文件无变化。') : '';
+      notice.className = '';
+      if (manual) window.setTimeout(() => {
+        if (!notice.className) notice.textContent = '';
+      }, 3500);
+      release();
+    };
+    document.head.append(script);
+  }
+  render({});
+  refresh.addEventListener('click', () => reload(true));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) reload(); });
+  window.setInterval(() => { if (!document.hidden) reload(); }, 60000);
+  reload();
+})();

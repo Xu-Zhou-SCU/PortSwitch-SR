@@ -1,0 +1,187 @@
+"""Symbolic search over a shared physical grammar, with no case-specific rules."""
+import re
+import numpy as np
+from .physics import cost, depth, evaluate, op, terminals
+from .calibration import calibrate
+from .evolution import islands
+
+
+def pack(a):
+    return int.from_bytes(np.packbits(a, bitorder='little').tobytes(), 'little')
+
+
+def candidate_set(atoms, target, fit, steps, width, max_depth):
+    """Bit-parallel Boolean refinement. Fit OR clauses and vetoes, never use validation here."""
+    target &= fit
+    atoms = [(bits & fit, e) for bits, e in atoms]
+    atoms += [(fit ^ bits, op('not', e)) for bits, e in atoms]
+    # Deduplicate on training truth tables, preferring the simpler expression.
+    by_value = {bits: e for bits, e in sorted(atoms, key=lambda a: -cost(a[1]))}
+    atoms = list(by_value.items())
+    error = lambda a: (a ^ target).bit_count()
+    current = min((0, fit, *by_value), key=lambda x: (error(x), cost(by_value.get(x, 0))))
+    expr = 0 if current == 0 else 1 if current == fit else by_value[current]
+    yield expr
+    for _ in range(steps):
+        if error(current) == 0:
+            return
+        initial_error = error(current)
+        best = (initial_error, cost(expr))
+        mutation = None
+        for grow in [True, False]:
+            # To add a clause, cover false negatives. To veto one, cover false positives.
+            active = fit ^ current if grow else current
+            positive = active & (target if grow else fit ^ target)
+            if not positive:
+                continue
+            negative = active ^ positive
+            frontier = [(active, None)]
+            for level in range(4):
+                ranked = {}
+                for prefix, tree in frontier:
+                    for bits, leaf in atoms:
+                        clause = prefix & bits
+                        if not clause or clause == prefix or clause in ranked:
+                            continue
+                        tp = (positive & clause).bit_count()
+                        if not tp:
+                            continue
+                        fp = (negative & clause).bit_count()
+                        branch = leaf if tree is None else op('and', tree, leaf)
+                        # A clause that covers all remaining positives may need another literal.
+                        ranked[clause] = (-(tp*tp)/(tp+fp), fp-tp, branch)
+                        err = initial_error+fp-tp
+                        if err > best[0]:
+                            continue
+                        if grow:
+                            proposal = op('or', expr, branch) if current else branch
+                        else:
+                            proposal = op('and', expr, op('not', branch)) if current != fit else op('not', branch)
+                        rank = (err, cost(proposal))
+                        if rank < best and depth(proposal) <= max_depth:
+                            mutation, best = (current ^ clause, proposal), rank
+                top = sorted(ranked.items(), key=lambda p:p[1][:2])[:width]
+                frontier = [(c, a[2]) for c, a in top]
+                if not frontier or best[0] == 0:
+                    break
+        if mutation is None:
+            return
+        current, expr = mutation
+        yield expr
+
+
+def transform(expr, mapping):
+    if isinstance(expr, str):
+        return mapping.get(expr, expr)
+    if isinstance(expr, tuple):
+        return (expr[0], *(transform(x, mapping) for x in expr[1:]))
+    return expr
+
+
+def permute(names, spec, count):
+    """Return simultaneous input and output substitution for a declared interchange."""
+    order = spec['channels']
+    if sorted(order) != list(range(1, count+1)):
+        raise ValueError("Expected a one-based permutation")
+    mapping = {}
+    for name in names:
+        m = re.fullmatch(r'(G|ice|vce|s)([1-9]\d*)(_prev\d*)?', name)
+        if m:
+            mapping[name] = m[1]+str(order[int(m[2])-1])+(m[3] or '')
+        else:
+            for a, b in spec.get('ports', {}).items():
+                if name.startswith(a+'_prev'):
+                    mapping[name] = b+name[len(a):]
+    if set(mapping.get(name, name) for name in names) != set(names):
+        raise ValueError("Permutation must preserve the input schema")
+    return mapping, order
+
+
+def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24,
+        parameters=None, symmetries=(), fraction=.2, blocks=10, tune=True, verbose=False):
+    """Fit only training traces, reserving chronological windows for validation."""
+    if min(steps, iterations) < 0 or width < 1 or max_depth < 8:
+        raise ValueError("Invalid search budget")
+    parameters = parameters or {}
+    n = len(data.channels)
+    valid = data.split(fraction, blocks)
+    env = dict(zip(data.names, data.X.T))
+    def bits(e):
+        return pack(np.broadcast_to(evaluate(e, env), len(data.X)) > .5)
+    atoms = [(bits(e), e) for e in terminals(data.names, n, **parameters) if depth(e) <= max_depth]
+    jobs = {}
+    for j in range(n):
+        gate = f'G{j+1}'
+        enabled = env[gate] > 0 if gate in env else np.zeros(len(valid), bool)
+        on = data.y[:,j] > 0
+        for task, target, domain in [('on',on,np.ones_like(on)),('igbt',data.y[:,j] == 2, on & enabled)]:
+            if not domain.any():
+                continue
+            rows = np.flatnonzero(domain & ~valid)
+            tr, va, truth = pack(domain & ~valid), pack(domain & valid), pack(target)
+            pool = {}
+            def add(e, origin):
+                if depth(e) <= max_depth:
+                    pool.setdefault(e, origin)
+            bank = atoms.copy()
+            if tune:
+                bank.extend((bits(e),e) for e in calibrate(env, rows, target) if depth(e) <= max_depth)
+            if iterations and len(rows):
+                rank = sorted(bank, key=lambda a: min(((a[0]^truth)&tr).bit_count(),
+                                                      ((~a[0]^truth)&tr).bit_count()))
+                top = [e for _, e in rank[:16]]
+                raw = [k for k in (gate, f'ice{j+1}_prev',f'vce{j+1}_prev','vfvd') if k in env]
+                for e in islands(env, top+raw, target, rows, seed+j, iterations):
+                    add(e, 'pysr')
+                    if depth(e) <= max_depth:
+                        bank.append((bits(e),e))
+            for e in candidate_set(bank, truth, tr, steps, width, max_depth):
+                add(e, 'boolean')
+            if verbose:
+                print(f"{data.channels[j]} {task}: {len(pool)} candidates", flush=True)
+            jobs[j,task] = (tr, va, truth, pool)
+    # Transfer expressions, not labels. Re-evaluate each transfer on the target channel.
+    sources = {key:list(job[3]) for key,job in jobs.items()}
+    for spec in symmetries:
+        mapping, order = permute(data.names, spec, n)
+        for (j, task), es in sources.items():
+            dest = order[j]-1, task
+            if dest in jobs:
+                for e in es:
+                    jobs[dest][3].setdefault(transform(e, mapping), 'symmetry')
+
+    chosen, report = {}, {}
+    for (j, task), (tr, va, truth, pool) in jobs.items():
+        scores = []
+        for e, source in pool.items():
+            with np.errstate(over='raise', invalid='raise'):
+                try:
+                    diff = truth ^ bits(e)
+                except FloatingPointError:
+                    continue
+            scores.append(dict(source=source, fit_errors=(diff&tr).bit_count(),
+                               validation_errors=(diff&va).bit_count(), nodes=cost(e), expr=e))
+        pareto = []
+        for row in sorted(scores, key=lambda r:(r['nodes'],r['fit_errors'],r['validation_errors'])):
+            if not pareto or row['fit_errors'] < pareto[-1]['fit_errors']:
+                pareto.append(row)
+        selected = min(pareto, key=lambda r:(r['validation_errors'] if va else r['fit_errors'],
+                                             r['fit_errors'], r['nodes']))
+        chosen[j,task] = selected['expr']
+        report[f'{data.channels[j]}.{task}'] = {
+            "fit":tr.bit_count(),"validation":va.bit_count(),
+            "selected":{k:v for k,v in selected.items() if k!='expr'},
+            "counts":{s:list(pool.values()).count(s) for s in ('boolean','pysr','symmetry')},
+            "frontier":pareto}
+    rules = []
+    for j in range(n):
+        on, path = chosen.get((j,'on'),0), chosen.get((j,'igbt'),0)
+        # Projection: the switch may conduct through the diode without gate enablement.
+        gate = f'G{j+1}'
+        rules.append(op('mul',on,op('add',1,op('and',op('pos',gate),path)))
+                     if gate in env and path != 0 else on)
+    return dict(format="portswitch-sr/1", inputs=data.names, channels=data.channels, rules=rules,
+                state_codes={"off":0,"diode":1,"igbt":2},
+                search=dict(iterations=iterations,seed=seed,steps=steps,width=width,
+                            max_depth=max_depth,parameters=parameters,symmetries=symmetries,
+                            fraction=fraction,blocks=blocks,tune=tune)), report

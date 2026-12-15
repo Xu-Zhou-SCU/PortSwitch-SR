@@ -1,0 +1,44 @@
+{
+  "model_sha256": "2e2f4ab64e112f5fd0877afd176e35ae17460f0c085eca899986ca718306a327",
+  "protocol": "v2 Vfvd holdout, measured electrical histories",
+  "one_step": {
+    "labels": 119994,
+    "x_errors": 213,
+    "s_errors": 380,
+    "x": 99.82249112455622,
+    "s": 99.68331749920829,
+    "by_group": {
+      "1": {
+        "labels": 119994,
+        "x_errors": 213,
+        "s_errors": 380,
+        "x": 99.82249112455622,
+        "s": 99.68331749920829
+      }
+    },
+    "gate_violations": 0
+  },
+  "state_feedback": {
+    "labels": 119994,
+    "x_errors": 213,
+    "s_errors": 380,
+    "x": 99.82249112455622,
+    "s": 99.68331749920829,
+    "by_group": {
+      "1": {
+        "labels": 119994,
+        "x_errors": 213,
+        "s_errors": 380,
+        "x": 99.82249112455622,
+        "s": 99.68331749920829
+      }
+    },
+    "gate_violations": 0
+  },
+  "exact_labels_compared": {
+    "Python": 119994,
+    "gcc": 119994,
+    "g++": 119994,
+    "gfortran": 119994
+  }
+}
