@@ -21,6 +21,22 @@ The demo uses generated signals. Zero iterations runs only the Boolean search st
 
 ## Fit from measured traces
 
+For any number of switch groups, supply one numeric CSV per trajectory. Use headers
+`time,vfvd,G1,vce1,ice1,S1,G2,vce2,ice2,S2` and continue numbering as needed.
+Omit a gate only for a diode-only group. Optional port currents may be named `io`, `io14`, etc.
+Every raw row contains synchronized quantities at the same instant, with states 0/1/2.
+The importer lags electrical measurements by one and two steps and discards the first two rows
+of each trace. Split entire files before fitting. Use separate invocations for development and test data.
+
+```bash
+python -m portswitch_sr prepare case1.csv case2.csv --out data/custom/train.npz
+python -m portswitch_sr prepare case3.csv --out data/custom/test.npz
+python -m portswitch_sr fit data/custom/train.npz --out runs/custom01
+python -m portswitch_sr evaluate runs/custom01/model.json data/custom/test.npz --recursive
+```
+
+### Original paired-column recording format
+
 For cell files named `NPC-Vfvd=<value>.csv`, run
 
 ```bash
@@ -52,6 +68,8 @@ These models were trained afresh. Historical training and test manifests could n
 X denotes ON/OFF, S denotes the conduction path. Counts use time steps multiplied by switch groups, including both ungated NPC diodes. Holding out entire voltage-drop settings tests that specific parameter change. Controllers and waveforms can recur across settings. The cell experiments hold out 5e-6, with zero and the maximum available value for development. The VSC holds out 5e-5 and 1e-4 from seven values. The development pool includes blockwise validation. A TNPC feedback failure was diagnosed during development and the held-out traces were replayed again. Treat these numbers as development evidence. A fresh independent scenario set is still needed.
 
 One-step replay uses measured previous states. Feedback replay uses model states after initialization and resets per trace. Both retain recorded voltage and current histories. Closed-loop EMT current error, solver stability, timing and speedup require separate platform runs. No closed-loop or speedup claim is made for these snapshots.
+
+As a separate transfer test, the frozen 10 μs NPC model was replayed without refitting on three 5 μs trajectories. There were 3,959 X errors and 5,009 S errors in 719,982 switch labels, giving 99.4501% and 99.3043% respectively. This sensitivity to time step is an outstanding limitation.
 
 ## Method and limits
 

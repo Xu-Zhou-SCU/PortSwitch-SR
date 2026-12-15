@@ -4,6 +4,8 @@
 
 ## 从哪里开始
 
+自定义拓扑可直接用 `python -m portswitch_sr prepare case1.csv case2.csv --out data/custom/train.npz`。每个文件对应一条完整轨迹，列名为 `time,vfvd,G1,vce1,ice1,S1,G2,vce2,ice2,S2`，继续按序增加开关组。纯二极管省略 G 列。原始 CSV 同一行的所有量取同一时刻，S 按 0、1、2 编码。程序在每条轨迹内部生成历史量，前两个采样点用作初始化。测试文件单独转换。下述适配器用于原实验的双列时间序列格式。
+
 - 查阅四种模型时，打开 [models](models) 下对应的目录。先看 `rules.csv` 中的输入顺序与符号表达式，再看 `evaluation.json` 中的样本数、错误数和各工况结果。
 - 试运行时，依次执行 [README](README.md) 中的安装检查。演示数据由脚本产生，只用于检查接口。
 - 训练真实模型时，先安装 `python -m pip install -e ".[search]"`。PySR 首次运行需要准备 Julia 依赖。每次使用新输出目录，避免覆盖已有结果。
