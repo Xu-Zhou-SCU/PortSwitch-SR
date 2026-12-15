@@ -66,13 +66,17 @@ def _validate_config(data, cfg):
                            x_tail_steps=0, x_support=2).items():
         if key in cfg and (type(cfg[key]) is not int or cfg[key] < lower):
             raise ValueError(f'{key} must be an integer >= {lower}')
-    for key in ('tune', 'voltage_margin', 'edge_sampling', 'diverse', 'x_blocked', 'x_limited'):
+    for key in ('tune', 'voltage_margin', 'edge_sampling', 'diverse', 'x_blocked', 'x_limited', 'x_crossing'):
         if key in cfg and type(cfg[key]) is not bool:
             raise ValueError(f'{key} must be a boolean')
     if cfg.get('x_limited') and not cfg.get('x_blocked'):
         raise ValueError('x_limited requires x_blocked=true')
     if cfg.get('x_hold', 'off') not in ('off', 'level', 'directional', 'agreement', 'weak', 'weak_limited'):
         raise ValueError('Unknown x_hold mode')
+    from .drive import validate_drive
+    validate_drive(cfg.get('x_drive', 'off'))
+    from .diode import validate_diode
+    validate_diode(cfg.get('x_diode', 'off'))
     from .balance import validate_rails
     validate_rails(data.names, cfg.get('x_rails'), cfg.get('x_span', 4))
     fraction = cfg.get('fraction', .2)

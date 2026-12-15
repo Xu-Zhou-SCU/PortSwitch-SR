@@ -1,0 +1,46 @@
+{
+  "common": {
+    "iterations": 8,
+    "steps": 14,
+    "width": 18,
+    "max_depth": 30,
+    "parameters": {
+      "eps_i": 1e-06,
+      "state_memory": false
+    },
+    "symmetries": [],
+    "fraction": 0.2,
+    "blocks": 37,
+    "tune": true,
+    "residual_steps": 6,
+    "gap": 2,
+    "x_blocked": true,
+    "x_limited": true,
+    "x_min_gain": 1,
+    "edge_sampling": true,
+    "regression_cost": 5,
+    "x_hold": "weak_limited",
+    "x_support": 12,
+    "x_rails": [
+      "Udcn1_prev",
+      "Udcp1_prev"
+    ],
+    "x_span": 4
+  },
+  "seeds": [
+    97,
+    211
+  ],
+  "methods": {
+    "control": {},
+    "weak_and_crossing": {
+      "x_diode": "guarded",
+      "x_crossing": true
+    },
+    "combined": {
+      "x_diode": "guarded",
+      "x_crossing": true,
+      "x_drive": "trend"
+    }
+  }
+}

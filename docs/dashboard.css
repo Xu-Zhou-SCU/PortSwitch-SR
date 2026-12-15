@@ -277,4 +277,5 @@ footer { padding-block: 24px 36px; justify-content: space-between; gap: 8px; col
 .breakdown th, .breakdown td { border-bottom: 1px solid #e3ebf0; padding: 4px 1px; }
 .breakdown th:first-child { text-align: left; }
 .breakdown thead { background: #f4f8fb; }
-.method .note { min-width: 0; }
+.method .note, .row .note { min-width: 0; }
+.breakdown .coverage { margin-top: 5px; font-size: 12px; font-weight: 600; }

@@ -102,7 +102,7 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
         parameters=None, symmetries=(), fraction=.2, blocks=10, tune=True, verbose=False,
         voltage_margin=False, edge_sampling=False, diverse=False, regression_cost=1, gap=0,
         x_min_gain=4, x_blocked=False, x_tail_steps=0, x_support=2, x_limited=False,
-        x_hold='off', x_rails=None, x_span=4):
+        x_hold='off', x_rails=None, x_span=4, x_diode='off', x_crossing=False, x_drive='off'):
     """Fit only training traces, reserving chronological windows for validation."""
     if min(steps, iterations, residual_steps) < 0 or width < 1 or max_depth < 8:
         raise ValueError("Invalid search budget")
@@ -116,6 +116,12 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
         raise ValueError("Use x_limited only with x_blocked, integer x_tail_steps >= 0 and x_support >= 2")
     if x_hold not in ('off', 'level', 'directional', 'agreement', 'weak', 'weak_limited'):
         raise ValueError("Unknown x_hold mode")
+    from .diode import current_crossing, diode_hold, validate_diode
+    if type(x_crossing) is not bool:
+        raise ValueError('x_crossing must be a boolean')
+    from .drive import drive_scale, validate_drive
+    validate_drive(x_drive)
+    validate_diode(x_diode)
     parameters = parameters or {}
     from .balance import balance_edges, validate_rails
     validate_rails(data.names, x_rails, x_span)
@@ -214,7 +220,7 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
     rules = []
     for j in range(n):
         on, path = chosen.get((j,'on'),0), chosen.get((j,'igbt'),0)
-        if x_blocked or x_tail_steps or x_hold != 'off' or x_rails is not None:
+        if x_blocked or x_tail_steps or x_hold != 'off' or x_rails is not None or x_diode != 'off' or x_crossing or x_drive != 'off':
             from .guard import guard_x
             on, edits = guard_x(on, j+1, env, data.y[:, j] > 0, train, valid, blocked=x_blocked,
                                 steps=x_tail_steps, support=x_support, max_depth=max_depth,
@@ -224,6 +230,21 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
                 on, extra = balance_edges(on, j+1, env, data.y[:, j] > 0, train, valid,
                                           rails=x_rails, span=x_span, support=x_support,
                                           eps_i=parameters.get('eps_i', 0.), max_depth=max_depth)
+                edits.extend(extra)
+            if x_diode != 'off':
+                on, extra = diode_hold(on, j+1, env, data.y[:, j] > 0, train, valid,
+                                       mode=x_diode, support=x_support, max_depth=max_depth,
+                                       eps_i=parameters.get('eps_i', 0.), eps_u=parameters.get('eps_u', 0.))
+                edits.extend(extra)
+            if x_crossing:
+                on, extra = current_crossing(on, j+1, env, data.y[:, j] > 0, train, valid,
+                                             support=x_support, max_depth=max_depth,
+                                             eps_i=parameters.get('eps_i', 0.))
+                edits.extend(extra)
+            if x_drive != 'off':
+                on, extra = drive_scale(on, j+1, env, data.y[:, j] > 0, train, valid,
+                                        mode=x_drive, support=x_support, max_depth=max_depth,
+                                        eps_i=parameters.get('eps_i', 0.), eps_u=parameters.get('eps_u', 0.))
                 edits.extend(extra)
             entry = report[f'{data.channels[j]}.on']
             entry['x_refinement'] = edits
@@ -244,4 +265,5 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
                             diverse=diverse,regression_cost=regression_cost,gap=gap,
                             x_min_gain=x_min_gain, x_blocked=x_blocked,
                             x_tail_steps=x_tail_steps, x_support=x_support, x_limited=x_limited,
-                            x_hold=x_hold, x_rails=x_rails, x_span=x_span)), report
+                            x_hold=x_hold, x_rails=x_rails, x_span=x_span, x_diode=x_diode,
+                            x_crossing=x_crossing, x_drive=x_drive)), report

@@ -80,7 +80,7 @@
     details.append(el('summary', '', '逐器件 X 错误'));
     const chooser = el('select');
     chooser.setAttribute('aria-label', method.name + ' 的种子和工况');
-    slices.forEach((v, i) => chooser.add(new Option('种子 ' + v.seed + ' · 工况 ' + v.group, i)));
+    slices.forEach((v, i) => chooser.add(new Option(v.label || ('种子 ' + v.seed + ' · 工况 ' + v.group), i)));
     const table = el('table');
     const head = el('tr');
     for (const heading of ['器件', '误导通', '漏导通', '修复', '新增']) head.append(el('th', '', heading));
@@ -90,6 +90,8 @@
     mode.add(new Option('单步', 'step'));
     mode.add(new Option('递推', 'feedback'));
     const body = table.createTBody();
+    const coverage = el('p', 'coverage');
+    coverage.setAttribute('aria-live', 'polite');
     const update = () => {
       const data = slices[chooser.selectedIndex]?.[mode.value];
       const rows = document.createDocumentFragment();
@@ -102,11 +104,20 @@
         rows.append(row);
       });
       body.replaceChildren(rows);
+      const complete = Array.isArray(data) && data.length > 0 && data.every(row =>
+        Array.isArray(row) && row.length === 4 && row.every(validCount) &&
+        row[3] <= row[0] + row[1]);
+      const clean = complete ? data.filter(([on, off, fixed, added]) => on + off + fixed === added) : [];
+      const protectedCount = clean.filter(row => row[3] === 0).length;
+      coverage.textContent = !complete ? '逐器件数据不全' : clean.length ?
+        '原零错通道保持 ' + protectedCount + ' / ' + clean.length : '基线各通道均有错误';
+      coverage.className = 'coverage' + (protectedCount < clean.length ? ' failed' : '');
     };
     chooser.addEventListener('change', update);
     mode.addEventListener('change', update);
     update();
-    details.append(chooser, mode, table);
+    if (slices[0].label) details.append(el('p', '', '修复与新增以同一模型的单步结果为基准。'));
+    details.append(chooser, mode, table, coverage);
     note.append(details);
   }
 
@@ -197,6 +208,7 @@
         trial.append(el('b', '', '回放'), ' ' + model.trial);
         note.append(trial);
       }
+      addBreakdown(note, { name, slices: model.slices });
       const stats = field('样本数', [['训练', samples(model.train)], ['测试', samples(model.test)]]);
       const paper = field('论文报告值', isAcc ? [['X', ref.x], ['S', ref.s]] : [['', ref.error]]);
       const hasError = (typeof model.rmse === 'string' && model.rmse.trim() !== '' && model.rmse !== '—')
