@@ -4,6 +4,7 @@ import numpy as np
 from .physics import cost, depth, evaluate, op, terminals
 from .calibration import calibrate
 from .evolution import islands
+from .refine import refine_windows
 
 
 def pack(a):
@@ -97,10 +98,10 @@ def permute(names, spec, count):
     return mapping, order
 
 
-def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24,
+def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual_steps=0,
         parameters=None, symmetries=(), fraction=.2, blocks=10, tune=True, verbose=False):
     """Fit only training traces, reserving chronological windows for validation."""
-    if min(steps, iterations) < 0 or width < 1 or max_depth < 8:
+    if min(steps, iterations, residual_steps) < 0 or width < 1 or max_depth < 8:
         raise ValueError("Invalid search budget")
     parameters = parameters or {}
     n = len(data.channels)
@@ -135,8 +136,11 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24,
                     add(e, 'pysr')
                     if depth(e) <= max_depth:
                         bank.append((bits(e),e))
-            for e in candidate_set(bank, truth, tr, steps, width, max_depth):
-                add(e, 'boolean')
+            for base in candidate_set(bank, truth, tr, steps, width, max_depth):
+                add(base, 'boolean')
+            if residual_steps:
+                for e in refine_windows(base, env, rows, target, residual_steps, max_depth):
+                    add(e, 'residual')
             if verbose:
                 print(f"{data.channels[j]} {task}: {len(pool)} candidates", flush=True)
             jobs[j,task] = (tr, va, truth, pool)
@@ -171,7 +175,7 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24,
         report[f'{data.channels[j]}.{task}'] = {
             "fit":tr.bit_count(),"validation":va.bit_count(),
             "selected":{k:v for k,v in selected.items() if k!='expr'},
-            "counts":{s:list(pool.values()).count(s) for s in ('boolean','pysr','symmetry')},
+            "counts":{s:list(pool.values()).count(s) for s in ('boolean','pysr','symmetry','residual')},
             "frontier":pareto}
     rules = []
     for j in range(n):
@@ -184,4 +188,4 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24,
                 state_codes={"off":0,"diode":1,"igbt":2},
                 search=dict(iterations=iterations,seed=seed,steps=steps,width=width,
                             max_depth=max_depth,parameters=parameters,symmetries=symmetries,
-                            fraction=fraction,blocks=blocks,tune=tune)), report
+                            fraction=fraction,blocks=blocks,tune=tune,residual_steps=residual_steps)), report

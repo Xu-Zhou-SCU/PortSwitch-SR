@@ -4,6 +4,8 @@
 
 Discover explicit converter switching rules from recorded port responses. This research preview provides a shared Python trainer, a PySR backend, four newly fitted models and portable scalar kernels. The same search code handles different numbers of gates and switch groups. Each fit learns its own expressions.
 
+**Run 05** adds optional gate-edge calibration and two versioned [NPC and TNPC candidates](models/run05). The original four snapshots remain available.
+
 ## Run without study data
 
 Python 3.10+ and NumPy suffice for the synthetic installation check. From a fresh checkout run
@@ -41,7 +43,7 @@ For cell files named `NPC-Vfvd=<value>.csv`, run
 
 ```bash
 python examples/prepare_cells.py data/raw --topology NPC --test-vfvd 5e-6 --out data/npc
-python -m portswitch_sr fit data/npc/train.npz --config models/NPC/config.json --out runs/npc01
+python -m portswitch_sr fit data/npc/train.npz --config models/run05/NPC/config.json --out runs/npc01
 python -m portswitch_sr evaluate runs/npc01/model.json data/npc/test.npz
 python -m portswitch_sr evaluate runs/npc01/model.json data/npc/test.npz --recursive
 ```
@@ -54,7 +56,18 @@ To integrate a different converter, supply an NPZ with numeric `X[N,F]`, Unicode
 
 Each folder in [models](models) contains its input order and prefix expressions in `model.json`, the fit settings, selection statistics, evaluation counts, and standalone `model.py`, `model.c` (C99 or C++11), `model.f90`, `rules.csv` and `rules.tex`. The Python kernel exposes `step(x)` and `resistance(states, table)`. Each table row is ordered Roff, Rdiode, Rigbt. Native kernels expose `int step(const double *x, int *s)` and `int resistance(const int *s, const double *table, double *r)`. Supply contiguous buffers of the correct length and discard outputs on nonzero status. Disable fast math and fused contraction for comparisons near thresholds. Keep separate histories for each component instance. The host supplies channel mapping, initial conditions and electrical parameters and performs the nodal solve.
 
-## What the measurements establish
+## Run 05 evaluation
+
+The new search step fits voltage and current intervals either across the eligible training rows or at a rising or falling gate edge. The interval uses only completed electrical histories. To enable it set `residual_steps` to a positive integer in the search configuration. The default is zero. Setting it to six reproduces the search budget in the run 05 configurations. See [protocol and error counts](models/run05/README.md).
+
+| Candidate | Scored switch labels | X errors | S errors | S accuracy | S with state feedback |
+|---|---:|---:|---:|---:|---:|
+| [NPC](models/run05/NPC) | 119,994 | 11 | 17 | 99.9858% | 99.9858% |
+| [TNPC](models/run05/TNPC) | 240,000 | 15 | 15 | 99.9938% | 99.9938% |
+
+The two candidates passed a development-only selection criterion before replay. These are repeated evaluations on previously inspected voltage-drop settings. Fresh operating scenarios and closed-loop validation are outstanding.
+
+## Initial snapshots and evaluation protocol
 
 These models were trained afresh. Historical training and test manifests could not be established. The recorded study traces, original components and platform SDKs are outside this repository. The generated models and the synthetic demo are available for inspection and execution. Exact refitting of the study cases requires the underlying recordings.
 

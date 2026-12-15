@@ -1,0 +1,149 @@
+{
+  "acceptance": "Require less S and no more X errors on validation windows and on full development state feedback. Check no gate violations. Never use holdout scores for acceptance.",
+  "baseline": {
+    "validation": {
+      "labels": 47700,
+      "x_errors": 96,
+      "s_errors": 145,
+      "x": 99.79874213836479,
+      "s": 99.69601677148847
+    },
+    "fit": {
+      "labels": 192288,
+      "x_errors": 338,
+      "s_errors": 622,
+      "x": 99.82422200033282,
+      "s": 99.67652687635213
+    },
+    "development": {
+      "labels": 239988,
+      "x_errors": 434,
+      "s_errors": 767,
+      "x": 99.8191576245479,
+      "s": 99.68040068670099,
+      "by_group": {
+        "0": {
+          "labels": 119994,
+          "x_errors": 212,
+          "s_errors": 379,
+          "x": 99.82332449955831,
+          "s": 99.68415087421037
+        },
+        "2": {
+          "labels": 119994,
+          "x_errors": 222,
+          "s_errors": 388,
+          "x": 99.81499074953749,
+          "s": 99.67665049919162
+        }
+      },
+      "gate_violations": 0
+    },
+    "feedback": {
+      "labels": 239988,
+      "x_errors": 434,
+      "s_errors": 767,
+      "x": 99.8191576245479,
+      "s": 99.68040068670099,
+      "by_group": {
+        "0": {
+          "labels": 119994,
+          "x_errors": 212,
+          "s_errors": 379,
+          "x": 99.82332449955831,
+          "s": 99.68415087421037
+        },
+        "2": {
+          "labels": 119994,
+          "x_errors": 222,
+          "s_errors": 388,
+          "x": 99.81499074953749,
+          "s": 99.67665049919162
+        }
+      },
+      "gate_violations": 0
+    },
+    "nodes": 239,
+    "channel_errors": [
+      275,
+      10,
+      328,
+      0,
+      136,
+      18
+    ]
+  },
+  "candidate": {
+    "validation": {
+      "labels": 47700,
+      "x_errors": 7,
+      "s_errors": 15,
+      "x": 99.98532494758909,
+      "s": 99.96855345911949
+    },
+    "fit": {
+      "labels": 192288,
+      "x_errors": 26,
+      "s_errors": 28,
+      "x": 99.9864786154102,
+      "s": 99.98543850890331
+    },
+    "development": {
+      "labels": 239988,
+      "x_errors": 33,
+      "s_errors": 43,
+      "x": 99.98624931246563,
+      "s": 99.9820824374552,
+      "by_group": {
+        "0": {
+          "labels": 119994,
+          "x_errors": 10,
+          "s_errors": 16,
+          "x": 99.99166624997916,
+          "s": 99.98666599996666
+        },
+        "2": {
+          "labels": 119994,
+          "x_errors": 23,
+          "s_errors": 27,
+          "x": 99.98083237495207,
+          "s": 99.97749887494375
+        }
+      },
+      "gate_violations": 0
+    },
+    "feedback": {
+      "labels": 239988,
+      "x_errors": 33,
+      "s_errors": 43,
+      "x": 99.98624931246563,
+      "s": 99.9820824374552,
+      "by_group": {
+        "0": {
+          "labels": 119994,
+          "x_errors": 10,
+          "s_errors": 16,
+          "x": 99.99166624997916,
+          "s": 99.98666599996666
+        },
+        "2": {
+          "labels": 119994,
+          "x_errors": 23,
+          "s_errors": 27,
+          "x": 99.98083237495207,
+          "s": 99.97749887494375
+        }
+      },
+      "gate_violations": 0
+    },
+    "nodes": 348,
+    "channel_errors": [
+      1,
+      4,
+      11,
+      0,
+      9,
+      18
+    ]
+  }
+}

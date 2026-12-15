@@ -1,0 +1,130 @@
+{
+  "S1.on": {
+    "fit": 96024,
+    "validation": 23976,
+    "selected": {
+      "source": "residual",
+      "fit_errors": 2,
+      "validation_errors": 2,
+      "nodes": 70
+    },
+    "counts": {
+      "boolean": 3,
+      "pysr": 4,
+      "symmetry": 0,
+      "residual": 1
+    }
+  },
+  "S1.igbt": {
+    "fit": 20326,
+    "validation": 5134,
+    "selected": {
+      "source": "boolean",
+      "fit_errors": 0,
+      "validation_errors": 0,
+      "nodes": 1
+    },
+    "counts": {
+      "boolean": 1,
+      "pysr": 0,
+      "symmetry": 0,
+      "residual": 0
+    }
+  },
+  "S2.on": {
+    "fit": 96024,
+    "validation": 23976,
+    "selected": {
+      "source": "residual",
+      "fit_errors": 2,
+      "validation_errors": 0,
+      "nodes": 64
+    },
+    "counts": {
+      "boolean": 3,
+      "pysr": 4,
+      "symmetry": 0,
+      "residual": 1
+    }
+  },
+  "S2.igbt": {
+    "fit": 20144,
+    "validation": 5196,
+    "selected": {
+      "source": "boolean",
+      "fit_errors": 0,
+      "validation_errors": 0,
+      "nodes": 1
+    },
+    "counts": {
+      "boolean": 1,
+      "pysr": 0,
+      "symmetry": 0,
+      "residual": 0
+    }
+  },
+  "S3.on": {
+    "fit": 96024,
+    "validation": 23976,
+    "selected": {
+      "source": "boolean",
+      "fit_errors": 7,
+      "validation_errors": 1,
+      "nodes": 90
+    },
+    "counts": {
+      "boolean": 5,
+      "pysr": 4,
+      "symmetry": 0,
+      "residual": 0
+    }
+  },
+  "S3.igbt": {
+    "fit": 23449,
+    "validation": 5148,
+    "selected": {
+      "source": "boolean",
+      "fit_errors": 0,
+      "validation_errors": 0,
+      "nodes": 51
+    },
+    "counts": {
+      "boolean": 2,
+      "pysr": 3,
+      "symmetry": 0,
+      "residual": 0
+    }
+  },
+  "S4.on": {
+    "fit": 96024,
+    "validation": 23976,
+    "selected": {
+      "source": "boolean",
+      "fit_errors": 6,
+      "validation_errors": 1,
+      "nodes": 136
+    },
+    "counts": {
+      "boolean": 5,
+      "pysr": 7,
+      "symmetry": 0,
+      "residual": 0
+    }
+  },
+  "S4.igbt": {
+    "fit": 23449,
+    "validation": 5148,
+    "selected": {
+      "source": "boolean",
+      "fit_errors": 0,
+      "validation_errors": 0,
+      "nodes": 49
+    },
+    "counts": {
+      "boolean": 2,
+      "pysr": 2,
+      "symmetry": 0,
+      "residual": 0
+    }
+  }
+}
