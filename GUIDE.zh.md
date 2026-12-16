@@ -2,6 +2,16 @@
 
 本版本只处理 PortSwitch-SR。目标是让不同换流器共用一套符号回归程序。拓扑差异由输入列、门极配置和对称置换描述，各自得到一组显式表达式。论文中的历史模型和本仓库中新训练的模型需要分别评价。
 
+## 第 15 轮的同步试算与外部导纳核查
+
+[分组计数和方法](docs/run15.md) · [储能 VSC 搜索计划](examples/budget_vsc.json) · [NPC 搜索计划](examples/budget_npc.json) · [逐器件进展](https://xu-zhou-scu.github.io/PortSwitch-SR/#round)
+
+原始精度下，TNPC S3、S4 和 NPC S6 仍在 100 ms 误开。两个种子结果相同。ANPC 和储能 VSC 整组开发验证 X 零错，原先零错的 59 个工况通道全部保持。仍缺新独立激励与闭环核验，保留模型未更换。
+
+- `x_coupled="four"` 和 `"six"` 分别将同步电压试算次数固定为 4 和 6。内部仍须检查单步与状态递推，最终表达式可能回退至原树。主方法仅在最后一次试算使用半阈值延续。储能 VSC 三组 500 ppm 扰动下，四次试算将错误从 17、18、22 降至 13、17、18。观察到部分路径循环，不能假定已收敛。
+- `x_underflow="leakage"` 根据训练电流拟合正向阻断漏导，`"midpoint"` 使用舍入区间中点。仅适合评估可能被半精度舍零的电流。原始零值可能有物理意义，默认关闭。两者在本轮正式单元试验中均无 X 收益。
+- `python examples/audit_admittance.py port.csv --reference reference.csv` 对两列无表头的端口电压、电流做离线变化点扫描。每个文件只含一条等间隔轨迹，采用相同采样间隔、单位和正方向。扫描假设一次主要变化，首尾各取 20% 拟合。计算用到了事件之后的观测。禁止以扫描位置或事后辨识结果决定当前开关状态。
+
 ## 第 14 轮的导通延续与输入精度
 
 [方法与计数](docs/run14.md) · [相反标签近邻诊断](docs/ambiguity.md) · [进度网页](https://xu-zhou-scu.github.io/PortSwitch-SR/#round)

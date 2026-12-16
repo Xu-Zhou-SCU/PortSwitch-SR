@@ -107,7 +107,8 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
         x_band='off', x_decay='off', x_boundary=False,
         x_response='off', x_loop='off', x_leakage='off', x_weak_decay=False,
         x_rebalance=False, x_open_path=False, x_open_mode='base', x_path_response='off',
-        x_series_trial='off', x_coupled='off', x_reconstruct=False, x_persistence='off'):
+        x_series_trial='off', x_coupled='off', x_reconstruct=False, x_persistence='off',
+        x_underflow='off'):
     """Fit only training traces, reserving chronological windows for validation."""
     if min(steps, iterations, residual_steps) < 0 or width < 1 or max_depth < 8:
         raise ValueError("Invalid search budget")
@@ -136,6 +137,8 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
         raise ValueError("x_reconstruct must be a boolean")
     from .persistence import release_factor
     release_factor(x_persistence)
+    from .underflow import protect, validate_underflow
+    validate_underflow(x_underflow)
     validate_drive(x_drive)
     validate_diode(x_diode)
     parameters = parameters or {}
@@ -344,11 +347,14 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
                             x_open_path=x_open_path, x_open_mode=x_open_mode,
                             x_path_response=x_path_response, x_series_trial=x_series_trial,
                             x_coupled=x_coupled, x_reconstruct=x_reconstruct,
-                            x_persistence=x_persistence))
+                            x_persistence=x_persistence, x_underflow=x_underflow))
     if x_coupled != 'off':
         if not parameters.get('state_memory', True):
             report['coupled'] = dict(mode=x_coupled, abstained='State history disabled')
         else:
             from .modal import select_trials
             model, report['coupled'] = select_trials(model, data, fraction, x_coupled, x_persistence)
+    if x_underflow != 'off':
+        model, report['underflow'] = protect(model, env, train, valid,
+                                              parameters.get('eps_i', 0.), x_support, x_underflow)
     return model, report

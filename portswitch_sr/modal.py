@@ -23,8 +23,8 @@ def compile_trials(model, inputs, channels, stages, persistence='off'):
     """Translate a two-mode network into primitive expressions. No runtime fitting."""
     factor = release_factor(persistence)
     n = model['ports']
-    if len(channels) != n or type(stages) is not int or not 1 <= stages <= 3:
-        raise ValueError("Expected aligned ports and one to three synchronous trials")
+    if len(channels) != n or type(stages) is not int or not 1 <= stages <= 6:
+        raise ValueError("Expected aligned ports and one to six synchronous trials")
     bindings, memo = [], {}
 
     class Term(str):
@@ -197,7 +197,10 @@ def select_trials(baseline, data, fraction, mode, persistence='off'):
                     s_errors=int((data.y != pred).sum()))
 
     candidates = [(None, baseline)]
-    for stages in ((1,) if mode == 'single' else (1, 2, 3)):
+    # Fixed budgets are paired experiments. A repeated path need not be
+    # a fixed point, and the last trial still has to pass both X checks.
+    depths = {'single': (1,), 'four': (4,), 'six': (6,)}
+    for stages in depths.get(mode, (1, 2, 3)):
         graph = compile_trials(calibrated, data.names, data.channels, stages, persistence)
         graph['search'] = baseline['search']
         candidates.append((stages, graph))

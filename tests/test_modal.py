@@ -55,7 +55,7 @@ class SharedGraph(unittest.TestCase):
         source, d = sample()
         with self.assertRaises(ValueError):
             compile_trials(source, d.names[1:], d.channels, 2)
-        for stages in (0, 4, True, 1.5):
+        for stages in (0, 7, True, 1.5):
             with self.assertRaises(ValueError):
                 compile_trials(source, d.names, d.channels, stages)
         for cfg in (dict(x_coupled='yes'), dict(x_series_trial=True), dict(x_reconstruct=1)):

@@ -14,7 +14,7 @@ def validate_response(edge, loop, leakage, weak, rebalance, opened,
                       coupled_mode='off'):
     if series_trial not in ('off', 'supported', 'project'):
         raise ValueError("Unknown x_series_trial mode")
-    if coupled_mode not in ('off', 'single', 'search', 'rotation'):
+    if coupled_mode not in ('off', 'single', 'search', 'rotation', 'four', 'six'):
         raise ValueError("Unknown x_coupled mode")
     if open_mode not in ('base', 'delta') or (open_mode == 'delta' and opened is not True):
         raise ValueError("x_open_mode must be base or delta (delta needs x_open_path)")

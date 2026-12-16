@@ -443,7 +443,7 @@
     header.append(title, chooser);
     const region = el('div', 'stress-results');
     region.setAttribute('aria-live', 'polite');
-    panel.append(header, el('p', '', '第 13 轮 → 第 14 轮，使用相同的开发组输入。每个种子分列。修复和新增均相对同一条件下的上轮结果。'), region);
+    panel.append(header, el('p', '', '第 14 轮 → 第 15 轮，使用相同的开发组输入。每个种子分列。修复和新增均相对同一条件下的上轮结果。'), region);
     const update = () => {
       region.replaceChildren();
       const rows = list(scenarios[chooser.selectedIndex]?.cases);
@@ -487,7 +487,7 @@
     if (!items.length) return;
     panel.hidden = false;
     panel.append(el('h3', '', '冻结后复核 · 历史数据'));
-    panel.append(el('p', '', '各轮冻结候选与原保留模型比较。本轮仅 ANPC 进入历史留出，仍缺独立激励。储能 VSC 沿用第 13 轮记录。'));
+    panel.append(el('p', '', '各轮冻结候选与原保留模型比较。本轮没有新候选进入历史留出。保留第 14 轮 ANPC 和第 13 轮储能 VSC 的结果，独立激励仍缺。'));
     for (const item of items) {
       const card = el('article', 'replay-card');
       const step = measuredReplay(item, 'step');
@@ -529,7 +529,7 @@
       button.addEventListener('click', () => openMethod({ batch: batch.id, method }));
       box.append(button);
     }
-    box.append(el('small', '', '此处保留第 12 轮完整训练轨迹标定的对照。本轮采用前缀标定，h 下调或上调 0.1% 分别错 17、15 次。'));
+    box.append(el('small', '', '此处保留第 12 轮完整训练轨迹标定的对照。第 15 轮开发组另测四次试算，h 下调或上调 0.1% 均错 15 次。'));
     box.hidden = false;
   }
   function renderRound(data) {
