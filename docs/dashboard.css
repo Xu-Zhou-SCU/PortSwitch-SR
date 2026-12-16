@@ -380,3 +380,19 @@ footer { padding-block: 24px 36px; justify-content: space-between; gap: 8px; col
   #round-history th:first-child { width: 14%; }
   #round-history th:last-child { width: 14%; }
 }
+
+#stress { padding: 17px var(--pad); border-top: 1px solid var(--line); }
+.stress-head, .stress-results { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; gap: 6px 24px; }
+.stress-head { align-items: center; }
+.stress-head h3 { margin: 0; font-size: 16px; }
+.stress-head select { width: 100%; font-size: 14px; color: var(--blue); }
+#stress > p { color: var(--muted); font-size: 13px; margin: 6px 0; }
+.stress-results .replay-card { border-top: 1px solid var(--line); padding: 3px 0; }
+#stress .replay-line { flex-wrap: wrap; }
+@media (max-width: 800px) {
+  .stress-head, .stress-results { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 500px) {
+  #round-history th, #round-history td { padding-left: 0; padding-right: 0; overflow-wrap: anywhere; }
+  #round-history td button { padding: 4px 0; max-width: 100%; }
+}

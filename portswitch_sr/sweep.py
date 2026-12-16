@@ -87,6 +87,8 @@ def _validate_config(data, cfg):
                       cfg.get('x_rebalance', False), cfg.get('x_open_path', False),
                       cfg.get('x_open_mode', 'base'), cfg.get('x_path_response', 'off'),
                       cfg.get('x_series_trial', 'off'), cfg.get('x_coupled', 'off'))
+    from .persistence import release_factor
+    release_factor(cfg.get('x_persistence', 'off'))
     from .drive import validate_drive
     validate_drive(cfg.get('x_drive', 'off'))
     from .diode import validate_diode

@@ -4,6 +4,7 @@ from functools import reduce
 import numpy as np
 
 from . import coupled
+from .persistence import release_factor
 from .physics import model_cost, predict, recursive_predictions
 
 
@@ -18,8 +19,9 @@ def _columns(n):
     yield 'vf', ['vfvd']
 
 
-def compile_trials(model, inputs, channels, stages):
+def compile_trials(model, inputs, channels, stages, persistence='off'):
     """Translate a two-mode network into primitive expressions. No runtime fitting."""
+    factor = release_factor(persistence)
     n = model['ports']
     if len(channels) != n or type(stages) is not int or not 1 <= stages <= 3:
         raise ValueError("Expected aligned ports and one to three synchronous trials")
@@ -122,7 +124,7 @@ def compile_trials(model, inputs, channels, stages):
     states = [choose(bind('pos', abs(g-old)), 2*g, last)
               for g, old, last in zip(gates, fields['gp'], previous)]
     lo, hi = [a*vf for a in model['bounds']]
-    for _ in range(stages):
+    for stage in range(stages):
         A, D, C, f, g, factors = balance(states, True)
         inv = bind('inv', A*C-D*D)
         p, q = xh+h*f, yh+h*g
@@ -133,8 +135,18 @@ def compile_trials(model, inputs, channels, stages):
             shift = offset+d*(r*endx+t*endy)
             for j, a in zip(ids, alpha):
                 voltage = bias[j]*dc-a*shift
-                states[j] = choose(bind('gt', lo, voltage), 1,
-                                   choose(bind('gt', voltage, hi), 2*gates[j], 0))
+                low, high = lo, hi
+                if factor < 1 and stage == stages-1:
+                    # Test the final voltage only. Never feed relaxed thresholds
+                    # into the intermediate conductance trials.
+                    edge = bind('pos', abs(gates[j]-fields['gp'][j]))
+                    stable = bind('not', bind('or', changed[j], edge))
+                    diode = bind('not', bind('pos', abs(previous[j]-1)))
+                    driven = bind('gt', previous[j], 1.5)
+                    low = choose(bind('and', stable, diode), factor*lo, lo)
+                    high = choose(bind('and', stable, driven), factor*hi, hi)
+                states[j] = choose(bind('gt', low, voltage), 1,
+                                   choose(bind('gt', voltage, high), 2*gates[j], 0))
     return dict(format='portswitch-sr/2', inputs=inputs, channels=channels,
                 bindings=[(str(key), [str(v) if isinstance(v, Term) else v for v in expr])
                           for key, expr in bindings],
@@ -169,9 +181,9 @@ def _fit_ports(data, fraction, rotate):
     return m, audit, fit
 
 
-def select_trials(baseline, data, fraction, mode):
+def select_trials(baseline, data, fraction, mode, persistence='off'):
     """Select a complete graph. Any nonzero internal X count disqualifies it."""
-    report = dict(mode=mode, selected=None, trials=[])
+    report = dict(mode=mode, persistence=persistence, selected=None, trials=[])
     try:
         calibrated, audit, fit = _fit_ports(data, fraction, mode == 'rotation')
     except (ValueError, np.linalg.LinAlgError) as exc:
@@ -186,7 +198,7 @@ def select_trials(baseline, data, fraction, mode):
 
     candidates = [(None, baseline)]
     for stages in ((1,) if mode == 'single' else (1, 2, 3)):
-        graph = compile_trials(calibrated, data.names, data.channels, stages)
+        graph = compile_trials(calibrated, data.names, data.channels, stages, persistence)
         graph['search'] = baseline['search']
         candidates.append((stages, graph))
     chosen, best = baseline, None

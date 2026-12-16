@@ -431,6 +431,53 @@
         !Array.isArray(item[mode]) || JSON.stringify(sums) !== JSON.stringify(item[mode])) return;
     return sums;
   }
+  function renderStress(data) {
+    const panel = find('stress');
+    const scenarios = list(data.stress);
+    panel.replaceChildren();
+    const title = el('h3', '', '输入精度与扰动');
+    const chooser = el('select');
+    chooser.setAttribute('aria-label', '选择历史电气量的精度或扰动');
+    scenarios.forEach((v, i) => chooser.add(new Option(v.name, i)));
+    const header = el('div', 'stress-head');
+    header.append(title, chooser);
+    const region = el('div', 'stress-results');
+    region.setAttribute('aria-live', 'polite');
+    panel.append(header, el('p', '', '第 13 轮 → 第 14 轮，使用相同的开发组输入。每个种子分列。修复和新增均相对同一条件下的上轮结果。'), region);
+    const update = () => {
+      region.replaceChildren();
+      const rows = list(scenarios[chooser.selectedIndex]?.cases);
+      if (rows.length !== 6 || new Set(rows.map(v => v.name)).size !== 6) {
+        region.append(el('strong', 'missing', '模型或种子缺测，待核'));
+        return;
+      }
+      for (const item of rows) {
+        const card = el('article', 'replay-card');
+        card.append(el('h4', '', item.name));
+        let valid = true;
+        for (const [mode, label] of [['step', '单步'], ['feedback', '递推']]) {
+          const before = item.prior?.[mode];
+          const counts = measuredReplay({ ...item, before }, mode);
+          if (!counts) {
+            valid = false;
+            break;
+          }
+          const [on, off, fixed, added] = counts;
+          const line = el('div', 'replay-line', label);
+          line.append(el('strong', on + off ? 'failed' : 'zero', samples(before) + ' → ' + samples(on + off)));
+          line.append(el('span', '', '修复 ' + samples(fixed) + '　新增 ' + samples(added)));
+          card.append(line);
+        }
+        if (valid) addBreakdown(card, { ...item, paired: true });
+        else card.replaceChildren(el('h4', '', item.name), el('strong', 'missing', '计数不完整，待核'));
+        region.append(card);
+      }
+    };
+    chooser.addEventListener('change', update);
+    update();
+  }
+
+
   function renderFrozen(data) {
     const panel = find('frozen');
     if (!panel) return;
@@ -439,8 +486,8 @@
     const items = list(data.frozen);
     if (!items.length) return;
     panel.hidden = false;
-    panel.append(el('h3', '', '储能 VSC · 冻结后复核'));
-    panel.append(el('p', '', '同一份新模型对照原保留模型。两套历史数据都曾用于旧版本评估，仍需全新独立激励。'));
+    panel.append(el('h3', '', '冻结后复核 · 历史数据'));
+    panel.append(el('p', '', '各轮冻结候选与原保留模型比较。本轮仅 ANPC 进入历史留出，仍缺独立激励。储能 VSC 沿用第 13 轮记录。'));
     for (const item of items) {
       const card = el('article', 'replay-card');
       const step = measuredReplay(item, 'step');
@@ -482,10 +529,11 @@
       button.addEventListener('click', () => openMethod({ batch: batch.id, method }));
       box.append(button);
     }
-    box.append(el('small', '', '此处沿用上轮完整训练轨迹的独立计算。第 13 轮符号图只用训练前缀标定，不能混用两批结果。'));
+    box.append(el('small', '', '此处保留第 12 轮完整训练轨迹标定的对照。本轮采用前缀标定，h 下调或上调 0.1% 分别错 17、15 次。'));
     box.hidden = false;
   }
   function renderRound(data) {
+    renderStress(data);
     renderFrozen(data);
     renderPilot(data);
     const group = data.round;

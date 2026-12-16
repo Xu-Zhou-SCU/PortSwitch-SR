@@ -2,6 +2,14 @@
 
 本版本只处理 PortSwitch-SR。目标是让不同换流器共用一套符号回归程序。拓扑差异由输入列、门极配置和对称置换描述，各自得到一组显式表达式。论文中的历史模型和本仓库中新训练的模型需要分别评价。
 
+## 第 14 轮的导通延续与输入精度
+
+[方法与计数](docs/run14.md) · [相反标签近邻诊断](docs/ambiguity.md) · [进度网页](https://xu-zhou-scu.github.io/PortSwitch-SR/#round)
+
+在 [NPC](examples/persist_npc.json) 和 [储能 VSC](examples/persist_vsc.json) 等计划中，主方法设为 `x_persistence="half"`。同向导通有两拍证据、门极保持时，考察原关断边界与零之间的中点。普通树使用线性外推电压，耦合图仅改变最后一次试算的同向释放阈值。默认关闭。网页可切换 26 种输入条件，逐器件检查相同精度下的修复和新增。
+
+原始精度下，TNPC、NPC 分别剩 2、1 次误导通，ANPC 和储能 VSC 开发组为零。储能 VSC 的电压与电流共同保留四位或五位有效数字时，单步和递推均从 1 错降至 0。仅电压保留四位时仍有一次漏导通，测量扰动仍未通过。仅 ANPC 进入本轮冻结历史留出，24,000 个 X 标签全部正确，三态各错 9 项。原模型均保留。
+
 ## 第 13 轮的换相试算、电流重建和耦合搜索
 
 [逐组结果](docs/run13.md) · [NPC 配置](examples/trial_npc.json) · [储能 VSC 配置](examples/trial_vsc.json) · [进度和冻结后复核](https://xu-zhou-scu.github.io/PortSwitch-SR/#round)

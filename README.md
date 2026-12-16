@@ -4,6 +4,8 @@
 
 Discover explicit converter switching rules from recorded port responses. This research preview provides a shared Python trainer, a PySR backend, four newly fitted models and portable scalar kernels. The same search code handles different numbers of gates and switch groups. Each fit learns its own expressions.
 
+**Run 14** adds [path persistence and precision checks](docs/run14.md) and an [opposite-label diagnostic](docs/ambiguity.md). With four or five significant digits on both voltages and currents, storage VSC improved from one X error to zero. Measurement perturbations still caused errors. At nominal precision TNPC has two false ON labels and NPC one. The new frozen ANPC candidate had zero X errors on 24,000 historical holdout labels. The original model snapshots remain unchanged.
+
 **Run 13** adds [return commutation, current reconstruction and coupled graph search](docs/run13.md). In grouped development replay NPC improved from 6 to 1 X error per seed and storage VSC from 15 to 0. TNPC still had 2 errors and ANPC 0. The frozen VSC graph introduced 8 new mistakes on a historical holdout and left 842 errors in transfer feedback. The original models remain in place. Use the [dashboard](https://xu-zhou-scu.github.io/PortSwitch-SR/#round) to compare individual devices.
 
 **Run 12** adds [two optional blocking tests](docs/run12.md). NPC went from 8 to 6 X errors per seed in grouped development validation. All 56 previously clean group-channel pairs stayed clean. The [experimental coupled-port API](docs/coupled.md) separately reached zero X errors on 989,910 storage VSC development labels in both replay modes. A 0.1% parameter change caused 15 or 18 errors. The symbolic VSC result remains 15. No model was promoted.
