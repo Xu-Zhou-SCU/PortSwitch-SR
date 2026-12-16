@@ -333,3 +333,25 @@ footer { padding-block: 24px 36px; justify-content: space-between; gap: 8px; col
   #round-history th { max-width: 39px; }
   #round-history button { min-width: 22px; }
 }
+#pilot:not([hidden]) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: 16px var(--pad);
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+#pilot p { margin: 0 auto 0 0; font-weight: 600; }
+#pilot p span, #pilot small { display: block; color: var(--muted); font-size: 13px; font-weight: 400; }
+#pilot small { flex-basis: 100%; }
+#pilot button { color: var(--blue); padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; }
+#pilot button:hover { border-color: var(--blue); }
+@media (max-width: 700px) {
+  #pilot p { width: 100%; }
+  #pilot button { width: 100%; text-align: left; }
+  #pilot button b { float: right; }
+  #round-history table { table-layout: fixed; }
+  #round-history th:first-child { width: 15%; }
+  #round-history th:last-child { width: 16%; }
+}

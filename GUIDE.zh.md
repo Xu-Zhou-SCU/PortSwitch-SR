@@ -2,6 +2,18 @@
 
 本版本只处理 PortSwitch-SR。目标是让不同换流器共用一套符号回归程序。拓扑差异由输入列、门极配置和对称置换描述，各自得到一组显式表达式。论文中的历史模型和本仓库中新训练的模型需要分别评价。
 
+## 第 12 轮的电流增量与分路径阻断
+
+[逐组结果与参数](docs/run12.md) · [NPC 搜索配置](examples/increment_npc.json) · [耦合端口接口](docs/coupled.md) · [进度网页](https://xu-zhou-scu.github.io/PortSwitch-SR/#round)
+
+六批共 64 次整组训练。NPC 两个种子各从 8 错降至 6 错，S1、S3 各修复 1 次，剩余均为工况 2 的 S6 误导通。TNPC 仍有 2 次误导通，ANPC 保持零错，储能 VSC 主搜索仍有 15 次误导通。单步与状态递推的 X 逐标签一致，56 个原零错工况通道全部保持。四位有效数字存储电气量时 NPC 新增 1 错，TNPC 新增 2 错。
+
+- 开启 `x_open_path` 后可选 `x_open_mode="delta"`。用电流增量和历史回路电压估计下一拍电流变化。拟合窗与校验窗均须改善，并核对开路电压符号和导通标签。
+- `x_path_response="maximum"` 根据电流和电压平衡自动匹配换相路径。在反向导通样本上拟合关断电压，预测量须位于训练范围内，超过最大残差余量才允许补关。事后电量仅用于标定。
+- 多电流端口另有可选耦合试验。安装 `python -m pip install ".[coupled]"` 后，用 `python examples/evaluate_coupled.py data/vsc/train.npz --out runs/coupled-development` 在新目录逐组标定和回放。储能 VSC 五折 989,910 个 X 标签全对，单步与递推 S 各错 10、15 次。时间系数减少或增加 0.1% 后，X 分别错 18、15 次，未通过扰动检查。
+
+三种主模型仍有 X 错误。所有新候选只在开发数据上研究，原有模型、留出与迁移记录保持不变。仍缺独立激励、论文原划分、闭环电流误差及仿真速度验证。
+
 ## 第 11 轮的关断电压、回路方向与开路试算
 
 [开发集计数与方法](docs/run11.md) · [第一阶段配置](examples/response_npc.json) · [第二阶段配置](examples/open_path_npc.json) · [定位剩余错误](https://xu-zhou-scu.github.io/PortSwitch-SR/#round)

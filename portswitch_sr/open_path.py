@@ -116,8 +116,75 @@ def _trial(info, port, rate):
     return numerator, scale
 
 
-def open_paths(env, train, valid, group, y, held, port, rails, eps, support):
+def _delta_trial(info, port, beta):
+    """Subtract the previous KCL/KVL balance before testing the open branch."""
+    j, _, _, _, z, _, _ = info['path']
+    a = info['coefficients'][0]
+    gj, gk, gl = info['slopes']
+    b = gk+gl
+    # Predict the change in port magnitude, not the signed current itself.
+    previous = op('sub', op('abs', port), op('abs', port+'2'))
+    change = op('add', op('mul', beta[0], previous), op('mul', beta[1], _u(z)+'2'))
+    # On the identified path, the rail terms cancel against the measured
+    # balance. This avoids subtracting two large, rounded voltage products.
+    residual = op('sub', _u(j), op('mul', a, change))
+    numerator = op('add', op('mul', 1+a*b, _i(j)), op('mul', b, residual))
+    return numerator, gj+b*(1+a*gj)
+
+
+def _fit_delta(info, env, port, fit, check, support, rate):
+    """Identify the forward-current continuation from within-window pairs."""
+    j, _, _, _, z, _, _ = info['path']
+    voltage = _u(z)+'2'
+    if voltage not in env:
+        return None
+    # The next row supplies a calibration target only. Neither its current
+    # nor its sign is needed by the exported rule.
+    current = env[_i(j)]
+    rows = fit[current[fit+1] > 0]
+    test = check[current[check+1] > 0]
+    if len(rows) < max(3, support) or not len(test):
+        return None
+    x = abs(env[port])
+    features = np.column_stack((x-abs(env[port+'2']), env[voltage]))
+    target = np.diff(x)
+    with np.errstate(invalid='ignore', over='ignore'):
+        both = np.r_[rows, test]
+        if not np.isfinite(features[both]).all() or not np.isfinite(target[both]).all():
+            return None
+        try:
+            beta, _, rank, s = np.linalg.lstsq(features[rows], target[rows], rcond=None)
+        except np.linalg.LinAlgError:
+            return None
+        if rank != 2 or not np.isfinite(beta).all() or s[-1] <= _TOL*s[0]:
+            return None
+        audit = dict(coefficients=beta.tolist(), voltage=voltage, condition=float(s[0]/s[-1]))
+        for name, idx in (('fit', rows), ('check', test)):
+            base = float(np.linalg.norm(rate*features[idx, 0]-target[idx])/np.sqrt(len(idx)))
+            error = float(np.linalg.norm(features[idx] @ beta-target[idx])/np.sqrt(len(idx)))
+            if not np.isfinite([base, error]).all() or error >= base:
+                return None
+            audit[name] = dict(pairs=len(idx), base_rmse=base, rmse=error)
+    return audit
+
+
+def _checked_off(trial, env, j, rows, covered, y):
+    """Both current signs and binary decisions must match on the full domain."""
+    numerator, scale = trial
+    values = evaluate(numerator, env)
+    if not np.isfinite(scale) or not np.isfinite(values[covered]).all() or not np.array_equal(
+            np.sign(values[rows]), np.sign(env[_i(j)][rows+1])):
+        return None
+    off = op('gt', op('mul', scale, 'vfvd'), op('abs', numerator))
+    if np.any(covered & (_mask(off, env, covered.shape) == y[:, j-1])):
+        return None
+    return off
+
+
+def open_paths(env, train, valid, group, y, held, port, rails, eps, support, mode='base'):
     """Require a unique locally identified circuit, exact signs and no X errors."""
+    if mode not in ('base', 'delta'):
+        raise ValueError("Expected open-path mode 'base' or 'delta'")
     found = {}
     for path in _identities(env, y.shape[1], rails, train, valid):
         result = _calibrate(env, path, held, port, train, valid, eps, support)
@@ -142,15 +209,20 @@ def open_paths(env, train, valid, group, y, held, port, rails, eps, support):
             if not np.isfinite(ratios).all() or ratios.min() <= 0 or ratios.max() > 1:
                 continue
             rate = float(np.median(ratios))
-            numerator, scale = _trial(info, port, rate)
             rows = np.r_[fit, check]
-            if not np.isfinite(scale) or not np.array_equal(
-                    np.sign(evaluate(numerator, env)[rows]), np.sign(env[_i(j)][rows+1])):
-                continue
-            off = op('gt', op('mul', scale, 'vfvd'), op('abs', numerator))
             covered = mask & (train | valid)
-            if np.any(covered & (_mask(off, env, train.shape) == y[:, j-1])):
+            off = _checked_off(_trial(info, port, rate), env, j, rows, covered, y)
+            if off is None:
                 continue
-            yield j, (0, _and(domain, off), dict(info, kind='open_path', rate=rate,
-                      earlier_positive=sign, fit_pairs=len(fit), check_pairs=len(check),
-                      observed_off=int((covered & ~y[:, j-1]).sum())))
+            record = dict(info, kind='open_path', rate=rate, earlier_positive=sign,
+                          fit_pairs=len(fit), check_pairs=len(check),
+                          observed_off=int((covered & ~y[:, j-1]).sum()))
+            if mode == 'delta':
+                delta = _fit_delta(info, env, port, fit, check, support, rate)
+                if delta is not None:
+                    trial = _delta_trial(info, port, delta['coefficients'])
+                    updated = _checked_off(trial, env, j, rows, covered, y)
+                    if updated is not None:
+                        off = updated
+                        record['delta'] = delta
+            yield j, (0, _and(domain, off), record)

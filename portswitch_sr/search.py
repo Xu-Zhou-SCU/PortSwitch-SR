@@ -106,7 +106,7 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
         x_series_order=0, x_envelope='off', x_event_support=4,
         x_band='off', x_decay='off', x_boundary=False,
         x_response='off', x_loop='off', x_leakage='off', x_weak_decay=False,
-        x_rebalance=False, x_open_path=False):
+        x_rebalance=False, x_open_path=False, x_open_mode='base', x_path_response='off'):
     """Fit only training traces, reserving chronological windows for validation."""
     if min(steps, iterations, residual_steps) < 0 or width < 1 or max_depth < 8:
         raise ValueError("Invalid search budget")
@@ -129,7 +129,8 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
     from .commutation import commutation_x, validate_commutation
     validate_commutation(x_band, x_decay, x_boundary)
     from .response import response_x, validate_response
-    validate_response(x_response, x_loop, x_leakage, x_weak_decay, x_rebalance, x_open_path)
+    validate_response(x_response, x_loop, x_leakage, x_weak_decay, x_rebalance, x_open_path,
+                      x_open_mode, x_path_response)
     validate_drive(x_drive)
     validate_diode(x_diode)
     parameters = parameters or {}
@@ -281,12 +282,13 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
             eps_i=parameters.get('eps_i', 0.), max_depth=max_depth)
         for edits, additions in zip(history, extra):
             edits.extend(additions)
-    if x_open_path or x_weak_decay or (x_response, x_loop, x_leakage) != ('off', 'off', 'off'):
+    if x_open_path or x_path_response != 'off' or x_weak_decay or (x_response, x_loop, x_leakage) != ('off', 'off', 'off'):
         refine = True
         expressions, extra = response_x(
             expressions, env, data.y > 0, data.group, train, valid, edge=x_response,
             loop=x_loop, leakage=x_leakage, weak=x_weak_decay, rails=x_rails,
             rebalance=x_rebalance, opened=x_open_path, support=x_support,
+            open_mode=x_open_mode, path_response=x_path_response,
             event_support=x_event_support, eps_i=parameters.get('eps_i', 0.), max_depth=max_depth)
         for edits, additions in zip(history, extra):
             edits.extend(additions)
@@ -319,4 +321,5 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
                             x_band=x_band, x_decay=x_decay, x_boundary=x_boundary,
                             x_response=x_response, x_loop=x_loop, x_leakage=x_leakage,
                             x_weak_decay=x_weak_decay, x_rebalance=x_rebalance,
-                            x_open_path=x_open_path)), report
+                            x_open_path=x_open_path, x_open_mode=x_open_mode,
+                            x_path_response=x_path_response)), report

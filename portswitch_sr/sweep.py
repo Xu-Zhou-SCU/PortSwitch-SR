@@ -82,7 +82,8 @@ def _validate_config(data, cfg):
     from .response import validate_response
     validate_response(cfg.get('x_response', 'off'), cfg.get('x_loop', 'off'),
                       cfg.get('x_leakage', 'off'), cfg.get('x_weak_decay', False),
-                      cfg.get('x_rebalance', False), cfg.get('x_open_path', False))
+                      cfg.get('x_rebalance', False), cfg.get('x_open_path', False),
+                      cfg.get('x_open_mode', 'base'), cfg.get('x_path_response', 'off'))
     from .drive import validate_drive
     validate_drive(cfg.get('x_drive', 'off'))
     from .diode import validate_diode

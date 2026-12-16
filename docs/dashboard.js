@@ -80,7 +80,7 @@
     details.append(el('summary', '', '逐器件 X 错误'));
     const chooser = el('select');
     chooser.setAttribute('aria-label', method.name + ' 的种子和工况');
-    slices.forEach((v, i) => chooser.add(new Option(v.label || ('种子 ' + v.seed + ' · 工况 ' + v.group), i)));
+    slices.forEach((v, i) => chooser.add(new Option(v.label || (v.seed == null ? '工况 ' + v.group : '种子 ' + v.seed + ' · 工况 ' + v.group), i)));
     const table = el('table');
     const head = el('tr');
     for (const heading of ['器件', '误导通', '漏导通', '修复', '新增']) head.append(el('th', '', heading));
@@ -158,7 +158,8 @@
       title.append(el('h3', '', visibleText(method.name) || '未命名方法'));
       const counts = [method.xErrors, method.oneStepX];
       const failure = counts.some(n => validCount(n) && n > 0);
-      const zero = counts.every(n => n === 0) && method.total > 0 && method.runs === method.total;
+      const measured = !Object.hasOwn(search, 'channels') || pairedCounts(search, method) != null;
+      const zero = measured && counts.every(n => n === 0) && method.total > 0 && method.runs === method.total;
       title.append(el('small', failure ? 'failed' : zero ? 'zero' : 'missing',
                       failure ? 'X 未通过' : zero ? '本批 X 零错' : 'X 待测'));
       const progress = field('已完成 / 总试验', [['', runs(method.runs, method.total)]]);
@@ -172,7 +173,7 @@
       }
       const errors = field('递推错误数', [['X', errorsText(method.xErrors)], ['S', errorsText(method.sErrors)]]);
       errors.classList.add('error-pair');
-      if (validCount(method.xErrors)) {
+      if (validCount(method.xErrors) && (failure || zero)) {
         errors.querySelector('.metric').classList.add(method.xErrors > 0 ? 'failed' : 'zero');
       }
       const nodes = Number.isFinite(method.nodes) && method.nodes >= 0
@@ -381,7 +382,57 @@
     panel.querySelector('summary').textContent = '定位剩余 X 错误 · ' + count + ' 个工况通道';
     grid.append(...lines);
   }
+  function pairedCounts(batch, method) {
+    const groups = batch.groups;
+    const seeds = batch.seeds ?? [null];
+    if (!Array.isArray(seeds) || !seeds.length || new Set(seeds).size !== seeds.length) return;
+    if (!Array.isArray(groups) || !groups.length || new Set(groups).size !== groups.length ||
+        !validCount(batch.channels) || !batch.channels || !validCount(batch.labels) || !batch.labels ||
+        method.total !== groups.length * seeds.length || method.runs !== method.total ||
+        list(method.slices).length !== method.total) return;
+    const sums = [0, 0];
+    for (const seed of seeds) for (const group of groups) {
+      const found = method.slices.filter(v => v.group === group && v.seed === seed);
+      if (found.length !== 1) return;
+      for (const [i, key] of ['step', 'feedback'].entries()) {
+        const rows = found[0][key];
+        if (!Array.isArray(rows) || rows.length !== batch.channels) return;
+        for (const row of rows) {
+          if (!Array.isArray(row) || row.length !== 4 || !row.every(validCount) ||
+              row[0] + row[1] < row[3]) return;
+          sums[i] += row[0] + row[1];
+        }
+      }
+    }
+    if (sums[0] === method.oneStepX && sums[1] === method.xErrors &&
+        sums[0] === sums[1] && sums[0] <= batch.labels) return sums[0];
+  }
+  function renderPilot(data) {
+    const box = find('pilot');
+    if (!box) return;
+    box.hidden = true;
+    box.replaceChildren();
+    const batch = list(data.search?.series).find(b => b.id === data.pilot);
+    const methods = list(batch?.methods);
+    if (!methods.length || batch.done !== batch.total ||
+        methods.reduce((n, m) => n + m.total, 0) !== batch.total) return;
+    const counts = methods.map(m => pairedCounts(batch, m));
+    if (counts.some(n => !validCount(n))) return;
+    const title = el('p', '', '储能 VSC · 耦合端口试验');
+    title.append(el('span', '', '开发集五折 · 单步与递推 X 错误'));
+    box.append(title);
+    for (const [method, n] of counts.entries()) {
+      const button = el('button', '', methods[method].name + '　');
+      button.type = 'button';
+      button.append(el('b', n ? 'failed' : '', samples(n) + ' 错'));
+      button.addEventListener('click', () => openMethod({ batch: batch.id, method }));
+      box.append(button);
+    }
+    box.append(el('small', '', '单列开发试验，未纳入主搜索。参数扰动出现新增错误，暂不晋级。'));
+    box.hidden = false;
+  }
   function renderRound(data) {
+    renderPilot(data);
     const group = data.round;
     const entries = list(group?.results);
     find('round').hidden = !entries.length;
