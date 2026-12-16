@@ -14,7 +14,7 @@ import time
 import traceback
 
 import numpy as np
-from .physics import Trace, cost, predict, recursive_replay, replay, terminals
+from .physics import Trace, model_cost, predict, recursive_replay, replay, terminals
 from .search import fit, permute
 
 
@@ -29,7 +29,8 @@ def _write(path, obj):
 
 
 def _subset(data, mask):
-    return Trace(data.X[mask], data.names, data.y[mask], data.channels, data.group[mask])
+    return Trace(data.X[mask], data.names, data.y[mask], data.channels, data.group[mask],
+                 None if data.time is None else data.time[mask])
 
 
 def _folds(data, families):
@@ -66,7 +67,8 @@ def _validate_config(data, cfg):
                            x_tail_steps=0, x_support=2).items():
         if key in cfg and (type(cfg[key]) is not int or cfg[key] < lower):
             raise ValueError(f'{key} must be an integer >= {lower}')
-    for key in ('tune', 'voltage_margin', 'edge_sampling', 'diverse', 'x_blocked', 'x_limited', 'x_crossing'):
+    for key in ('tune', 'voltage_margin', 'edge_sampling', 'diverse', 'x_blocked', 'x_limited', 'x_crossing',
+                'x_reconstruct'):
         if key in cfg and type(cfg[key]) is not bool:
             raise ValueError(f'{key} must be a boolean')
     if cfg.get('x_limited') and not cfg.get('x_blocked'):
@@ -83,7 +85,8 @@ def _validate_config(data, cfg):
     validate_response(cfg.get('x_response', 'off'), cfg.get('x_loop', 'off'),
                       cfg.get('x_leakage', 'off'), cfg.get('x_weak_decay', False),
                       cfg.get('x_rebalance', False), cfg.get('x_open_path', False),
-                      cfg.get('x_open_mode', 'base'), cfg.get('x_path_response', 'off'))
+                      cfg.get('x_open_mode', 'base'), cfg.get('x_path_response', 'off'),
+                      cfg.get('x_series_trial', 'off'), cfg.get('x_coupled', 'off'))
     from .drive import validate_drive
     validate_drive(cfg.get('x_drive', 'off'))
     from .diode import validate_diode
@@ -173,7 +176,7 @@ def _trial(dest, name, seed, fold, groups, cfg):
     pred = predict(model, validation.X)
     np.save(dest/'prediction.npy',pred,allow_pickle=False)
     result = dict(name=name,seed=seed,fold=fold,groups=groups,
-                  nodes=sum(map(cost,model['rules'])),one_step=step,feedback=feedback,
+                  nodes=model_cost(model),one_step=step,feedback=feedback,
                   elapsed_s=time.perf_counter()-start,finished=_stamp(),pid=os.getpid(),
                   model_sha256=hashlib.sha256((dest/'model.json').read_bytes()).hexdigest())
     _write(dest/'result.json',result)

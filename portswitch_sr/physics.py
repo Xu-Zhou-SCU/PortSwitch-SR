@@ -12,12 +12,16 @@ class Trace:
     y: np.ndarray
     channels: list
     group: np.ndarray
+    time: np.ndarray | None = None
 
     @classmethod
     def read(cls, path):
         with np.load(path, allow_pickle=False) as a:
             x, names = a['X'].astype(float), a['names'].tolist()
             y, channels, groups = a['y'], a['channels'].tolist(), a['group']
+            time = a['time'].astype(float) if 'time' in a else None
+        if time is not None and (time.shape != groups.shape or not np.isfinite(time).all()):
+            raise ValueError("Expected aligned finite timestamps")
         if x.ndim != 2 or not len(x) or x.shape[1] != len(names) or not np.isfinite(x).all():
             raise ValueError("Expected a finite, nonempty input matrix")
         if y.shape != (len(x), len(channels)) or not np.isin(y, [-1, 0, 1]).all():
@@ -35,7 +39,7 @@ class Trace:
                 raise ValueError("Forward voltage drop must be nonnegative")
         # Keep the nonnegative codes in the entire public model API.
         states = np.where(y == 1, 2, -y).astype(np.int8)
-        return cls(x, names, states, channels, groups)
+        return cls(x, names, states, channels, groups, time)
 
     def split(self, fraction=0.2, blocks=10):
         if not 0 < fraction < 1:
@@ -79,7 +83,12 @@ def evaluate(e, env):
         return e
     name, *args = e
     v = [evaluate(a, env) for a in args]
+    if name == 'inv' and len(v) == 1:
+        if not np.all(np.isfinite(v[0]) & (np.asarray(v[0]) > 0)):
+            raise ValueError("Expected a finite positive denominator")
+        return np.divide(1., v[0])
     functions = {
+        'where': lambda c, a, b: np.where(c > .5, a, b),
         'add': np.add, 'sub': np.subtract, 'mul': np.multiply,
         'abs': np.abs, 'pos': lambda a: a > 0, 'neg': lambda a: a < 0,
         'gt': np.greater, 'not': lambda a: np.less_equal(a, .5),
@@ -95,11 +104,33 @@ def predict(model, X):
     X = np.asarray(X, dtype=float)
     if X.ndim != 2 or X.shape[1] != len(model['inputs']) or not np.isfinite(X).all():
         raise ValueError("Check dimensions and finite inputs")
+    if 'bindings' in model:
+        from .export import _graph
+        _graph(model)
+        # Bound working memory for a long trajectory with many intermediates.
+        out = np.empty((len(X), len(model['channels'])), dtype=np.int8)
+        for k in range(0, len(X), 4096):
+            out[k:k+4096] = _predict(model, X[k:k+4096])
+        return out
+    return _predict(model, X)
+
+
+def _predict(model, X):
     env = dict(zip(model['inputs'], X.T))
+    for name, expr in model.get('bindings', ()):
+        env[name] = evaluate(expr, env)
     out = np.column_stack([np.broadcast_to(evaluate(e, env), len(X)) for e in model['rules']])
     if not np.isin(out, (0, 1, 2)).all():
         raise ValueError("Nonphysical output state")
     return out.astype(np.int8)
+
+
+def model_cost(model):
+    """Tree size for independent rules, distinct scalar nodes for shared graphs."""
+    if 'bindings' in model:
+        from .export import _graph
+        return len(_graph(model)[0])
+    return sum(map(cost, model['rules']))
 
 
 def terminals(names, n, *, eps_i=0., eps_u=0., ith=0., qmin=0., alpha=(1.,),

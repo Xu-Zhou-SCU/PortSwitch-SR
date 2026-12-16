@@ -1,6 +1,6 @@
 # Coupled ports with two active current modes
 
-[`portswitch_sr.coupled`](../portswitch_sr/coupled.py) is an **optional experimental Python API**. It estimates a shared port law and two current modes from completed histories. At prediction time it performs two simultaneous voltage trials using scalar arithmetic. The default symbolic search, CLI, retained models and model export paths remain unchanged.
+[`portswitch_sr.coupled`](../portswitch_sr/coupled.py) is an **optional experimental Python API**. It estimates a shared port law and two current modes from completed histories. At prediction time it performs two simultaneous voltage trials using scalar arithmetic. The default trainer leaves these trials disabled. [Run 13](run13.md) adds an opt-in search and portable graph export with a separate calibration protocol.
 
 Use this branch when a single independent output current cannot describe the ports and the assumptions below are credible. The code imposes a specific physical structure, including current continuity at switching boundaries and the number of trial stages. These choices came from development work. The symbolic search has yet to discover or certify this structure independently.
 
@@ -105,4 +105,4 @@ Changing only the fitted time coefficient h on those same development groups ill
 
 The smaller value retained all 15 false turn-ons and added three false turn-offs. The larger value corrected the 15 false turn-ons but introduced 15 false turn-offs in another trajectory. The aggregate error count masks this change in location and direction.
 
-Independent transfer, closed-loop electrical simulation, robustness to measurement noise and drift, deployment precision, real-time speed and integration with symbolic discovery and export remain open. The synthetic checks cover the stated algebra and interface. They cannot establish accuracy on a new converter.
+Independent transfer, closed-loop electrical simulation, robustness to measurement noise and drift, deployment precision, real-time speed and broader structure discovery remain open. The synthetic checks cover the stated algebra and interface. They cannot establish accuracy on a new converter.

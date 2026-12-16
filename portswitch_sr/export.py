@@ -13,7 +13,7 @@ import re
 from pathlib import Path
 
 
-_ARITY = {"pos": 1, "neg": 1, "abs": 1, "not": 1,
+_ARITY = {"inv": 1, "where": 3, "pos": 1, "neg": 1, "abs": 1, "not": 1,
           "gt": 2, "and": 2, "or": 2, "add": 2, "sub": 2, "mul": 2}
 _ARITH = {"add": "+", "sub": "-", "mul": "*"}
 
@@ -29,10 +29,12 @@ def _graph(model):
     if not isinstance(rules, (list, tuple)) or len(channels) != len(rules):
         raise ValueError("Supply one expression for each channel")
     positions = {name: i for i, name in enumerate(inputs)}
-    ids = {}
+    ids, bindings = {}, {}
 
     def visit(e):
         if isinstance(e, str):
+            if e in bindings:
+                return bindings[e]
             if e not in positions:
                 raise ValueError("Unknown variable")
             node = ("input", positions[e])
@@ -45,6 +47,17 @@ def _graph(model):
             raise ValueError("Unknown operator, wrong arity or invalid constant")
         return ids.setdefault(node, len(ids))
 
+    if 'bindings' in model:
+        if model.get('format') != 'portswitch-sr/2' or not isinstance(model['bindings'], (list, tuple)):
+            raise ValueError("Shared expressions require format portswitch-sr/2")
+        for item in model['bindings']:
+            if not isinstance(item, (list, tuple)) or len(item) != 2:
+                raise ValueError("Expected binding pairs")
+            key, expr = item
+            if (not isinstance(key, str) or not re.fullmatch('[A-Za-z][A-Za-z0-9_]*', key)
+                    or key in positions or key in bindings or key in channels):
+                raise ValueError("Invalid or repeated binding")
+            bindings[key] = visit(expr)
     outputs = [visit(e) for e in rules]
     return list(ids), outputs
 
@@ -58,6 +71,12 @@ def _expr(node, lang):
         return args[0] + ("_c_double" if f else "")
     refs = [f"t({j+1})" if f else f"t[{j}]" for j in args]
     a, b = refs[0], refs[-1]
+    if op == "inv":
+        return ("1.0_c_double" if f else "1.0") + " / " + a
+    if op == "where":
+        if f:
+            return f"merge({refs[1]}, {b}, {a} > 0.5_c_double)"
+        return f"({refs[1]} if {a} > 0.5 else {b})" if lang == "py" else f"({a} > 0.5 ? {refs[1]} : {b})"
     if op in _ARITH:
         return f"{a} {_ARITH[op]} {b}"
     if op == "abs":
@@ -74,12 +93,30 @@ def _expr(node, lang):
     return f"float({cond})" if lang == "py" else f"({cond}) ? 1.0 : 0.0"
 
 
+def _assignments(nodes, lang):
+    for k, node in enumerate(nodes):
+        if node[0] == "inv":
+            j = node[1]
+            if lang == "py":
+                yield f"    if not math.isfinite(t[{j}]) or t[{j}] <= 0:"
+                yield '        raise ValueError("Expected a finite positive denominator")'
+            elif lang == "c":
+                yield f"    if (!isfinite(t[{j}]) || t[{j}] <= 0.) return 1;"
+            else:
+                yield f"    if (.not. ieee_is_finite(t({j+1})) .or. t({j+1}) <= 0.0_c_double) return"
+        expression = _expr(node, lang)
+        if lang == "f90":
+            yield f"    t({k+1}) = {expression}"
+        else:
+            yield f"    t[{k}] = {expression}" + (";" if lang == "c" else "")
+
+
 def _python(n, nodes, outputs):
     lines = ["import math", "", "", "def step(x):", "    x = tuple(map(float, x))",
              f"    if len(x) != {n} or not all(map(math.isfinite, x)):",
              '        raise ValueError("Check input count and finite values")',
              f"    t = [0.0] * {len(nodes)}"]
-    lines.extend(f"    t[{k}] = {_expr(e, 'py')}" for k, e in enumerate(nodes))
+    lines.extend(_assignments(nodes, "py"))
     lines += ["    s = [" + ", ".join(f"t[{k}]" for k in outputs) + "]",
               "    if not all(v in (0, 1, 2) for v in s):",
               '        raise ValueError("Invalid output state")',
@@ -104,7 +141,7 @@ def _c(n, nodes, outputs):
              "    if (!x || !s) return 1;",
              f"    for (int i = 0; i < {n}; ++i) if (!isfinite(x[i])) return 1;",
              f"    double t[{len(nodes)}];"]
-    lines.extend(f"    t[{k}] = {_expr(e, 'c')};" for k, e in enumerate(nodes))
+    lines.extend(_assignments(nodes, "c"))
     for j, k in enumerate(outputs):
         lines += [f"    if (t[{k}] != 0 && t[{k}] != 1 && t[{k}] != 2) return 1;",
                   f"    s[{j}] = (int)t[{k}];"]
@@ -128,7 +165,7 @@ def _fortran(n, nodes, outputs):
              f"    integer(c_int), intent(out) :: s({m})",
              f"    real(c_double) :: t({len(nodes)})",
              "    step = 1", "    if (.not. all(ieee_is_finite(x))) return"]
-    lines.extend(f"    t({k+1}) = {_expr(e, 'f90')}" for k, e in enumerate(nodes))
+    lines.extend(_assignments(nodes, "f90"))
     for j, k in enumerate(outputs):
         lines += [f"    if (all(t({k+1}) /= [0.0_c_double, 1.0_c_double, 2.0_c_double])) return",
                   f"    s({j+1}) = int(t({k+1}), c_int)"]
@@ -166,6 +203,10 @@ def _symbolic(model, nodes, outputs):
             a, b = t(args[0]), t(args[-1])
             if op == "abs":
                 tex = f"|{a}|"
+            elif op == "inv":
+                tex = "1/" + a
+            elif op == "where":
+                tex = r"\operatorname{if}(" + a + ">0.5," + t(args[1]) + "," + b + ")"
             elif op in _ARITH:
                 tex = a + ("\\cdot " if op == "mul" else _ARITH[op]) + b
             else:

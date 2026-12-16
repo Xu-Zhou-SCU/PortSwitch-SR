@@ -69,7 +69,10 @@ class TestGuard(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()), \
                 contextlib.redirect_stderr(io.StringIO()):
             root = Path(folder)
-            np.savez(root/'d.npz', **vars(d))
+            # Omit absent optional metadata. None would create a pickled object array.
+            np.savez(root/'d.npz', X=d.X, names=d.names, channels=d.channels,
+                     group=d.group, y=d.y)
+            self.assertIsNone(Trace.read(root/'d.npz').time)
             (root/'a.json').write_text(json.dumps(dict(model,rules=[0])))
             (root/'b.json').write_text(json.dumps(model))
             args = ['audit',str(root/'a.json'),str(root/'b.json'),str(root/'d.npz'),

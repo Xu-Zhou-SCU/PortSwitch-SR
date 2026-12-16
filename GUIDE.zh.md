@@ -2,6 +2,19 @@
 
 本版本只处理 PortSwitch-SR。目标是让不同换流器共用一套符号回归程序。拓扑差异由输入列、门极配置和对称置换描述，各自得到一组显式表达式。论文中的历史模型和本仓库中新训练的模型需要分别评价。
 
+## 第 13 轮的换相试算、电流重建和耦合搜索
+
+[逐组结果](docs/run13.md) · [NPC 配置](examples/trial_npc.json) · [储能 VSC 配置](examples/trial_vsc.json) · [进度和冻结后复核](https://xu-zhou-scu.github.io/PortSwitch-SR/#round)
+
+六批共 74 次训练。主搜索的开发集单步和状态递推 X 均为 TNPC 2 错、NPC 1 错、ANPC 0 错、储能 VSC 0 错。保住 58 个原零错工况通道。剩余三次误导通均发生在 100 ms，尚缺可在电气求解前获得的外部动作信号。
+
+- `x_series_trial="project"` 通过电流和电压恒等式识别换相路径，再用两拍电压和拟合电阻试算分压。NPC 修复的 5 次误开均依赖外推。要求关断样本支持的 `supported` 模式未触发。
+- `x_reconstruct=true` 用冗余支路电流与导通压降复核导通判据。仅对历史电气量做四位有效数字存储时，三类单元主组合的 X 和 S 未变。储能 VSC 新增 1 次漏导通。
+- `x_coupled="search"` 在满足结构条件时搜索 1 至 3 次同步电压试算。安装 `python -m pip install ".[coupled]"`，提供同步时间列与两拍电气历史。时间只用于标定。每折使用训练轨迹前 80% 标定，后 20% 内部核对。五折均选中两次试算，共 989,910 个 X 标签零错。
+- 共享表达式图采用 `portswitch-sr/2`，支持单步、状态递推与多语言导出。旧版独立表达式树仍用 `portswitch-sr/1`，整通道拼接只适用于独立树。
+
+同一份冻结 VSC 候选在历史留出上从 26 错降至 12 错，但新增 8 次漏导通，破坏了 4 个原零错工况通道。历史迁移单步 840 错，递推 842 错。两项均未通过，保留原模型。论文原始划分、全新独立激励、闭环电流误差和仿真速度仍待核实。
+
 ## 第 12 轮的电流增量与分路径阻断
 
 [逐组结果与参数](docs/run12.md) · [NPC 搜索配置](examples/increment_npc.json) · [耦合端口接口](docs/coupled.md) · [进度网页](https://xu-zhou-scu.github.io/PortSwitch-SR/#round)

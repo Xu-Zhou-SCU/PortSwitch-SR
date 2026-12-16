@@ -10,7 +10,12 @@ from .refine import _contexts
 
 
 def validate_response(edge, loop, leakage, weak, rebalance, opened,
-                      open_mode='base', path_response='off'):
+                      open_mode='base', path_response='off', series_trial='off',
+                      coupled_mode='off'):
+    if series_trial not in ('off', 'supported', 'project'):
+        raise ValueError("Unknown x_series_trial mode")
+    if coupled_mode not in ('off', 'single', 'search', 'rotation'):
+        raise ValueError("Unknown x_coupled mode")
     if open_mode not in ('base', 'delta') or (open_mode == 'delta' and opened is not True):
         raise ValueError("x_open_mode must be base or delta (delta needs x_open_path)")
     if path_response not in ('off', 'guarded', 'maximum'):
@@ -255,9 +260,9 @@ def _rebalance(expr):
 
 def response_x(expressions, env, y, group, train, valid, *, edge, loop, leakage,
                rails, eps_i, support, event_support, max_depth, weak=False, rebalance=False, opened=False,
-               open_mode='base', path_response='off'):
+               open_mode='base', path_response='off', series_trial='off'):
     """Fit on training windows. Accept only exact proposals within the depth budget."""
-    validate_response(edge, loop, leakage, weak, rebalance, opened, open_mode, path_response)
+    validate_response(edge, loop, leakage, weak, rebalance, opened, open_mode, path_response, series_trial)
     out = list(expressions)
     logs = [[] for _ in out]
     gates = [k for k in env if re.fullmatch(r'G[1-9]\d*', k)]
@@ -279,6 +284,10 @@ def response_x(expressions, env, y, group, train, valid, *, edge, loop, leakage,
         from .path_response import path_responses
         for k, test in path_responses(env, train, valid, group, y, port, rails, eps_i,
                                       support, path_response):
+            paths.setdefault(k, []).append(test)
+    if series_trial != 'off' and rails:
+        from .series_trial import series_trials
+        for k, test in series_trials(env, train, valid, group, y, rails, eps_i, support, series_trial):
             paths.setdefault(k, []).append(test)
     for j, original in enumerate(expressions, 1):
         active = y[:, j-1]

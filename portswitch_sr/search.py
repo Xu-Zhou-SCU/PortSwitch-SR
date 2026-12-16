@@ -106,7 +106,8 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
         x_series_order=0, x_envelope='off', x_event_support=4,
         x_band='off', x_decay='off', x_boundary=False,
         x_response='off', x_loop='off', x_leakage='off', x_weak_decay=False,
-        x_rebalance=False, x_open_path=False, x_open_mode='base', x_path_response='off'):
+        x_rebalance=False, x_open_path=False, x_open_mode='base', x_path_response='off',
+        x_series_trial='off', x_coupled='off', x_reconstruct=False):
     """Fit only training traces, reserving chronological windows for validation."""
     if min(steps, iterations, residual_steps) < 0 or width < 1 or max_depth < 8:
         raise ValueError("Invalid search budget")
@@ -130,7 +131,9 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
     validate_commutation(x_band, x_decay, x_boundary)
     from .response import response_x, validate_response
     validate_response(x_response, x_loop, x_leakage, x_weak_decay, x_rebalance, x_open_path,
-                      x_open_mode, x_path_response)
+                      x_open_mode, x_path_response, x_series_trial, x_coupled)
+    if type(x_reconstruct) is not bool:
+        raise ValueError("x_reconstruct must be a boolean")
     validate_drive(x_drive)
     validate_diode(x_diode)
     parameters = parameters or {}
@@ -282,14 +285,22 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
             eps_i=parameters.get('eps_i', 0.), max_depth=max_depth)
         for edits, additions in zip(history, extra):
             edits.extend(additions)
-    if x_open_path or x_path_response != 'off' or x_weak_decay or (x_response, x_loop, x_leakage) != ('off', 'off', 'off'):
+    if (x_open_path or x_weak_decay or any(mode != 'off' for mode in
+            (x_series_trial, x_path_response, x_response, x_loop, x_leakage))):
         refine = True
         expressions, extra = response_x(
             expressions, env, data.y > 0, data.group, train, valid, edge=x_response,
             loop=x_loop, leakage=x_leakage, weak=x_weak_decay, rails=x_rails,
             rebalance=x_rebalance, opened=x_open_path, support=x_support,
-            open_mode=x_open_mode, path_response=x_path_response,
+            open_mode=x_open_mode, path_response=x_path_response, series_trial=x_series_trial,
             event_support=x_event_support, eps_i=parameters.get('eps_i', 0.), max_depth=max_depth)
+        for edits, additions in zip(history, extra):
+            edits.extend(additions)
+    if x_reconstruct:
+        from .reconstruct import reconstruct
+        refine = True
+        expressions, extra = reconstruct(expressions, env, data.y > 0, data.group, train, valid,
+                                         x_rails, parameters.get('eps_i', 0.), x_support, max_depth)
         for edits, additions in zip(history, extra):
             edits.extend(additions)
     rules = []
@@ -306,7 +317,7 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
         gate = f'G{j+1}'
         rules.append(op('mul',on,op('add',1,op('and',op('pos',gate),path)))
                      if gate in env and path != 0 else on)
-    return dict(format="portswitch-sr/1", inputs=data.names, channels=data.channels, rules=rules,
+    model = dict(format="portswitch-sr/1", inputs=data.names, channels=data.channels, rules=rules,
                 state_codes={"off":0,"diode":1,"igbt":2},
                 search=dict(iterations=iterations,seed=seed,steps=steps,width=width,
                             max_depth=max_depth,parameters=parameters,symmetries=symmetries,
@@ -322,4 +333,12 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
                             x_response=x_response, x_loop=x_loop, x_leakage=x_leakage,
                             x_weak_decay=x_weak_decay, x_rebalance=x_rebalance,
                             x_open_path=x_open_path, x_open_mode=x_open_mode,
-                            x_path_response=x_path_response)), report
+                            x_path_response=x_path_response, x_series_trial=x_series_trial,
+                            x_coupled=x_coupled, x_reconstruct=x_reconstruct))
+    if x_coupled != 'off':
+        if not parameters.get('state_memory', True):
+            report['coupled'] = dict(mode=x_coupled, abstained='State history disabled')
+        else:
+            from .modal import select_trials
+            model, report['coupled'] = select_trials(model, data, fraction, x_coupled)
+    return model, report

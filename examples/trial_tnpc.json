@@ -1,0 +1,61 @@
+{
+  "common": {
+    "iterations": 8,
+    "steps": 14,
+    "width": 18,
+    "max_depth": 30,
+    "parameters": {
+      "eps_i": 1e-06,
+      "state_memory": false
+    },
+    "symmetries": [],
+    "fraction": 0.2,
+    "blocks": 37,
+    "tune": true,
+    "residual_steps": 6,
+    "gap": 2,
+    "x_blocked": true,
+    "x_limited": true,
+    "x_min_gain": 1,
+    "edge_sampling": true,
+    "regression_cost": 5,
+    "x_hold": "weak_limited",
+    "x_support": 12,
+    "x_rails": [
+      "Udcn1_prev",
+      "Udcp1_prev"
+    ],
+    "x_span": 4,
+    "x_diode": "guarded",
+    "x_crossing": true,
+    "x_drive": "trend",
+    "x_series_order": 2,
+    "x_envelope": "both",
+    "x_band": "drop",
+    "x_decay": "agreement",
+    "x_boundary": true,
+    "x_response": "guarded",
+    "x_loop": "project",
+    "x_leakage": "physical",
+    "x_weak_decay": true,
+    "x_rebalance": true,
+    "x_open_path": true,
+    "x_open_mode": "delta",
+    "x_path_response": "maximum"
+  },
+  "seeds": [
+    97,
+    211
+  ],
+  "methods": {
+    "control": {},
+    "joint": {
+      "x_series_trial": "project",
+      "x_reconstruct": true,
+      "x_coupled": "search"
+    },
+    "combined": {
+      "x_series_trial": "project"
+    }
+  }
+}

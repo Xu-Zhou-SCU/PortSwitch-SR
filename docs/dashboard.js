@@ -116,7 +116,7 @@
     chooser.addEventListener('change', update);
     mode.addEventListener('change', update);
     update();
-    if (slices[0].label) details.append(el('p', '', '修复与新增以同一模型的单步结果为基准。'));
+    if (slices[0].label && !method.paired) details.append(el('p', '', '修复与新增以同一模型的单步结果为基准。'));
     details.append(chooser, mode, table, coverage);
     note.append(details);
   }
@@ -407,6 +407,60 @@
     if (sums[0] === method.oneStepX && sums[1] === method.xErrors &&
         sums[0] === sums[1] && sums[0] <= batch.labels) return sums[0];
   }
+  function measuredReplay(item, mode) {
+    const rows = list(item.slices);
+    if (!validCount(item.groups) || !item.groups || rows.length !== item.groups ||
+        new Set(rows.map(v => v.label)).size !== item.groups ||
+        !validCount(item.channels) || !item.channels || !validCount(item.labels) || !item.labels)
+      return;
+    let labels = 0;
+    const sums = [0, 0, 0, 0];
+    for (const slice of rows) {
+      if (!validCount(slice.labels) || !slice.labels || !slice.label ||
+          !Array.isArray(slice[mode]) || slice[mode].length !== item.channels) return;
+      labels += slice.labels;
+      for (const row of slice[mode]) {
+        if (!Array.isArray(row) || row.length !== 4 || !row.every(validCount)) return;
+        const [on, off, fixed, added] = row;
+        if (on + off < added || (on + off + fixed) * item.channels > slice.labels) return;
+        row.forEach((x, i) => { sums[i] += x; });
+      }
+    }
+    if (labels !== item.labels || !validCount(item.before) ||
+        sums[0] + sums[1] + sums[2] !== item.before + sums[3] ||
+        !Array.isArray(item[mode]) || JSON.stringify(sums) !== JSON.stringify(item[mode])) return;
+    return sums;
+  }
+  function renderFrozen(data) {
+    const panel = find('frozen');
+    if (!panel) return;
+    panel.hidden = true;
+    panel.replaceChildren();
+    const items = list(data.frozen);
+    if (!items.length) return;
+    panel.hidden = false;
+    panel.append(el('h3', '', '储能 VSC · 冻结后复核'));
+    panel.append(el('p', '', '同一份新模型对照原保留模型。两套历史数据都曾用于旧版本评估，仍需全新独立激励。'));
+    for (const item of items) {
+      const card = el('article', 'replay-card');
+      const step = measuredReplay(item, 'step');
+      const feedback = measuredReplay(item, 'feedback');
+      card.append(el('h4', '', item.name + ' · ' + samples(item.labels) + ' 个标签'));
+      if (step && feedback) {
+        for (const [label, [on, off, fixed, added]] of [['单步', step], ['递推', feedback]]) {
+          const line = el('div', 'replay-line', label);
+          line.append(el('strong', on + off ? 'failed' : 'zero', samples(item.before) + ' → ' + samples(on + off)));
+          line.append(el('span', '', '修复 ' + samples(fixed) + '　新增 ' + samples(added)));
+          card.append(line);
+        }
+        addBreakdown(card, { ...item, paired: true });
+      } else {
+        card.append(el('strong', 'missing', '计数不完整，待核'));
+      }
+      panel.append(card);
+    }
+  }
+
   function renderPilot(data) {
     const box = find('pilot');
     if (!box) return;
@@ -418,7 +472,7 @@
         methods.reduce((n, m) => n + m.total, 0) !== batch.total) return;
     const counts = methods.map(m => pairedCounts(batch, m));
     if (counts.some(n => !validCount(n))) return;
-    const title = el('p', '', '储能 VSC · 耦合端口试验');
+    const title = el('p', '', '第 12 轮 · 储能 VSC 参数扰动');
     title.append(el('span', '', '开发集五折 · 单步与递推 X 错误'));
     box.append(title);
     for (const [method, n] of counts.entries()) {
@@ -428,10 +482,11 @@
       button.addEventListener('click', () => openMethod({ batch: batch.id, method }));
       box.append(button);
     }
-    box.append(el('small', '', '单列开发试验，未纳入主搜索。参数扰动出现新增错误，暂不晋级。'));
+    box.append(el('small', '', '此处沿用上轮完整训练轨迹的独立计算。第 13 轮符号图只用训练前缀标定，不能混用两批结果。'));
     box.hidden = false;
   }
   function renderRound(data) {
+    renderFrozen(data);
     renderPilot(data);
     const group = data.round;
     const entries = list(group?.results);
