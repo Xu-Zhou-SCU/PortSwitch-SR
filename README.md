@@ -4,6 +4,8 @@
 
 Discover explicit converter switching rules from recorded port responses. This research preview provides a shared Python trainer, a PySR backend, four newly fitted models and portable scalar kernels. The same search code handles different numbers of gates and switch groups. Each fit learns its own expressions.
 
+**Run 11** adds [blocking-voltage, return-path and open-device tests](docs/run11.md). NPC dropped from 22 to 8 X errors per seed under grouped development validation. The main combination introduced no new errors and preserved 53 previously clean group-channel pairs. Nine of the 14 repairs involve physical extrapolation with missing examples. TNPC still had 2 errors and storage VSC 15. ANPC stayed at zero on the measured groups. The [progress page](https://xu-zhou-scu.github.io/PortSwitch-SR/#round) links each remaining channel to its replay counts. No model was promoted.
+
 **Run 10** adds [commutation bands, reverse-current decay and boundary tests](docs/run10.md). In grouped development validation, TNPC dropped from 10 to 2 X errors and NPC from 27 to 22 per seed. The combination introduced no new binary errors. ANPC stayed at zero and storage VSC at 15. The two remaining TNPC errors occurred together when the measured current collapsed with no gate change. All published model snapshots remain unchanged.
 
 **Run 09** adds [series voltage and separator agreement tests](docs/run09.md). In paired development folds, TNPC dropped from 36 to 10 X errors per seed and NPC from 33 to 27, with no newly wrong labels for the combined method. TNPC reached zero only when refitted and scored on the same development data. ANPC stayed at zero and storage VSC remained at 15 in grouped validation. No model was promoted.

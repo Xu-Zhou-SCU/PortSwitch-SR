@@ -243,11 +243,18 @@
     if (!items.length) fragment.append(el('li', 'empty', '暂无记录'));
     find(id).replaceChildren(fragment);
   }
-  function openMethod(item) {
+  function openMethod(item, sliceIndex) {
     find('batch').value = item.batch;
     renderSearch(snapshot.search);
     const details = find('methods').children[item.method]?.querySelector('details');
-    if (details) details.open = true;
+    if (details) {
+      details.open = true;
+      if (Number.isInteger(sliceIndex)) {
+        const selector = details.querySelector('select');
+        selector.selectedIndex = sliceIndex;
+        selector.dispatchEvent(new Event('change'));
+      }
+    }
     find('search').scrollIntoView({ block: 'start' });
     if (details) details.querySelector('summary').focus({ preventScroll: true });
   }
@@ -258,6 +265,8 @@
         list(method.slices).length !== method.total || !validCount(item.labels) || !item.labels ||
         !validCount(item.channels) || !item.channels || !Array.isArray(item.groups) ||
         !item.groups.length || !Array.isArray(item.seeds) || !item.seeds.length ||
+        new Set(item.seeds).size !== item.seeds.length ||
+        new Set(item.groups).size !== item.groups.length ||
         batch.labels !== item.labels * item.seeds.length ||
         method.total !== item.seeds.length * item.groups.length) return;
     let first;
@@ -321,6 +330,57 @@
       if (latest && latest.kept !== latest.clean) td.className = 'failed';
     }
   }
+  function renderResiduals(data, entries, complete) {
+    const panel = find('residuals');
+    const grid = find('residual-grid');
+    grid.replaceChildren();
+    panel.hidden = !complete;
+    if (!complete) return;
+    const lines = [];
+    let count = 0;
+    for (const item of entries) {
+      const batch = data.search.series.find(b => b.id === item.batch);
+      const method = batch.methods[item.method];
+      let total = 0;
+      const sums = [0, 0, 0, 0];
+      for (const group of item.groups) {
+        const indices = method.slices.map((v, i) => v.group === group ? i : -1).filter(i => i >= 0);
+        const first = method.slices[indices[0]].step;
+        // A single view is only valid when the row counts agree for every seed.
+        if (!indices.every(i => JSON.stringify(method.slices[i].step) === JSON.stringify(first))) {
+          panel.hidden = true;
+          return;
+        }
+        const row = el('div', 'residual-row');
+        const label = item.name + ' · 工况 ' + group;
+        row.append(el('span', '', label));
+        let seen = false;
+        first.forEach((values, channel) => {
+          values.forEach((v, i) => sums[i] += v);
+          const [on, off] = values;
+          if (on + off === 0) return;
+          total += on + off;
+          count++;
+          seen = true;
+          const device = 'S' + (channel + 1);
+          const btn = el('button', '', device + '　' + samples(on) + ' / ' + samples(off));
+          btn.type = 'button';
+          btn.setAttribute('aria-label', label + ' ' + device + ' 误导通 ' + on + ' 漏导通 ' + off);
+          btn.addEventListener('click', () => openMethod(item, indices[0]));
+          row.append(btn);
+        });
+        if (seen) lines.push(row);
+      }
+      if (total !== item.after || [item.falseOn, item.falseOff, item.fixed, item.regressed]
+          .some((n, i) => sums[i] !== n)) {
+        panel.hidden = true;
+        return;
+      }
+    }
+    panel.hidden = !count;
+    panel.querySelector('summary').textContent = '定位剩余 X 错误 · ' + count + ' 个工况通道';
+    grid.append(...lines);
+  }
   function renderRound(data) {
     const group = data.round;
     const entries = list(group?.results);
@@ -328,6 +388,7 @@
     if (!entries.length) return;
     find('round-label').textContent = group.title;
     find('comparison-note').textContent = group.note;
+    let verified = true;
     const fragment = document.createDocumentFragment();
     for (const item of entries) {
       const node = el('button', 'compare-case');
@@ -357,6 +418,7 @@
         node.append(total, pair, el('span', 'compare-split',
           '误导通 ' + samples(item.falseOn) + '　漏导通 ' + samples(item.falseOff)));
       } else {
+        verified = false;
         node.append(el('span', 'missing', '请分回放方式查看'));
       }
       node.append(el('span', 'compare-link', '逐器件核对 →'));
@@ -365,6 +427,7 @@
       fragment.append(node);
     }
     find('comparison').replaceChildren(fragment);
+    renderResiduals(data, entries, verified);
     renderHistory(data, entries);
   }
   function render(data) {
