@@ -76,6 +76,9 @@ def _validate_config(data, cfg):
     from .envelope import validate_settings
     validate_settings(cfg.get('x_series_order', 0), cfg.get('x_envelope', 'off'),
                       cfg.get('x_event_support', 4))
+    from .commutation import validate_commutation
+    validate_commutation(cfg.get('x_band', 'off'), cfg.get('x_decay', 'off'),
+                         cfg.get('x_boundary', False))
     from .drive import validate_drive
     validate_drive(cfg.get('x_drive', 'off'))
     from .diode import validate_diode

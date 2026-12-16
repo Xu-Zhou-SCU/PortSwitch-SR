@@ -2,6 +2,23 @@
 
 本版本只处理 PortSwitch-SR。目标是让不同换流器共用一套符号回归程序。拓扑差异由输入列、门极配置和对称置换描述，各自得到一组显式表达式。论文中的历史模型和本仓库中新训练的模型需要分别评价。
 
+## 第 10 轮的换相区间与反向电流衰减
+
+[实验与限制](docs/run10.md) · [TNPC 配置](examples/commutation_tnpc.json) · [NPC 配置](examples/commutation_npc.json) · [历轮错误与逐通道保护](https://xu-zhou-scu.github.io/PortSwitch-SR/#round)
+
+开发集交叉验证中，TNPC 每个种子的 X 错误从 10 降至 2，NPC 从 27 降至 22。主组合没有新增错误，原有的 48 个零错工况通道均保持零错。ANPC 仍为 0，储能 VSC 仍有 15 个误导通。两个 TNPC 错误发生在同一拍，门极保持不变，端口电流突然降到接近零。已从原始开发记录复核这一拍的历史特征与真值。现有记录没有提供求解前可知的额外切换命令，时间和行号不参与推断。
+
+六批开发实验中，将历史电压和电流以单精度存储、再以双精度计算，X 与 S 预测均未改变。全单精度计算尚未验证。历史电气量只保留十进制六位有效数字会使 TNPC 每个种子的 X 错误从 2 增至 6，新增的 4 次均为 S4 二极管漏导通。只保留四位时共错 44 次。建议保留原始精度。
+
+新增参数默认关闭。`x_band="drop"` 在门极下降时用输出电流幅值与扣除正向压降后的母线分压拟合导通区间。`x_decay="agreement"` 在门极保持时跨器件共同标定反向电流过零判据，电流和电压给出一致结果时才修改。`x_boundary=true` 启用理想驱动、反压保持及低电流边界。理想驱动把零压降时的门极使能视为导通，这项物理假设可能在训练侧缺少直接样本。请查看各通道 `x_refinement` 中保存的支持数。其他仿真器可能对恰好为零的电流采用不同约定。
+
+~~~bash
+python -m portswitch_sr sweep data/tnpc/train.npz --plan examples/commutation_tnpc.json --workers 6 --out runs/commutation-tnpc --require-zero-x
+python -m portswitch_sr sweep data/npc/train.npz --plan examples/commutation_npc.json --workers 6 --out runs/commutation-npc --require-zero-x
+~~~
+
+严格模式下任一方法有一个 X 错误就会在保存结果后返回 1。TNPC 在完整开发集重训后回放同一批数据为 0 错，仍未通过交叉验证。新候选未进入留出评估，独立激励、跨步长和闭环必须另外验证。
+
 ## 第 9 轮的串联压降与门极事件
 
 [试验说明](docs/run09.md) · [TNPC 配置](examples/series_tnpc.json) · [NPC 配置](examples/series_npc.json) · [逐工况与器件计数](https://xu-zhou-scu.github.io/PortSwitch-SR/#round)

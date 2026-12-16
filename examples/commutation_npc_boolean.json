@@ -1,0 +1,67 @@
+{
+  "common": {
+    "iterations": 0,
+    "steps": 14,
+    "width": 14,
+    "max_depth": 30,
+    "parameters": {
+      "eps_i": 1e-06
+    },
+    "fraction": 0.2,
+    "blocks": 53,
+    "tune": true,
+    "residual_steps": 10,
+    "gap": 2,
+    "x_min_gain": 1,
+    "edge_sampling": true,
+    "regression_cost": 5,
+    "x_hold": "weak_limited",
+    "x_support": 12,
+    "x_rails": [
+      "Udcn1_prev",
+      "Udcp1_prev"
+    ],
+    "x_span": 4,
+    "x_diode": "guarded",
+    "x_crossing": true,
+    "x_drive": "trend",
+    "x_series_order": 2,
+    "x_envelope": "both"
+  },
+  "seeds": [
+    97
+  ],
+  "methods": {
+    "control": {},
+    "joint": {
+      "x_band": "drop",
+      "x_decay": "agreement",
+      "x_boundary": true
+    },
+    "boundary": {
+      "x_boundary": true
+    },
+    "decay": {
+      "x_decay": "agreement"
+    },
+    "band": {
+      "x_band": "drop"
+    },
+    "raw": {
+      "x_band": "raw"
+    },
+    "geometric": {
+      "x_decay": "geometric"
+    },
+    "arithmetic": {
+      "x_decay": "arithmetic"
+    },
+    "harmonic": {
+      "x_decay": "harmonic"
+    },
+    "combined": {
+      "x_band": "drop",
+      "x_decay": "agreement"
+    }
+  }
+}

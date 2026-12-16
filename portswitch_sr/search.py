@@ -103,7 +103,8 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
         voltage_margin=False, edge_sampling=False, diverse=False, regression_cost=1, gap=0,
         x_min_gain=4, x_blocked=False, x_tail_steps=0, x_support=2, x_limited=False,
         x_hold='off', x_rails=None, x_span=4, x_diode='off', x_crossing=False, x_drive='off',
-        x_series_order=0, x_envelope='off', x_event_support=4):
+        x_series_order=0, x_envelope='off', x_event_support=4,
+        x_band='off', x_decay='off', x_boundary=False):
     """Fit only training traces, reserving chronological windows for validation."""
     if min(steps, iterations, residual_steps) < 0 or width < 1 or max_depth < 8:
         raise ValueError("Invalid search budget")
@@ -123,6 +124,8 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
     from .drive import drive_scale, validate_drive
     from .envelope import envelope_x, validate_settings
     validate_settings(x_series_order, x_envelope, x_event_support)
+    from .commutation import commutation_x, validate_commutation
+    validate_commutation(x_band, x_decay, x_boundary)
     validate_drive(x_drive)
     validate_diode(x_diode)
     parameters = parameters or {}
@@ -266,6 +269,14 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
                                          eps_i=parameters.get('eps_i', 0.), max_depth=max_depth)
         for edits, additions in zip(history, extra):
             edits.extend(additions)
+    if x_band != 'off' or x_decay != 'off' or x_boundary:
+        refine = True
+        expressions, extra = commutation_x(
+            expressions, env, data.y > 0, train, valid, band=x_band, decay=x_decay,
+            boundary=x_boundary, rails=x_rails, support=x_support,
+            eps_i=parameters.get('eps_i', 0.), max_depth=max_depth)
+        for edits, additions in zip(history, extra):
+            edits.extend(additions)
     rules = []
     for j, (on, edits) in enumerate(zip(expressions, history)):
         path = chosen.get((j,'igbt'), 0)
@@ -291,4 +302,5 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
                             x_tail_steps=x_tail_steps, x_support=x_support, x_limited=x_limited,
                             x_hold=x_hold, x_rails=x_rails, x_span=x_span, x_diode=x_diode,
                             x_crossing=x_crossing, x_drive=x_drive, x_series_order=x_series_order,
-                            x_envelope=x_envelope, x_event_support=x_event_support)), report
+                            x_envelope=x_envelope, x_event_support=x_event_support,
+                            x_band=x_band, x_decay=x_decay, x_boundary=x_boundary)), report

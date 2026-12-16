@@ -243,6 +243,84 @@
     if (!items.length) fragment.append(el('li', 'empty', '暂无记录'));
     find(id).replaceChildren(fragment);
   }
+  function openMethod(item) {
+    find('batch').value = item.batch;
+    renderSearch(snapshot.search);
+    const details = find('methods').children[item.method]?.querySelector('details');
+    if (details) details.open = true;
+    find('search').scrollIntoView({ block: 'start' });
+    if (details) details.querySelector('summary').focus({ preventScroll: true });
+  }
+  function historyCounts(search, ref, item) {
+    const batch = list(search?.series).find(b => b.id === ref?.batch);
+    const method = list(batch?.methods)[ref?.method];
+    if (!validCount(method?.total) || !method.total || method.runs !== method.total ||
+        list(method.slices).length !== method.total || !validCount(item.labels) || !item.labels ||
+        !validCount(item.channels) || !item.channels || !Array.isArray(item.groups) ||
+        !item.groups.length || !Array.isArray(item.seeds) || !item.seeds.length ||
+        batch.labels !== item.labels * item.seeds.length ||
+        method.total !== item.seeds.length * item.groups.length) return;
+    let first;
+    for (const seed of item.seeds) {
+      const counts = { errors: 0, clean: 0, kept: 0 };
+      for (const group of item.groups) {
+        const entries = method.slices.filter(x => x.seed === seed && x.group === group);
+        if (entries.length !== 1) return;
+        const { step, feedback } = entries[0];
+        if (!Array.isArray(step) || step.length !== item.channels ||
+            JSON.stringify(step) !== JSON.stringify(feedback)) return;
+        for (const row of step) {
+          if (!Array.isArray(row) || row.length !== 4 || !row.every(validCount)) return;
+          const [on, off, fixed, added] = row;
+          if (added > on + off) return;
+          counts.errors += on + off;
+          if (on + off + fixed === added) {
+            counts.clean++;
+            if (!added) counts.kept++;
+          }
+        }
+      }
+      if (first && JSON.stringify(first) !== JSON.stringify(counts)) return;
+      first = counts;
+    }
+    if (method.oneStepX !== first.errors * item.seeds.length || method.xErrors !== method.oneStepX) return;
+    return first;
+  }
+  function renderHistory(data, entries) {
+    const panel = find('round-history');
+    const rounds = data.round?.rounds;
+    panel.hidden = !Array.isArray(rounds) || !rounds.length;
+    if (panel.hidden) return;
+    const table = panel.querySelector('table');
+    table.replaceChildren();
+    const head = table.createTHead().insertRow();
+    for (const label of ['模型', ...rounds.map(n => '第' + n + '轮'), '保持 / 原有']) {
+      head.append(el('th', '', label));
+    }
+    const body = table.createTBody();
+    for (const item of entries) {
+      const tr = body.insertRow();
+      tr.append(el('th', '', item.name));
+      let latest;
+      rounds.forEach((n, i) => {
+        const ref = item.history?.[i];
+        latest = historyCounts(data.search, ref, item);
+        const td = tr.insertCell();
+        if (!latest) {
+          td.textContent = '待核';
+          return;
+        }
+        const btn = el('button', latest.errors ? 'failed' : 'zero', samples(latest.errors));
+        btn.type = 'button';
+        btn.setAttribute('aria-label', item.name + ' 第' + n + '轮 ' + latest.errors + ' 错，查看明细');
+        btn.addEventListener('click', () => openMethod(ref));
+        td.append(btn);
+      });
+      const td = tr.insertCell();
+      td.textContent = latest ? latest.kept + ' / ' + latest.clean : '待核';
+      if (latest && latest.kept !== latest.clean) td.className = 'failed';
+    }
+  }
   function renderRound(data) {
     const group = data.round;
     const entries = list(group?.results);
@@ -260,7 +338,8 @@
       const batch = list(data.search?.series).find(b => b.id === item.batch);
       const method = list(batch?.methods)[item.method];
       const repeats = batch?.labels / item.labels;
-      const complete = Number.isSafeInteger(repeats) && repeats > 0
+      const complete = historyCounts(data.search, item, item)?.errors === item.after
+        && Number.isSafeInteger(repeats) && repeats > 0
         && validCount(method?.total) && method.total > 0 && method.runs === method.total
         && list(method.slices).length === method.total
         && method.oneStepX === repeats * item.after && method.xErrors === repeats * item.feedback
@@ -282,18 +361,11 @@
       }
       node.append(el('span', 'compare-link', '逐器件核对 →'));
       node.disabled = !method;
-      node.addEventListener('click', () => {
-        find('batch').value = item.batch;
-        renderSearch(snapshot.search);
-        const target = find('methods').children[item.method];
-        const details = target?.querySelector('details');
-        if (details) details.open = true;
-        find('search').scrollIntoView({ block: 'start' });
-        if (details) details.querySelector('summary').focus({ preventScroll: true });
-      });
+      node.addEventListener('click', () => openMethod(item));
       fragment.append(node);
     }
     find('comparison').replaceChildren(fragment);
+    renderHistory(data, entries);
   }
   function render(data) {
     const repo = find('repo');
