@@ -223,6 +223,9 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
     for spec in symmetries:
         mapping, order = permute(data.names, spec, n)
         for (j, task), es in sources.items():
+            # A dual conduction path need not use the same current carrier.
+            if task != 'on' and role_pool in ('conduction', 'compact'):
+                continue
             dest = order[j]-1, task
             if dest in jobs:
                 for e in es:

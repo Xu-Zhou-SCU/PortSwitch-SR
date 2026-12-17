@@ -105,7 +105,7 @@ def _repeat(nodes, outputs, static):
     return cut, end, list(zip(prev, new)), carry
 
 
-def _kernel(model, tables=True, lazy=True, fixed=True, *, short_first=False):
+def _kernel(model, tables=True, lazy=True, fixed=True, *, short_first=False, coded=False):
     nodes, outputs = _graph(model)
     static = _tables(nodes) if tables else {}
     # A checked inverse cannot disappear unless every ternary input has
@@ -129,7 +129,7 @@ def _kernel(model, tables=True, lazy=True, fixed=True, *, short_first=False):
         # Some graphs contain unused bindings. A symbolic match may cross
         # an unused output, in which case the ordinary evaluator is sufficient.
         if any(needed[k] == 0 for k in carry):
-            return _kernel(model, tables=tables, lazy=lazy, fixed=False, short_first=short_first)
+            return _kernel(model, tables=tables, lazy=lazy, fixed=False, short_first=short_first, coded=coded)
     scalars, flags, arrays, keys, body = {}, {}, {}, {}, []
     def test(j):
         return flags.get(j, '(' + scalars[j] + ' > 0.5)')
@@ -144,6 +144,8 @@ def _kernel(model, tables=True, lazy=True, fixed=True, *, short_first=False):
             body.append(f'    const int b{j} = ({v} > 0.5) + ({v} > 1.5);')
             keys[j] = f'b{j}'
         return keys[j]
+    # States are exact integers in {0, 1, 2}. They are not predicates.
+    states = set()
     signs = dict(add='+', sub='-', mul='*')
     for i, (op, *args) in enumerate(nodes):
         if repeat and i == cut+1:
@@ -192,8 +194,24 @@ def _kernel(model, tables=True, lazy=True, fixed=True, *, short_first=False):
         elif op == 'literal':
             scalars[i] = '('+args[0]+')'
             continue
+        elif coded and op == 'where' and args[1] in flags and args[2] in flags:
+            e = f'({test(args[0])} ? {flags[args[1]]} : {flags[args[2]]})'
+            is_bool = True
         elif op in signs:
             e = f'({number(args[0])} {signs[op]} {number(args[1])})'
+            if coded and not repeat and i in outputs and needed[i] == 1:
+                # Only a terminal state may bypass the general double validation.
+                a, b = args if args[0] in flags else reversed(args)
+                if op == 'add' and a in flags and b in flags:
+                    e = f'({flags[a]} + {flags[b]})'
+                    states.add(i)
+                elif op == 'mul' and a in flags and nodes[b][0] == 'add':
+                    u, v = nodes[b][1:]
+                    if u in flags:
+                        u, v = v, u
+                    if nodes[u] == ('literal', '1.0') and v in flags:
+                        e = f'({flags[a]} ? (1 + {flags[v]}) : 0)'
+                        states.add(i)
         elif op == 'abs':
             e = f'fabs({number(args[0])})'
         elif op == 'inv':
@@ -218,14 +236,17 @@ def _kernel(model, tables=True, lazy=True, fixed=True, *, short_first=False):
             elif op == 'signbit':
                 e = f'(signbit({number(a)}) != 0)'
             elif op == 'gt':
-                e = f'({number(a)} > {number(args[1])})'
+                if coded and a in flags and args[1] in flags:
+                    e = f'({flags[a]} && !{flags[args[1]]})'
+                else:
+                    e = f'({number(a)} > {number(args[1])})'
             elif op in ('pos', 'neg'):
                 sign = '>' if op == 'pos' else '<'
                 e = f'({number(a)} {sign} 0.0)'
             else:
                 raise ValueError(op)
         if needed[i] > 1 or len(e) > (2048 if short_first else 175) or i in outputs or op == 'inv':
-            typename = 'int' if is_bool else 'double'
+            typename = 'int' if is_bool or i in states else 'double'
             body.append(f'    const {typename} v{i} = {e};')
             e = f'v{i}'
         scalars[i] = e
@@ -245,7 +266,7 @@ def _kernel(model, tables=True, lazy=True, fixed=True, *, short_first=False):
     lines.extend(body)
     for j, idx in enumerate(outputs):
         v = scalars[idx]
-        if idx not in flags:
+        if idx not in flags and idx not in states:
             lines.append(f'    if ({v} != 0 && {v} != 1 && {v} != 2) return 1;')
         lines.append(f'    s[{j}] = (int){v};')
     lines.extend(_c_end(len(outputs)))
@@ -288,12 +309,22 @@ def _pack_shared(model):
 def factored_kernel(reduced):
     """Try Boolean sharing and preserve any proven fixed-point shortcuts."""
     from .boolean_reuse import reuse_booleans
+    from .logic_cones import reduce_cones
     prior, initial = _kernel(reduced)
     candidate = reuse_booleans(reduced)
     if candidate is not reduced:
         packed = _pack_shared(candidate)
         for model in (packed, candidate):
             source, info = _kernel(model, short_first=not initial['repeated_nodes'])
+            if info['repeated_nodes'] >= initial['repeated_nodes']:
+                reduced, prior, initial = model, source, info
+                break
+    # Test all assignments of small predicate subgraphs. Packing may change
+    # evaluation order, so recheck the existing fixed-point shortcut.
+    smaller = reduce_cones(reduced, levels=5)
+    if smaller is not reduced:
+        for model in (_pack_shared(smaller), smaller):
+            source, info = _kernel(model, short_first=not initial['repeated_nodes'], coded=True)
             if info['repeated_nodes'] >= initial['repeated_nodes']:
                 return model, source, info
     return reduced, prior, initial

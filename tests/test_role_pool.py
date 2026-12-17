@@ -33,8 +33,8 @@ class RolePoolTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 fit(self.data, iterations=0, **opts)
 
-    def test_both_modes_use_observed_roles(self):
-        for mode in ('joint', 'protected'):
+    def test_all_modes_use_observed_roles(self):
+        for mode in ('joint', 'protected', 'conduction', 'compact'):
             model, report = fit(self.data, role_pool=mode, **self.cfg)
             self.assertEqual(model['search']['role_pool'], mode)
             for key in ('S1.on', 'S2.on'):
@@ -50,7 +50,7 @@ class RolePoolTests(unittest.TestCase):
             return pack(np.broadcast_to(evaluate(expr, env), 4) > .5)
         mappings = [permute(list(env), dict(channels=[2, 1]), 2)]
         original = dict(expr=0, nodes=1)
-        for mode in ('joint', 'protected'):
+        for mode in ('joint', 'protected', 'compact'):
             with patch('portswitch_sr.search.candidate_set', return_value=['G1']):
                 choose = pool_roles(jobs, mappings, bits, 4, mode, 2, 3, 12, [])
                 pick, note = choose(0, original)
@@ -60,6 +60,16 @@ class RolePoolTests(unittest.TestCase):
                 self.assertEqual(pick['validation_errors'], 1)
             else:
                 self.assertEqual(note['rejected'], 1)
+
+    def test_carrier_is_always_native(self):
+        names = self.names + ['G1', 'G2']
+        d = Trace(np.column_stack((self.data.X, np.ones((54, 2)))), names,
+                  self.data.y + 1, self.data.channels, self.data.group)
+        for mode in ('conduction', 'compact'):
+            _, report = fit(d, role_pool=mode, **self.cfg)
+            for j in (1, 2):
+                self.assertEqual(report[f'S{j}.igbt']['counts']['symmetry'], 0)
+                self.assertIn('role_pool', report[f'S{j}.on'])
 
     def test_signed_zero_and_disjoint_masks(self):
         env = {'io_prev': np.array([-0., 0., 1.]), 'io_prev2': np.array([0., -0., -1.])}

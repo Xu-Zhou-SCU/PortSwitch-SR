@@ -7,8 +7,8 @@ from .physics import cost
 
 
 def validate_pool(mode, symmetries):
-    if mode not in ('off', 'joint', 'protected'):
-        raise ValueError('role_pool must be off, joint or protected')
+    if mode not in ('off', 'joint', 'protected', 'conduction', 'compact'):
+        raise ValueError('role_pool must be off, joint, protected, conduction or compact')
     if mode != 'off' and not symmetries:
         raise ValueError('role_pool needs declared symmetries')
 
@@ -61,6 +61,11 @@ def pool_roles(jobs, mappings, bits, rows, mode, steps, width, max_depth, atoms)
                 continue
             if rank < best_rank:
                 best, best_rank = e, rank
+        # Compare the winning joint proposal against the native expression.
+        # Requiring a smaller tree does not guarantee a smaller final DAG.
+        if mode == 'compact' and best != original['expr'] and cost(best) >= original['nodes']:
+            best, best_rank = original['expr'], before
+            rejected += 1
         report = dict(roles=len(offsets), proposals=len(candidates), rejected=rejected,
                       before=before, after=best_rank, replaced=best != original['expr'])
         if not report['replaced']:

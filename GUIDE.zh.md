@@ -2,6 +2,14 @@
 
 本版本只处理 PortSwitch-SR。目标是让不同换流器共用一套符号回归程序。拓扑差异由输入列、门极配置和对称置换描述，各自得到一组显式表达式。论文中的历史模型和本仓库中新训练的模型需要分别评价。
 
+## 第 21 轮 · 对偶导通判据与逻辑化简
+
+[下载 dev18](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev18) · [操作与构建](desktop/README.md) · [与论文对照的算子数、用时和误差](docs/run21.md)
+
+选择内置拓扑，点击「导出三版规则」。查看 factored 目录的化简结果和 roles.html 的对偶关系。四张共享图由 3,579 个算子减至 3,317 个，原步长历史留出预测逐项一致。三个半桥的单步 C 内核用时下降，储能 VSC 用时上升 2.6%。四个内置模型不变。跨步长与换门极仍超限。
+
+仅联合拟合是否导通，保留本地的 IGBT 和二极管分路候选，可以避免 ANPC 在开发折多出的 6 个路径错误。NPC 开发折的收益未在全量复训中重现。新训练选项需显式启用。
+
 ## 第 20 轮 · 拓扑内对偶
 
 [下载 dev17](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev17) · [四张对偶报告](https://xu-zhou-scu.github.io/PortSwitch-SR/#software) · [完整方法和结果](docs/run20.md)

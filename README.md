@@ -4,9 +4,13 @@
 
 Discover explicit converter switching rules from recorded port responses. This research preview provides a shared Python trainer, a PySR backend, four newly fitted models and portable scalar kernels. The same search code handles different numbers of gates and switch groups. Each fit learns its own expressions.
 
-## [Download the Windows x64 application](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev17)
+## [Download the Windows x64 application](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev18)
 
 Open the standalone executable and click **运行内置示例** for an offline demonstration. The Chinese-language desktop app includes four frozen rulesets, CSV and NPZ input, Boolean fitting, per-device replay and four-language export. See the [desktop guide](desktop/README.md) for input formats and build instructions.
+
+**[Preview dev18 and Run 21](docs/run21.md)** reduce the four factored graphs from 3,579 to 3,317 operations without changing any historical replay decision. The three half-bridge C kernels took 6.7%, 12.7% and 9.8% less time in a local benchmark. The storage VSC took 2.6% more time. Both step-size and gate-sequence transfer remain outside tolerance. The four fitted models are unchanged.
+
+The optional trainer can share conduction predicates while keeping each device's own current path candidates. This avoided six additional path errors in ANPC development folds. A full NPC refit showed no gain. [Download the previous preview](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev17).
 
 **[Preview dev17 and Run 20](docs/run20.md)** add an offline symmetry report. Select a built-in model, click **导出三版规则**, then open **roles.html** in the results folder. [Explore the four reports online](https://xu-zhou-scu.github.io/PortSwitch-SR/#software). Of 3,579 operations, 610 match another subexpression under an exact signed role permutation. Different instances still require separate evaluation. The four bundled models are unchanged.
 
