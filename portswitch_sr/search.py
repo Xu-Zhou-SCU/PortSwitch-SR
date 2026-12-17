@@ -95,7 +95,8 @@ def permute(names, spec, count):
                     mapping[name] = b+name[len(a):]
     if set(mapping.get(name, name) for name in names) != set(names):
         raise ValueError("Permutation must preserve the input schema")
-    return mapping, order
+    from .duality import orient
+    return orient(mapping, names, spec.get('reverse', ())), order
 
 
 def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual_steps=0,
@@ -108,7 +109,7 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
         x_response='off', x_loop='off', x_leakage='off', x_weak_decay=False,
         x_rebalance=False, x_open_path=False, x_open_mode='base', x_path_response='off',
         x_series_trial='off', x_coupled='off', x_reconstruct=False, x_persistence='off',
-        x_underflow='off'):
+        x_underflow='off', dual_atoms=False):
     """Fit only training traces, reserving chronological windows for validation."""
     if min(steps, iterations, residual_steps) < 0 or width < 1 or max_depth < 8:
         raise ValueError("Invalid search budget")
@@ -155,6 +156,12 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
     def bits(e):
         return pack(np.broadcast_to(evaluate(e, env), len(data.X)) > .5)
     atoms = [(bits(e), e) for e in terminals(data.names, n, **parameters) if depth(e) <= max_depth]
+    if type(dual_atoms) is not bool:
+        raise ValueError("dual_atoms must be a boolean")
+    if dual_atoms:
+        from .duality import paired_atoms
+        orders = [permute(data.names, spec, n)[1] for spec in symmetries]
+        atoms.extend((bits(e), e) for e in paired_atoms(data.names, orders) if depth(e) <= max_depth)
     jobs = {}
     for j in range(n):
         gate = f'G{j+1}'
@@ -211,7 +218,9 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
             dest = order[j]-1, task
             if dest in jobs:
                 for e in es:
-                    jobs[dest][3].setdefault(transform(e, mapping), 'symmetry')
+                    proposal = transform(e, mapping)
+                    if depth(proposal) <= max_depth:
+                        jobs[dest][3].setdefault(proposal, 'symmetry')
 
     chosen, report = {}, {}
     for (j, task), (tr, va, truth, pool) in jobs.items():
@@ -348,6 +357,8 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
                             x_path_response=x_path_response, x_series_trial=x_series_trial,
                             x_coupled=x_coupled, x_reconstruct=x_reconstruct,
                             x_persistence=x_persistence, x_underflow=x_underflow))
+    if dual_atoms:
+        model['search']['dual_atoms'] = True
     if x_coupled != 'off':
         if not parameters.get('state_memory', True):
             report['coupled'] = dict(mode=x_coupled, abstained='State history disabled')

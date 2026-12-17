@@ -37,6 +37,7 @@ def main():
            '--noupx', '--name', stem, '--paths', str(src), '--distpath', str(out),
            '--specpath', str(out), '--workpath', str(out/'build'),
            '--add-data', str(notices)+':.', '--add-data', str(here/'models17')+':models17',
+           '--add-data', str(here/'vsc_calibration.json')+':.',
            str(here/'portswitch_desktop.py')]
     subprocess.run(cmd, cwd=src, check=True)
     for mode in ('self', 'gui'):

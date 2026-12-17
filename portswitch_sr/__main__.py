@@ -61,8 +61,24 @@ def main(argv=None):
     generate = commands.add_parser("export")
     generate.add_argument("model", type=Path)
     generate.add_argument("--out", type=Path, required=True)
+    compact = commands.add_parser("compact", help="Simplify and export all kernels to a fresh directory.")
+    compact.add_argument("model", type=Path)
+    compact.add_argument("--out", type=Path, required=True)
+    sym = commands.add_parser("symmetry", help="Screen signed permutations on development trajectories.")
+    sym.add_argument("model", type=Path)
+    sym.add_argument("train", type=Path)
+    sym.add_argument("--out", type=Path, required=True)
+    sym.add_argument("--calibration", type=Path, help="Fitted two-mode parameters for the original graph.")
     args = parser.parse_args(argv)
-    if args.command == "prepare":
+    if args.command == "compact":
+        from .compact import compact_export
+        print(json.dumps(compact_export(read(args.model), args.out)))
+    elif args.command == "symmetry":
+        from .symmetry_audit import audit_symmetry
+        parameters = read(args.calibration) if args.calibration else None
+        write(args.out, audit_symmetry(read(args.model), Trace.read(args.train),
+                                       calibration=parameters))
+    elif args.command == "prepare":
         prepare(args.files, args.out)
     elif args.command == "sweep":
         from .sweep import run

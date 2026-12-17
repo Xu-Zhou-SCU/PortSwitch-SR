@@ -80,7 +80,8 @@ def evaluate(e, env):
     if isinstance(e, str):
         return env[e]
     if isinstance(e, (int, float)) and math.isfinite(e):
-        return e
+        # Match the binary64 literals used in the exported scalar kernels.
+        return float(e)
     name, *args = e
     v = [evaluate(a, env) for a in args]
     if name == 'inv' and len(v) == 1:

@@ -27,6 +27,9 @@ from portswitch_sr.csvio import prepare
 from portswitch_sr.export import _graph, export
 from portswitch_sr.physics import Trace, predict, recursive_predictions
 from portswitch_sr.search import fit
+from portswitch_sr.compact import compact_export
+from portswitch_sr.simplify import simplify
+from portswitch_sr.symmetry_audit import audit_symmetry
 
 
 MODES = {'one_step': '单步预测', 'feedback': '状态递推'}
@@ -86,6 +89,7 @@ def fit_model(data, folder):
 
 def export_sources(model, folder):
     target = export(model, folder/'export')
+    compact_export(model, folder/'compact')
     # The C generator already emits extern "C" guards for C++.
     with (target/'model.cpp').open('xb') as handle:
         handle.write((target/'model.c').read_bytes())
@@ -109,6 +113,8 @@ def evaluate(model, data, folder, *, demo=False, same_source=False, bundle=None,
                   bundled_model=bundle, step_checked=time_ok, nominal_step_us=BUNDLES.get(bundle),
                   rows=len(data.X), channels=data.channels, groups=len(np.unique(data.group)))
     results = {}
+    model = simplify(model)
+    report['graph'] = 'compact'
     for mode, infer in [('one_step', lambda: predict(model, data.X)),
                         ('feedback', lambda: recursive_predictions(model, data))]:
         p = infer()
@@ -246,6 +252,14 @@ def bundled(name):
         raise ValueError('未知内置模型')
     root = Path(sys._MEIPASS) if getattr(sys, 'frozen', False) else Path(__file__).resolve().parent
     return load_model(root/'models17'/(name+'.json'))
+
+
+def audit_roles(model, data, bundle):
+    calibration = None
+    if bundle == 'VSC':
+        root = Path(sys._MEIPASS) if getattr(sys, 'frozen', False) else Path(__file__).resolve().parent
+        calibration = json.loads((root/'vsc_calibration.json').read_bytes())
+    return audit_symmetry(model, data, calibration=calibration)
 
 
 def export_bundle(name, folder):
@@ -394,7 +408,10 @@ class Desktop:
         self.button(menu, 'evaluate', '运行单步与递推评估', self.evaluate, 'primary').pack(fill='x')
         line()
         title('03', '导出规则')
-        self.button(menu, 'export', '导出四语言源码', self.export).pack(fill='x')
+        row = tk.Frame(menu, bg=PANEL)
+        row.pack(fill='x')
+        self.button(row, 'export', '原版与精简版', self.export).pack(side='left', expand=True, fill='x', padx=(0, 4))
+        self.button(row, 'roles', '对称核验', self.roles).pack(side='left', expand=True, fill='x')
         label(menu, 'Python   /   C99   /   C++11   /   Fortran', 12, color=MUTED).pack(
             fill='x', pady=(5, 0))
         label(menu, f'v{__version__}   ·   本地运行', 12, color=MUTED).pack(side='bottom', fill='x')
@@ -481,7 +498,7 @@ class Desktop:
 
     def controls(self):
         required = {'fit': bool(self.train), 'evaluate': bool(self.model and self.test),
-                    'export': bool(self.model), 'open': self.last is not None}
+                    'export': bool(self.model), 'roles': bool(self.model and self.train), 'open': self.last is not None}
         self.dropdown.configure(state='disabled' if self.busy else 'readonly')
         for key, button in self.buttons.items():
             enabled = not self.busy and required.get(key, True)
@@ -683,6 +700,27 @@ class Desktop:
         self.show(None)
         self.start('正在逐器件评估，递推时仅回送状态…', work, done)
 
+    def roles(self):
+        model, selection, base, bundle = self.model, self.train, self.base, self.builtin
+
+        def work():
+            data = load_trace(selection)
+            check_step(data, bundle)
+            result = audit_roles(model, data, bundle)
+            folder = create_run(base, 'symmetry')
+            write_json(folder/'symmetry.json', result)
+            equal = sum(not row['s_diff'] for row in result['candidates'])
+            text = f"含恒等变换，直接换位有 {equal}/{len(result['candidates'])} 种逐项一致"
+            if bundle == 'VSC':
+                adjusted = sum(not row['oriented']['s_diff'] for row in result['candidates'])
+                text += f"，同步调整相序后 {adjusted}/{len(result['candidates'])} 种一致"
+            return folder, text
+
+        def done(result):
+            self.finish(*result)
+
+        self.start('正在检查电压、电流约束和器件角色…', work, done)
+
     def export(self):
         model, base = self.model, self.base
 
@@ -693,7 +731,7 @@ class Desktop:
             return folder
 
         self.start('正在生成源码与规则表…', work,
-                   lambda path: self.finish(path, '已导出四语言源码、模型和规则表'))
+                   lambda path: self.finish(path, '原版在 export，精简版及运算统计在 compact'))
 
     def set_base(self):
         path = filedialog.askdirectory(parent=self.root, title='选择输出目录，每次自动新建子目录')
@@ -716,7 +754,7 @@ class Desktop:
             'NPZ 需要 X、names、channels、group、y，可另带 time。'
             'y 使用 −1 二极管、0 关断、+1 受控导通。评估必须匹配已载入模型的全部列与顺序。\n\n'
             '桌面拟合使用 PortSwitch-SR 布尔规则搜索，不需要 Julia。'
-            '导出内容为显式模型源码及规则表。内置模型仅限对应步长与原控制条件，'
+            '导出同时保留原版和精简版。对称核验使用训练轨迹，需包含电气量、端口、母线及完整历史。内置模型仅限对应步长与原控制条件，'
             '不支持迁移。NPC 从 10 μs 改到 5 μs、VSC 同步长改变门极均曾出现大量误判。\n\n'
             '报告中的 X 按每种模式的整个评估集计数，容差不等于零错。'+DISCLAIMER,
             parent=self.root)
@@ -793,6 +831,7 @@ def main():
     options.add_argument('--gui-test', type=Path, metavar='NEW_FOLDER')
     options.add_argument('--export-bundled', nargs=2, metavar=('NAME', 'NEW_FOLDER'))
     options.add_argument('--evaluate-bundled', nargs=3, metavar=('NAME', 'TRACE', 'NEW_FOLDER'))
+    options.add_argument('--symmetry-bundled', nargs=3, metavar=('NAME', 'TRAIN', 'NEW_FOLDER'))
     args = parser.parse_args()
     if args.self_test:
         self_test(args.self_test)
@@ -801,6 +840,13 @@ def main():
     elif args.evaluate_bundled:
         name, trace, output = args.evaluate_bundled
         evaluate_bundle(name.upper(), Path(trace), Path(output))
+    elif args.symmetry_bundled:
+        name, trace, output = args.symmetry_bundled
+        data = load_trace([trace])
+        check_step(data, name.upper())
+        result = audit_roles(bundled(name.upper()), data, name.upper())
+        Path(output).mkdir(parents=True, exist_ok=False)
+        write_json(Path(output)/'symmetry.json', result)
     elif args.export_bundled:
         name, output = args.export_bundled
         export_bundle(name.upper(), Path(output))

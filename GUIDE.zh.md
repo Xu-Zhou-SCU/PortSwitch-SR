@@ -2,6 +2,12 @@
 
 本版本只处理 PortSwitch-SR。目标是让不同换流器共用一套符号回归程序。拓扑差异由输入列、门极配置和对称置换描述，各自得到一组显式表达式。论文中的历史模型和本仓库中新训练的模型需要分别评价。
 
+## 对称核验与精简导出
+
+[下载 dev15 单文件程序](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev15) · [交互核验](https://xu-zhou-scu.github.io/PortSwitch-SR/symmetry.html) · [精简导出、对照实验与训练参数](docs/compact.md)
+
+选择内置模型后，点击「原版与精简版」即可导出两套规则。使用匹配的开发轨迹可以进一步点击「对称核验」。储能 VSC 会同时显示直接交换和同步调整旋转方向的结果。已保留第 17 轮模型和旧版程序。
+
 ## 第 17 轮桌面研究预览
 
 [下载 Windows x64 单文件程序](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev14) · [操作与数据格式](desktop/README.md) · [逐器件结果](https://xu-zhou-scu.github.io/PortSwitch-SR/#round) · [技术报告](docs/run17.md)

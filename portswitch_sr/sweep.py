@@ -68,7 +68,7 @@ def _validate_config(data, cfg):
         if key in cfg and (type(cfg[key]) is not int or cfg[key] < lower):
             raise ValueError(f'{key} must be an integer >= {lower}')
     for key in ('tune', 'voltage_margin', 'edge_sampling', 'diverse', 'x_blocked', 'x_limited', 'x_crossing',
-                'x_reconstruct'):
+                'x_reconstruct', 'dual_atoms'):
         if key in cfg and type(cfg[key]) is not bool:
             raise ValueError(f'{key} must be a boolean')
     if cfg.get('x_limited') and not cfg.get('x_blocked'):
@@ -117,7 +117,7 @@ def _validate_config(data, cfg):
     try:
         list(terminals(data.names, len(data.channels), **params))
         for spec in transforms:
-            if (not isinstance(spec, dict) or set(spec) - {'channels', 'ports'}
+            if (not isinstance(spec, dict) or set(spec) - {'channels', 'ports', 'reverse'}
                     or not isinstance(spec.get('channels'), list)
                     or any(type(n) is not int for n in spec['channels'])
                     or not isinstance(spec.get('ports', {}), dict)

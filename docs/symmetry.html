@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>拓扑对偶与规则化简 · PortSwitch-SR</title>
+<style>
+:root{--ink:#132f43;--pale:#edf3f5;--mint:#08756f;--warm:#a24a12;--line:#d9e3e6}
+*{box-sizing:border-box}
+body{margin:0;background:#f4f7f8;color:var(--ink);font:15px/1.7 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main,nav{width:min(1060px,92%);margin:auto}
+nav,footer,.top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+nav{padding:22px 0;border-bottom:1px solid var(--line);font-weight:700}
+a{color:var(--mint);text-decoration:none}a:hover{text-decoration:underline}
+h1,h2,p{margin:0}header{padding:35px 0 26px}h1{font-size:clamp(30px,5vw,46px);letter-spacing:-.04em;line-height:1.3;margin:7px 0 13px}
+h2{font-size:22px;line-height:1.45;margin:4px 0 10px}p,footer{color:#476073}
+small,.tag{color:var(--mint);font-size:12px;font-weight:700;letter-spacing:.09em}
+section{border-radius:17px;background:white;border:1px solid var(--line);padding:clamp(15px,3.4vw,30px);margin:0 0 20px}
+figure{margin:0}figcaption,.note{font-size:13px;color:#526877}
+.controls{display:flex;gap:6px;flex-wrap:wrap;margin:13px 0 18px}button{font:inherit;font-size:14px;border:1px solid #cbd9df;background:#fff;color:var(--ink);border-radius:9px;padding:7px 13px;cursor:pointer}button:hover{border-color:var(--mint)}button[aria-pressed=true]{color:white;background:var(--ink);border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:1.7fr 1fr;gap:24px;align-items:center}
+svg{width:100%;display:block;background:#f4f8f9;border-radius:12px;margin-bottom:9px}
+aside{border-left:3px solid var(--mint);padding:0 0 0 21px}aside.warn{border-color:var(--warm)}aside.warn strong{color:var(--warm)}
+strong{color:var(--mint);font-size:21px}aside p{margin:8px 0 0}
+.val{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:15px 0}.val div{padding:10px 13px;background:var(--pale);border-radius:9px;font-size:13px}.val b{display:block;font-size:25px}
+.scroll{overflow-x:auto;margin:16px 0}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:14px}
+th,td{padding:13px 12px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left;font-weight:700}thead{background:var(--pale);color:#365164}td em{color:var(--mint);font-style:normal;font-weight:700}
+footer{padding:7px 0 32px;font-size:13px}.arrow{color:#758891;margin:0 .45em}
+@media(max-width:760px){.grid{grid-template-columns:1fr;gap:14px}header{padding:25px 0 19px}aside{padding-left:12px}button{padding:7px 10px}th,td{padding:10px 9px}.scroll{margin-right:-12px}.controls{margin:9px 0 14px}}
+@media print{body{background:white}section{break-inside:avoid}.scroll{overflow:visible}button[aria-pressed=false]{display:none}}
+.result{border-radius:10px;background:#e5f5ee;padding:12px 15px;margin-top:14px;color:#075e52}
+.result b{display:block;font-weight:700}.explain{border-top:1px solid var(--line);margin-top:24px;padding-top:20px}
+.explain h3{font-size:18px;margin:0 0 8px}.explain th:nth-child(1),.explain td:nth-child(1){white-space:normal;min-width:168px}
+</style>
+<nav><span>PortSwitch-SR　/　研究简报</span><a href="./index.html">← 工作进展</a></nav>
+<main>
+<header><span class="tag">模型验证　/　四种拓扑</span>
+<h1>哪些开关规则可以共用？</h1>
+<p>三相储能 VSC 对调两相时，需要同时反转二维模态的旋转方向。调整后，12 种映射在五折验证中均保持原来的 X 和 S 预测。TNPC、NPC 和 ANPC 的对偶器件需要分别核验。</p></header>
+<section>
+<small>01　/　三相储能 VSC</small><h2>更换相序后，哪个器件接替原来的角色？</h2>
+<p>选择一种相序，再试试三相同时反向。每个框按“目标角色 ← 输入来源”读取。</p>
+<div class="controls" aria-label="选择相序" id="modes"></div>
+<div class="grid"><figure>
+<svg id="diagram" viewBox="0 0 558 270" role="img" aria-label="三相六开关组的输入映射图"></svg>
+<figcaption>上、下两排为同一桥臂的两个开关组。门极、器件方向的电压电流和历史状态随角色置换。三相同时反向时，交换每相的上下臂，并对三个交流端口电流取负。</figcaption>
+</figure>
+<aside id="card" aria-live="polite"><strong id="verdict"></strong>
+<p id="code"></p><div class="val"><div>X 预测差异<b id="xd"></b></div><div>S 预测差异<b id="sd"></b></div></div>
+<p id="errs"></p><p id="why" class="note"></p>
+<div class="result"><b id="adjust"></b>单步与状态反馈回放的 X / S 差异均为 0 / 0。</div>
+</aside></div>
+<div class="explain">
+<h3>为什么对调两相时还要改变 J？</h3>
+<p>J 描述二维模态平面上的旋转方向。循环置换三相和三相同时反向都保留平面定向，仍用 J。对调任意两相会翻转平面定向，需将 J 同步改为 −J。三相电流同时反号与改变相序是两个独立操作。</p>
+<div class="scroll"><table>
+<thead><tr><th>相序处理</th><th>映射数</th><th>单步 X / S 差异</th><th>单步 X / S 错数</th><th>反馈 X / S 差异</th><th>反馈 X / S 错数</th></tr></thead>
+<tbody>
+<tr><td>保留相序方向，沿用 J</td><td>6</td><td>0 / 0</td><td>0 / 10</td><td>0 / 0</td><td>0 / 15</td></tr>
+<tr style="color:var(--warm)"><td>反相序，仍沿用 J</td><td>6</td><td>17 / 193</td><td>17 / 203</td><td>—</td><td>—</td></tr>
+<tr><td>反相序，改用 −J</td><td>6</td><td><em>0 / 0</em></td><td>0 / 10</td><td><em>0 / 0</em></td><td>0 / 15</td></tr>
+</tbody></table></div>
+<p class="note">每种映射各含 989,910 次折外判定，表内按单种映射列数。差异与同一回放方式下的原预测比较，错数与详细模型比较。横线表示未报告。两行反相序使用同一组映射，分别展示调整前后结果。</p>
+</div>
+</section>
+<section>
+<small>02　/　桥臂对偶</small><h2>交换上下臂后，三种拓扑都有反例</h2>
+<p>每组配对同时交换门极和器件历史量，交换直流端口 U<sub>dcp1</sub> 与 U<sub>dcn1</sub>，并令 i′<sub>o</sub> = −i<sub>o</sub>。器件参考方向及导通编码保持不变。</p>
+<div class="scroll"><table><thead><tr><th>拓扑</th><th>器件角色配对</th><th>折外判定数</th><th>X 错数　原→对偶</th><th>S 错数　原→对偶</th><th>差异 X / S</th></tr></thead><tbody id="pairs"></tbody></table></div>
+<p class="note">ANPC 的 X 均无误，仍有 52 个 S 判定发生变化。变换前后各自的错数与两次预测之间的差异分开统计。</p>
+</section>
+<section id="compact"><small>03　/　规则化简</small><h2>化简前后的计算量与耗时</h2>
+<p>算子数按去重后的有向无环图（DAG）计。C 耗时为单次推断的纳秒数。每次返回当前拓扑全部开关状态。四组历史留出共 779,958 个判定，单步和状态反馈分别与原版逐项一致。表中为单步错数。</p>
+<div class="scroll"><table><thead><tr><th>拓扑</th><th>算子数　前→后</th><th>算子减少</th><th>C 耗时　前→后（ns）</th><th>耗时比　前/后</th><th>X 错数</th><th>S 错数</th></tr></thead><tbody id="bench"></tbody></table></div>
+<p class="note">单核 C99，20 轮交替计时的中位数。储能 VSC 保留四次同步和末次投影，在 65,994 步中有 24,794 步满足条件，跳过 505 个重复节点。时间不含电网求解和界面开销。</p>
+<div class="explain"><h3>给对照规则也做相同优化后，差距还有多少？</h3>
+<p>对照与 PortSwitch-SR 使用相同输入、导出器和编译选项。TNPC 对照采用含拟合阈值的 GateTreeV2，其余拓扑使用手工同步规则。</p>
+<div class="scroll"><table><thead><tr><th>拓扑</th><th>对照 / 本方法（ns）</th><th>本方法耗时倍数</th><th>对照 / 本方法 X 错数</th><th>对照 / 本方法 S 错数</th></tr></thead>
+<tbody>
+<tr><td>TNPC</td><td>42.8 / 144.0</td><td>3.37×</td><td>302 / 3</td><td>322 / 3</td></tr>
+<tr><td>NPC</td><td>68.8 / 199.3</td><td>2.90×</td><td>837 / 3</td><td>1,547 / 9</td></tr>
+<tr><td>ANPC</td><td>46.7 / 59.8</td><td>1.28×</td><td>0 / 0</td><td>54 / 9</td></tr>
+<tr><td>储能 VSC</td><td>96.9 / 278.9</td><td>2.88×</td><td>30 / 5</td><td>8,496 / 8</td></tr>
+</tbody></table></div>
+<p class="note">两边均精简后，对照耗时更短。迁移测试仍超限，NPC 改步长后有 5,307 处 X 错误，储能 VSC 改门极序列后有 838 处。闭环 EMT 仍待验证。</p></div>
+</section>
+<section><small>04　/　开发集搜索</small><h2>把对偶关系用于搜索，哪些拓扑有收益？</h2>
+<p>AMD 和 Intel 共完成 30 次训练。NPC 只交换器件时，X 错数仍为 6。加入成对比较与差值外推后，X 从 6 降至 1，S 从 23 降至 18。原来零错的 11 个工况与器件组合全部保持零错。主搜索步数与宽度同时由 14 改为 6 后，结果相同。</p>
+<p class="note">这里使用两折布尔搜索对照。TNPC 没有改善，ANPC 的 S 从 33 增到 39。储能 VSC 直接削成一次同步会新增 15 个 X 错误。发布版保留四个原模型。<a href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/compact.md">查看公式、配置与计时方法 ↗</a></p>
+</section>
+<footer><span>每个时刻的每个开关组计一次。X 为通断，S 区分关断、二极管导通和 IGBT 导通。</span><a href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev15">查看版本与下载 ↗</a></footer>
+</main>
+<script>
+const benchmarks = [{"name": "TNPC", "before": 1078, "after": 1000, "t0": 223.0, "t1": 144.0, "x": 3, "s": 3}, {"name": "NPC", "before": 1586, "after": 1364, "t0": 339.3, "t1": 199.3, "x": 3, "s": 9}, {"name": "ANPC", "before": 361, "after": 126, "t0": 95.3, "t1": 59.8, "x": 0, "s": 9}, {"name": "储能 VSC", "before": 1347, "after": 1295, "t0": 439.8, "t1": 278.9, "x": 5, "s": 8}];
+const roles = [["原相序","ABC","123456","456123"],["轮换一次","BCA","345612","612345"],["轮换两次","CAB","561234","234561"],["对调 B/C","ACB","165432","432165"],["对调 A/B","BAC","321654","654321"],["对调 A/C","CBA","543216","216543"]];
+const cv = [[989910,0,10,0,10,0,0],[989910,0,10,17,203,17,193]];
+const cells = [["TNPC","2143",480000,2,2005,21,2415,19,4396],["NPC","432165",239988,1,93,539,707,538,760],["ANPC","432165",48000,0,33,0,35,0,52]];
+const el=id=>document.getElementById(id), fmt=n=>n==null?'—':Number(n).toLocaleString('en-US',{maximumFractionDigits:3});
+const arrow=(a,b)=>fmt(a)+'<span class="arrow">→</span>'+fmt(b);
+const row=a=>'<tr>'+a.map(x=>'<td>'+x+'</td>').join('')+'</tr>';
+let choice=3, flip=false;
+const ports=['14','36','52'], colors=['#196f77','#385eaa','#924f19'];
+const buttons=roles.map(r=>r[0]).concat('三相全反向').map((label,i)=>{
+ const btn=document.createElement('button');btn.textContent=label;
+ btn.onclick=()=>{if(i===6)flip=!flip;else choice=i; draw()}; el('modes').appendChild(btn);return btn;
+});
+function draw(){
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===6?flip:choice===i)));
+ const role=roles[choice], order=role[flip?3:2], bad=choice>=3;
+ const [n,x0,s0,x,s,dx,ds]=cv[+bad];
+ let svg='<g stroke="#688897" stroke-width="2" fill="none"><path d="M30 50H528 M30 221H528"/></g>';
+ for(let j=0;j<3;j++){
+  const t=ports[j],src='ABC'.indexOf(role[1][j]),color=colors[src],cx=101+j*178;
+  svg+='<g transform="translate('+cx+' 0)" fill="'+color+'" text-anchor="middle" font-size="18" font-weight="600"><text y="31">'+('ABC'[j])+' 相 ← '+role[1][j]+' 相</text><path d="M0 50V221" stroke="#688897" stroke-width="2"/>';
+  for(let k=0;k<2;k++){
+   const y=k?187:84,q=Number(t[k]);
+   svg+='<rect x="-66" y="'+(y-21)+'" width="132" height="42" rx="8" fill="white" stroke="'+color+'" stroke-width="2"/><text y="'+(y+7)+'">S'+q+' ← S'+order[q-1]+'</text>';
+  }
+  svg+='<rect x="-80" y="117" width="160" height="36" rx="8" fill="'+color+'"/><text fill="white" font-size="17" y="141">iₒ'+t+' ← '+(flip?'−':'+')+'iₒ'+ports[src]+'</text><circle cy="50" r="4"/><circle cy="221" r="4"/><text font-size="14" y="250">'+(flip?'交换上下臂':'保持上下臂')+'</text></g>';
+ }
+ el('diagram').innerHTML=svg;el('card').className=bad?'warn':'';
+ el('verdict').textContent=bad?'沿用 J 时有差异':'沿用 J 时预测一致';
+ el('adjust').textContent=bad?'同步改为 −J 后':'保留 J 即可';
+ el('code').textContent='S1 至 S6 依次取自 '+order.split('').join(' · ');
+ el('xd').textContent=fmt(dx);el('sd').textContent=fmt(ds);
+ el('errs').textContent='沿用 J 的单步回放中，X 错数 '+x0+' → '+x+'，S 错数 '+s0+' → '+s+'。';
+ el('why').textContent='每种映射 5 折共 '+fmt(n)+' 次判定。'+(bad?'仅对调输入角色会改变部分预测。':'仅表示当前数据上的逐项预测一致，仍有导通路径误差。');
+}
+el('pairs').innerHTML=cells.map(([name,order,n,x0,s0,x,s,dx,ds])=>row([name,order.split('').map((q,i)=>q>i+1?'S'+(i+1)+'↔S'+q:'').filter(Boolean).join('　'),fmt(n),arrow(x0,x),arrow(s0,s),fmt(dx)+' / '+fmt(ds)])).join('');
+el('bench').innerHTML=benchmarks.map(({name,before,after,t0,t1,x,s})=>row([String(name).replace(/</g,'&lt;'),arrow(before,after),before>0&&after!=null?((1-after/before)*100).toFixed(1)+'%':'—',arrow(t0,t1),t1>0&&t0!=null?'<em>'+(t0/t1).toFixed(2)+'×</em>':'—',fmt(x),fmt(s)])).join('')||'<tr><td colspan="7" style="text-align:center">等待化简与计时结果</td></tr>';
+draw();
+</script>
+</html>

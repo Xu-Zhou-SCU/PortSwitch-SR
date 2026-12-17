@@ -4,9 +4,11 @@
 
 Discover explicit converter switching rules from recorded port responses. This research preview provides a shared Python trainer, a PySR backend, four newly fitted models and portable scalar kernels. The same search code handles different numbers of gates and switch groups. Each fit learns its own expressions.
 
-## [Download the Windows x64 application](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev14)
+## [Download the Windows x64 application](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev15)
 
 Open the standalone executable and click **运行内置示例** for an offline demonstration. The Chinese-language desktop app includes four frozen rulesets, CSV and NPZ input, Boolean fitting, per-device replay and four-language export. See the [desktop guide](desktop/README.md) for input formats and build instructions.
+
+**Preview dev15** adds [topology symmetry checks and compact export](docs/compact.md) to the [previous Windows build](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev14). The [interactive report](https://xu-zhou-scu.github.io/PortSwitch-SR/symmetry.html) compares all 12 three-phase mappings. The frozen models are unchanged. Compact C kernels took 35.4–41.3% less time than the original kernels at the same inputs on one CPU. All 779,958 labels matched the original predictions in each replay mode. The reference rules remain faster with both sides optimized. These figures concern the switching step alone.
 
 **Run 17** adds [series-current guards, cycle replay and an exact X limit](docs/run17.md). At the original steps, packaged models had 3 TNPC, 3 NPC, 0 ANPC and 5 storage VSC X errors per mode on historical holdouts. Both transfer tests still exceed the nine-error limit. Closed-loop and independent evaluations remain open.
 

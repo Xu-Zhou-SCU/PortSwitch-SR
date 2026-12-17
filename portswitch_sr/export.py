@@ -151,15 +151,18 @@ def _c(n, nodes, outputs):
     for j, k in enumerate(outputs):
         lines += [f"    if (t[{k}] != 0 && t[{k}] != 1 && t[{k}] != 2) return 1;",
                   f"    s[{j}] = (int)t[{k}];"]
-    lines += ["    return 0;", "}", "",
+    return "\n".join(lines + _c_end(len(outputs)))
+
+
+def _c_end(count):
+    return ["    return 0;", "}", "",
               "int resistance(const int *s, const double *table, double *r) {",
               "    if (!s || !table || !r) return 1;",
-              f"    for (int j = 0; j < {len(outputs)}; ++j) {{",
+              f"    for (int j = 0; j < {count}; ++j) {{",
               "        if (s[j] < 0 || s[j] > 2) return 1;",
               "        r[j] = table[3*j + s[j]];",
               "        if (!isfinite(r[j]) || r[j] < 0) return 1;",
               "    }", "    return 0;", "}", "#ifdef __cplusplus", "}", "#endif", ""]
-    return "\n".join(lines)
 
 
 def _fortran(n, nodes, outputs):
@@ -230,7 +233,7 @@ def _symbolic(model, nodes, outputs):
         yield "output", channel, f"t{k+1}", label(channel) + " = " + t(k)
 
 
-def export(model: dict, directory: Path):
+def export(model: dict, directory: Path, *, c_source=None):
     """Generate five self-contained files in a new or empty directory."""
     nodes, outputs = _graph(model)
     directory = Path(directory)
@@ -241,7 +244,8 @@ def export(model: dict, directory: Path):
             raise FileExistsError(directory / name)
     for name, generate in writers.items():
         with (directory / name).open("x", encoding="ascii") as stream:
-            stream.write(generate(len(model["inputs"]), nodes, outputs))
+            stream.write(c_source if name == "model.c" and c_source is not None
+                         else generate(len(model["inputs"]), nodes, outputs))
     with (directory / "rules.csv").open("x", newline="", encoding="ascii") as f, \
             (directory / "rules.tex").open("x", encoding="ascii") as tex:
         writer = csv.writer(f)
