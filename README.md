@@ -4,6 +4,8 @@
 
 Discover explicit converter switching rules from recorded port responses. This research preview provides a shared Python trainer, a PySR backend, four newly fitted models and portable scalar kernels. The same search code handles different numbers of gates and switch groups. Each fit learns its own expressions.
 
+**Run 16** adds [paired weak-current recovery and a storage audit](docs/run16.md). With both current and voltage histories stored in binary16, X errors fell from 20,048 to 48 per TNPC seed and from 259 and 73 to 18 per NPC seed. The TNPC benefit disappears if either measurement loses its negative zero sign. At nominal precision the same three false ON labels remain. No model was promoted.
+
 **Run 15** adds [fixed trial budgets, a weak-current experiment and an offline port diagnostic](docs/run15.md). Three nominal false ON labels remain across the main development folds. Four voltage trials corrected 17 storage VSC error records per replay mode across repeated precision and noise tests with zero new X errors. A common change in port admittance fits the three nominal failures retrospectively. The recorded inputs lack a verified advance command. No model was promoted.
 
 **Run 14** adds [path persistence and precision checks](docs/run14.md) and an [opposite-label diagnostic](docs/ambiguity.md). With four or five significant digits on both voltages and currents, storage VSC improved from one X error to zero. Measurement perturbations still caused errors. At nominal precision TNPC has two false ON labels and NPC one. The new frozen ANPC candidate had zero X errors on 24,000 historical holdout labels. The original model snapshots remain unchanged.

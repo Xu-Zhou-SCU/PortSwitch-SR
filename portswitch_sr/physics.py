@@ -88,6 +88,7 @@ def evaluate(e, env):
             raise ValueError("Expected a finite positive denominator")
         return np.divide(1., v[0])
     functions = {
+        'signbit': np.signbit,
         'where': lambda c, a, b: np.where(c > .5, a, b),
         'add': np.add, 'sub': np.subtract, 'mul': np.multiply,
         'abs': np.abs, 'pos': lambda a: a > 0, 'neg': lambda a: a < 0,

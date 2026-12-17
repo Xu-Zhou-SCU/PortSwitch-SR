@@ -24,10 +24,10 @@ MODEL = {
         ["mul", 2, ["and", "G1", POSITIVE]],
         ("add", POSITIVE, ["or", REVERSED, ["not", "G1"]]),
         ["gt", ["abs", "ice1_prev"], 0.5],
-        0,
+        ["add", 0, ["signbit", "ice1_prev"]],
     ],
 }
-SAMPLES = np.array([[0., 0., 0.], [.5, 1e-6, -.5], [1., -1., .5],
+SAMPLES = np.array([[0., 0., 0.], [0., -0., -0.], [.5, 1e-6, -.5], [1., -1., .5],
                     [.50000001, 1.0001e-6, 1.], [1., 2., -1.]])
 TABLE = np.arange(1., 13.).reshape(4, 3)
 

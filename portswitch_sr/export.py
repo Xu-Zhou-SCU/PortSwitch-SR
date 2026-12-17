@@ -13,7 +13,7 @@ import re
 from pathlib import Path
 
 
-_ARITY = {"inv": 1, "where": 3, "pos": 1, "neg": 1, "abs": 1, "not": 1,
+_ARITY = {"signbit": 1, "inv": 1, "where": 3, "pos": 1, "neg": 1, "abs": 1, "not": 1,
           "gt": 2, "and": 2, "or": 2, "add": 2, "sub": 2, "mul": 2}
 _ARITH = {"add": "+", "sub": "-", "mul": "*"}
 
@@ -71,6 +71,12 @@ def _expr(node, lang):
         return args[0] + ("_c_double" if f else "")
     refs = [f"t({j+1})" if f else f"t[{j}]" for j in args]
     a, b = refs[0], refs[-1]
+    if op == "signbit":
+        if f:
+            return f"merge(1.0_c_double, 0.0_c_double, ieee_is_negative({a}))"
+        if lang == "py":
+            return f"float(math.copysign(1.0, {a}) < 0.0)"
+        return f"signbit({a}) ? 1.0 : 0.0"
     if op == "inv":
         return ("1.0_c_double" if f else "1.0") + " / " + a
     if op == "where":
@@ -158,8 +164,11 @@ def _c(n, nodes, outputs):
 
 def _fortran(n, nodes, outputs):
     m = len(outputs)
+    imports = "ieee_is_finite"
+    if any(node[0] == "signbit" for node in nodes):
+        imports += ", ieee_is_negative"
     lines = ["module portswitch_model", "  use iso_c_binding",
-             "  use ieee_arithmetic, only: ieee_is_finite", "  implicit none", "contains",
+             "  use ieee_arithmetic, only: " + imports, "  implicit none", "contains",
              '  integer(c_int) function step(x,s) bind(C,name="step")',
              f"    real(c_double), intent(in) :: x({n})",
              f"    integer(c_int), intent(out) :: s({m})",
@@ -203,6 +212,8 @@ def _symbolic(model, nodes, outputs):
             a, b = t(args[0]), t(args[-1])
             if op == "abs":
                 tex = f"|{a}|"
+            elif op == "signbit":
+                tex = r"\operatorname{signbit}(" + a + ")"
             elif op == "inv":
                 tex = "1/" + a
             elif op == "where":

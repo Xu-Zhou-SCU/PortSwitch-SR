@@ -443,9 +443,13 @@
     header.append(title, chooser);
     const region = el('div', 'stress-results');
     region.setAttribute('aria-live', 'polite');
-    panel.append(header, el('p', '', '第 14 轮 → 第 15 轮，使用相同的开发组输入。每个种子分列。修复和新增均相对同一条件下的上轮结果。'), region);
+    const note = el('p', '');
+    panel.append(header, note, region);
     const update = () => {
       region.replaceChildren();
+      const scenario = scenarios[chooser.selectedIndex];
+      note.textContent = '第 15 轮 → 第 16 轮。两轮使用相同的开发输入，每个种子分列。' +
+        (scenario?.note || '修复和新增按同一工况、器件、采样点逐项比较。');
       const rows = list(scenarios[chooser.selectedIndex]?.cases);
       if (rows.length !== 6 || new Set(rows.map(v => v.name)).size !== 6) {
         region.append(el('strong', 'missing', '模型或种子缺测，待核'));

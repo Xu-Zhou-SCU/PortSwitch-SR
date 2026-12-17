@@ -2,6 +2,20 @@
 
 本版本只处理 PortSwitch-SR。目标是让不同换流器共用一套符号回归程序。拓扑差异由输入列、门极配置和对称置换描述，各自得到一组显式表达式。论文中的历史模型和本仓库中新训练的模型需要分别评价。
 
+## 第 16 轮的微弱电流恢复与负零核验
+
+[方法和分组记录](docs/run16.md) · [TNPC 计划](examples/storage_tnpc.json) · [NPC 计划](examples/storage_npc.json) · [半精度重放](examples/audit_storage.py) · [逐器件检查](https://xu-zhou-scu.github.io/PortSwitch-SR/#round)
+
+原始精度仍有三次误开。单步和状态递推下，TNPC S3、S4 和 NPC S6 在 100 ms 处的错误均未消除。ANPC 与储能 VSC 在原始精度开发折上保持 X 零错，独立验证尚缺。没有替换保留模型。
+
+四组计划在同一套算子中分别开关压降修正与负零极性检查。训练参数 `x_underflow` 默认为 `"off"`。在可能发生半精度舍零时，`"affine"` 增加一个正向压降的正负偏移候选，`"polarity"` 利用电流与电压共同的负号，`"paired"` 合用两者。仅在压降为零时尝试恢复负向舍零电流。电压和电流均存为半精度时，TNPC 两个种子各从 20,048 错降至 48，NPC 两个种子从 259 和 73 均降至 18。两种模式均无新增 X 错误。若运行环境把电压或电流的负零改为正零，TNPC 的收益全部消失。
+
+安装后可用下列命令检查一折的保留组。保证组号与该折清单一致。加 `--clear-sign both` 并换新输出文件可模拟负零丢失。脚本保留逐器件、逐工况的误开、漏开、修复、新增及哈希。有错误时严格检查返回非零退出码。
+
+~~~bash
+python examples/audit_storage.py runs/tnpc-r16/control-97-0/model.json runs/tnpc-r16/joint-97-0/model.json data/tnpc/train.npz --group 0 --out tnpc-fp16.json --require-zero-x
+~~~
+
 ## 第 15 轮的同步试算与外部导纳核查
 
 [分组计数和方法](docs/run15.md) · [储能 VSC 搜索计划](examples/budget_vsc.json) · [NPC 搜索计划](examples/budget_npc.json) · [逐器件进展](https://xu-zhou-scu.github.io/PortSwitch-SR/#round)
