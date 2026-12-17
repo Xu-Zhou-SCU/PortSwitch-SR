@@ -38,6 +38,7 @@ def main():
            '--specpath', str(out), '--workpath', str(out/'build'),
            '--add-data', str(notices)+':.', '--add-data', str(here/'models17')+':models17',
            '--add-data', str(here/'vsc_calibration.json')+':.',
+           '--add-data', str(here/'role_maps.json')+':.',
            str(here/'portswitch_desktop.py')]
     subprocess.run(cmd, cwd=src, check=True)
     for mode in ('self', 'gui'):
@@ -53,6 +54,11 @@ def main():
         if json.loads((export/'model.json').read_bytes()) != json.loads(
                 (here/'models17'/(model+'.json')).read_bytes()):
             raise RuntimeError('Model round trip failed')
+        report = json.loads((export/'roles.json').read_bytes())
+        ops = json.loads((export/'operations.json').read_bytes())
+        if (report['name'] != model or not (export/'roles.html').is_file()
+                or report['strict']['operators'] != ops['factored']):
+            raise RuntimeError('Missing or mismatched role report')
     checksum = sha256(app.read_bytes()).hexdigest()
     (out/'SHA256SUMS.txt').write_bytes((checksum+'  '+app.name+'\n').encode('ascii'))
     print(app.name, checksum)

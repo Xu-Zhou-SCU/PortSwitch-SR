@@ -109,7 +109,7 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
         x_response='off', x_loop='off', x_leakage='off', x_weak_decay=False,
         x_rebalance=False, x_open_path=False, x_open_mode='base', x_path_response='off',
         x_series_trial='off', x_coupled='off', x_reconstruct=False, x_persistence='off',
-        x_underflow='off', dual_atoms=False, relative_rates='off'):
+        x_underflow='off', dual_atoms=False, relative_rates='off', role_pool='off'):
     """Fit only training traces, reserving chronological windows for validation."""
     if min(steps, iterations, residual_steps) < 0 or width < 1 or max_depth < 8:
         raise ValueError("Invalid search budget")
@@ -145,6 +145,8 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
     parameters = parameters or {}
     from .balance import balance_edges, validate_rails
     validate_rails(data.names, x_rails, x_span)
+    from .role_pool import pool_roles, validate_pool
+    validate_pool(role_pool, symmetries)
     n = len(data.channels)
     valid = data.split(fraction, blocks)
     train = ~valid
@@ -228,6 +230,11 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
                     if depth(proposal) <= max_depth:
                         jobs[dest][3].setdefault(proposal, 'symmetry')
 
+    if role_pool != 'off':
+        mappings = [permute(data.names, spec, n) for spec in symmetries]
+        pooled = pool_roles(jobs, mappings, bits, len(data.X), role_pool,
+                            steps, width, max_depth, atoms)
+
     chosen, report = {}, {}
     for (j, task), (tr, va, truth, pool) in jobs.items():
         scores = []
@@ -245,12 +252,16 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
                 pareto.append(row)
         selected = min(pareto, key=lambda r:(r['validation_errors'] if va else r['fit_errors'],
                                              r['fit_errors'], r['nodes']))
+        if role_pool != 'off' and task == 'on':
+            selected, pooled_stats = pooled(j, selected)
         chosen[j,task] = selected['expr']
         report[f'{data.channels[j]}.{task}'] = {
             "fit":tr.bit_count(),"validation":va.bit_count(),
             "selected":{k:v for k,v in selected.items() if k!='expr'},
             "counts":{s:list(pool.values()).count(s) for s in ('boolean','pysr','symmetry','residual')},
             "frontier":pareto}
+        if role_pool != 'off' and task == 'on':
+            report[f'{data.channels[j]}.on']['role_pool'] = pooled_stats
     refine = (x_blocked or x_tail_steps or x_hold != 'off' or x_rails is not None
               or x_diode != 'off' or x_crossing or x_drive != 'off'
               or x_envelope != 'off' or x_series_order)
@@ -363,6 +374,8 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
                             x_path_response=x_path_response, x_series_trial=x_series_trial,
                             x_coupled=x_coupled, x_reconstruct=x_reconstruct,
                             x_persistence=x_persistence, x_underflow=x_underflow))
+    if role_pool != 'off':
+        model['search']['role_pool'] = role_pool
     if relative_rates != 'off':
         model['search']['relative_rates'] = relative_rates
     if dual_atoms:

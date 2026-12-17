@@ -1,0 +1,309 @@
+{
+  "TNPC": [
+    {
+      "channels": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "ports": {},
+      "reverse": []
+    },
+    {
+      "channels": [
+        2,
+        1,
+        4,
+        3
+      ],
+      "ports": {
+        "Udcp1": "Udcn1",
+        "Udcn1": "Udcp1"
+      },
+      "reverse": [
+        "io"
+      ]
+    }
+  ],
+  "NPC": [
+    {
+      "channels": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "ports": {},
+      "reverse": []
+    },
+    {
+      "channels": [
+        4,
+        3,
+        2,
+        1,
+        6,
+        5
+      ],
+      "ports": {
+        "Udcp1": "Udcn1",
+        "Udcn1": "Udcp1"
+      },
+      "reverse": [
+        "io"
+      ]
+    }
+  ],
+  "ANPC": [
+    {
+      "channels": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "ports": {},
+      "reverse": []
+    },
+    {
+      "channels": [
+        4,
+        3,
+        2,
+        1,
+        6,
+        5
+      ],
+      "ports": {
+        "Udcp1": "Udcn1",
+        "Udcn1": "Udcp1"
+      },
+      "reverse": [
+        "io"
+      ]
+    }
+  ],
+  "VSC": [
+    {
+      "channels": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "ports": {
+        "io14": "io14",
+        "io36": "io36",
+        "io52": "io52"
+      },
+      "reverse": []
+    },
+    {
+      "channels": [
+        4,
+        5,
+        6,
+        1,
+        2,
+        3
+      ],
+      "ports": {
+        "io14": "io14",
+        "io36": "io36",
+        "io52": "io52"
+      },
+      "reverse": [
+        "io14",
+        "io36",
+        "io52"
+      ]
+    },
+    {
+      "channels": [
+        1,
+        6,
+        5,
+        4,
+        3,
+        2
+      ],
+      "ports": {
+        "io14": "io14",
+        "io36": "io52",
+        "io52": "io36"
+      },
+      "reverse": []
+    },
+    {
+      "channels": [
+        4,
+        3,
+        2,
+        1,
+        6,
+        5
+      ],
+      "ports": {
+        "io14": "io14",
+        "io36": "io52",
+        "io52": "io36"
+      },
+      "reverse": [
+        "io14",
+        "io36",
+        "io52"
+      ]
+    },
+    {
+      "channels": [
+        3,
+        2,
+        1,
+        6,
+        5,
+        4
+      ],
+      "ports": {
+        "io14": "io36",
+        "io36": "io14",
+        "io52": "io52"
+      },
+      "reverse": []
+    },
+    {
+      "channels": [
+        6,
+        5,
+        4,
+        3,
+        2,
+        1
+      ],
+      "ports": {
+        "io14": "io36",
+        "io36": "io14",
+        "io52": "io52"
+      },
+      "reverse": [
+        "io14",
+        "io36",
+        "io52"
+      ]
+    },
+    {
+      "channels": [
+        3,
+        4,
+        5,
+        6,
+        1,
+        2
+      ],
+      "ports": {
+        "io14": "io36",
+        "io36": "io52",
+        "io52": "io14"
+      },
+      "reverse": []
+    },
+    {
+      "channels": [
+        6,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "ports": {
+        "io14": "io36",
+        "io36": "io52",
+        "io52": "io14"
+      },
+      "reverse": [
+        "io14",
+        "io36",
+        "io52"
+      ]
+    },
+    {
+      "channels": [
+        5,
+        6,
+        1,
+        2,
+        3,
+        4
+      ],
+      "ports": {
+        "io14": "io52",
+        "io36": "io14",
+        "io52": "io36"
+      },
+      "reverse": []
+    },
+    {
+      "channels": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        1
+      ],
+      "ports": {
+        "io14": "io52",
+        "io36": "io14",
+        "io52": "io36"
+      },
+      "reverse": [
+        "io14",
+        "io36",
+        "io52"
+      ]
+    },
+    {
+      "channels": [
+        5,
+        4,
+        3,
+        2,
+        1,
+        6
+      ],
+      "ports": {
+        "io14": "io52",
+        "io36": "io36",
+        "io52": "io14"
+      },
+      "reverse": []
+    },
+    {
+      "channels": [
+        2,
+        1,
+        6,
+        5,
+        4,
+        3
+      ],
+      "ports": {
+        "io14": "io52",
+        "io36": "io36",
+        "io52": "io14"
+      },
+      "reverse": [
+        "io14",
+        "io36",
+        "io52"
+      ]
+    }
+  ]
+}

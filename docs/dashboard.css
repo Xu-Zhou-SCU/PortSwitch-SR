@@ -424,3 +424,17 @@ footer { padding-block: 24px 36px; justify-content: space-between; gap: 8px; col
   #round-history { overflow-x: auto; }
   #round-history table { min-width: 450px; }
 }
+.op-grid .role-link {
+  display: inline-block;
+  color: var(--teal);
+  background: #edf8f6;
+  border-radius: 6px;
+  padding: 7px 10px;
+  margin-top: 10px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.op-grid .role-link:hover, .op-grid .role-link:focus-visible {
+  background: #d5f1eb;
+  text-decoration: underline;
+}

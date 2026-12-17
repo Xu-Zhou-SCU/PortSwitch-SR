@@ -510,7 +510,7 @@
     if (!items.length) return;
     panel.hidden = false;
     panel.append(el('h3', '', '冻结后复核 · 历史数据'));
-    panel.append(el('p', '', '前六项核对 dev16 的精简与共享导出，先列四个原步长留出，再列两个迁移。两种导出的预测相同。下方保留历轮结果。独立激励仍缺。'));
+    panel.append(el('p', '', '前六项核对 dev17 的精简与共享导出，先列四个原步长留出，再列两个迁移。两种导出的预测相同。下方保留历轮结果。独立激励仍缺。'));
     for (const item of items) {
       const card = el('article', 'replay-card');
       const step = measuredReplay(item, 'step');

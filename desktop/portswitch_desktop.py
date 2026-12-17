@@ -87,12 +87,17 @@ def fit_model(data, folder):
     return model
 
 
-def export_sources(model, folder):
+def export_sources(model, folder, *, bundle=None):
     target = export(model, folder/'export')
     compact = compact_export(model, folder/'compact')
     factored = compact_export(model, folder/'factored', factor=True)
     write_json(folder/'operations.json', dict(original=compact['before'],
                compact=compact['after'], factored=factored['after']))
+    if bundle:
+        from portswitch_sr.role_report import write_report
+        root = Path(sys._MEIPASS) if getattr(sys, 'frozen', False) else Path(__file__).resolve().parent
+        roles = json.loads((root/'role_maps.json').read_bytes())[bundle]
+        write_report(folder, load_model(folder/'factored/model.json'), roles, bundle)
     # The C generator already emits extern "C" guards for C++.
     with (target/'model.cpp').open('xb') as handle:
         handle.write((target/'model.c').read_bytes())
@@ -269,7 +274,7 @@ def export_bundle(name, folder):
     model = bundled(name)
     folder.mkdir(parents=True, exist_ok=False)
     write_json(folder/'model.json', model)
-    files = export_sources(model, folder)
+    files = export_sources(model, folder, bundle=name)
     write_json(folder/'bundle.json', dict(name=name, dt_us=BUNDLES[name], files=files,
                transfer_supported=False, formal_acceptance=False, version=__version__))
 
@@ -669,7 +674,7 @@ class Desktop:
                 info = f'{name}  ·  {BUNDLES[name]} μs'
                 self.dropdown.set(info)
                 self.current.config(text='内置   ·   '+info+'   ·   不支持迁移')
-                self.status.config(text='请提供输入列和控制条件一致的 NPZ 文件。', fg=TEAL)
+                self.status.config(text='点击「导出三版规则」查看拓扑对偶报告。评估需匹配的 NPZ。', fg=TEAL)
             else:
                 self.current.config(text='已导入   ·   '+short_name([Path(path)]))
                 self.status.config(text='已导入模型，可评估或导出。', fg=TEAL)
@@ -725,18 +730,18 @@ class Desktop:
         self.start('正在检查电压、电流约束和器件角色…', work, done)
 
     def export(self):
-        model, base = self.model, self.base
+        model, base, bundle = self.model, self.base, self.builtin
 
         def work():
             folder = create_run(base, 'source')
             write_json(folder/'model.json', model)
-            export_sources(model, folder)
+            export_sources(model, folder, bundle=bundle)
             return folder, json.loads((folder/'operations.json').read_bytes())
 
         def done(result):
             path, counts = result
-            self.finish(path, '算子数　原版 {original} → 精简 {compact} → 共享 {factored}　'
-                        '详见 operations.json'.format(**counts))
+            text = '算子数　原版 {original} → 精简 {compact} → 共享 {factored}'.format(**counts)
+            self.finish(path, text + ('　查看 roles.html 对偶报告' if bundle else '　详见 operations.json'))
 
         self.start('正在生成源码与规则表…', work, done)
 
@@ -761,7 +766,7 @@ class Desktop:
             'NPZ 需要 X、names、channels、group、y，可另带 time。'
             'y 使用 −1 二极管、0 关断、+1 受控导通。评估必须匹配已载入模型的全部列与顺序。\n\n'
             '桌面拟合使用 PortSwitch-SR 布尔规则搜索，不需要 Julia。'
-            '导出保留原版 export、精简版 compact 和布尔共享版 factored。对称核验使用训练轨迹，需包含电气量、端口、母线及完整历史。内置模型仅限对应步长与原控制条件，'
+            '导出保留原版 export、精简版 compact 和布尔共享版 factored。内置模型另有离线对偶报告 roles.html。对称核验使用训练轨迹，需包含电气量、端口、母线及完整历史。内置模型仅限对应步长与原控制条件，'
             '不支持迁移。NPC 从 10 μs 改到 5 μs、VSC 同步长改变门极均曾出现大量误判。\n\n'
             '报告中的 X 按每种模式的整个评估集计数，容差不等于零错。'+DISCLAIMER,
             parent=self.root)

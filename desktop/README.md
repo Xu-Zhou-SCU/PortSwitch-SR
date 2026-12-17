@@ -1,8 +1,14 @@
 # PortSwitch-SR 桌面版
 
-[下载 Windows x64 研究预览](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev16) · [实测与限制](../docs/run19.md) · [逐器件进展](https://xu-zhou-scu.github.io/PortSwitch-SR/#round)
+[下载 Windows x64 研究预览](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev17) · [实测与限制](../docs/run20.md) · [逐器件进展](https://xu-zhou-scu.github.io/PortSwitch-SR/#round)
 
 下载 `PortSwitch-SR-Windows-x64.exe`，双击运行，无需安装 Python、Julia 或编译器。程序未做代码签名。可在 PowerShell 运行 `Get-FileHash .\PortSwitch-SR-Windows-x64.exe -Algorithm SHA256`，与同一版本的 `SHA256SUMS.txt` 核对。原始研究轨迹不随程序分发。
+
+## 查看拓扑内部对偶
+
+选择内置模型，点击「导出三版规则」和「打开上次结果」，双击 roles.html。无需轨迹，也无需联网。先看完整输出能否换位，再展开角色映射和子图匹配表。点击节点编号可直接跳到对应运算。roles.json 保存了映射、节点、严格及放宽后的匹配结果。不同角色需要代入不同的输入，不能用引用数推算加速比。
+
+内置映射随程序分发。[浏览四个报告](https://xu-zhou-scu.github.io/PortSwitch-SR/#software) · [保留 dev16](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev16)
 
 ## 三版导出与对称核验
 

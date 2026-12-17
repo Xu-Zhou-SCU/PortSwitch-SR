@@ -4,7 +4,9 @@ Use on one continuous trajectory at a time. Each phase must have a line
 current and two branch currents with a shared, stationary sensor scale.
 All line currents must sum to zero. No neutral return is supported. The
 common gain requires a separate trusted voltage and conductance reference.
-With no such reference the command estimates relative gains only.
+With an independent branch law, the scale consistency mode also allows
+voltage and drop deviations. It cannot identify the absolute scale.
+Without a calibration the command estimates only relative phase gains.
 This is separate from the switching graph.
 """
 import re
@@ -112,7 +114,7 @@ def correct_relative_gain(X, names, *, prefix=256):
     return out, report
 
 
-def evaluate_balance(model, data, *, prefix=256, trusted_reference=None):
+def evaluate_balance(model, data, *, prefix=256, trusted_reference=None, scale_law=None):
     """Compare the optional adjustment in both modes. Reset for each trajectory."""
     from dataclasses import replace
 
@@ -121,6 +123,12 @@ def evaluate_balance(model, data, *, prefix=256, trusted_reference=None):
 
     if model['inputs'] != data.names or model['channels'] != data.channels:
         raise ValueError("Model and trace must have identical ordered columns")
+    if scale_law is not None:
+        if trusted_reference is not None:
+            raise ValueError("Supply only one calibration mode")
+        if not isinstance(scale_law, dict) or not {'G', 'B'} <= scale_law.keys():
+            raise ValueError("Expected a branch law with G and B")
+        from .scale_consistency import reconcile_scales
     if trusted_reference is not None:
         from .absolute_gain import correct_absolute_gain
         if not isinstance(trusted_reference, dict) or not {'G', 'B'} <= trusted_reference.keys():
@@ -130,7 +138,11 @@ def evaluate_balance(model, data, *, prefix=256, trusted_reference=None):
     for name, rows in _group_rows(data.group, len(data.X)):
         if not np.all(np.diff(rows) == 1):
             raise ValueError("Each group must be one contiguous trajectory")
-        if trusted_reference is None:
+        if scale_law is not None:
+            corrected[rows], groups[name] = reconcile_scales(
+                data.X[rows], data.names, scale_law['G'], scale_law['B'],
+                trusted_law=True, prefix=prefix)
+        elif trusted_reference is None:
             corrected[rows], groups[name] = correct_relative_gain(
                 data.X[rows], data.names, prefix=prefix)
         else:
@@ -164,7 +176,10 @@ def main(argv=None):
     parser.add_argument('model', type=Path)
     parser.add_argument('development', type=Path)
     parser.add_argument('--prefix', type=int, default=256)
-    parser.add_argument('--trusted-reference', type=Path,
+    calibration = parser.add_mutually_exclusive_group()
+    calibration.add_argument('--scale-law', type=Path,
+                             help='G/B JSON for relative current and drop calibration against voltage.')
+    calibration.add_argument('--trusted-reference', type=Path,
                         help='JSON with independent G/B calibration. Requires trusted voltage and drop.')
     parser.add_argument('--out', type=Path, required=True)
     options = parser.parse_args(argv)
@@ -172,16 +187,19 @@ def main(argv=None):
         raise FileExistsError(options.out)
     raw = options.model.read_bytes()
     source = options.development.read_bytes()
-    ref = options.trusted_reference.read_bytes() if options.trusted_reference else None
+    calibration_file = options.trusted_reference or options.scale_law
+    ref = calibration_file.read_bytes() if calibration_file else None
     reference = json.loads(ref) if ref is not None else None
     if ref is not None and not isinstance(reference, dict):
         parser.error('Expected a calibration object')
+    inputs = {'scale_law' if options.scale_law else 'trusted_reference': reference}
     result = evaluate_balance(json.loads(raw), Trace.read(io.BytesIO(source)),
-                              prefix=options.prefix, trusted_reference=reference)
+                              prefix=options.prefix, **inputs)
     scope = 'relative_current_gain_experiment'
     if ref is not None:
         result['reference_sha256'] = sha256(ref).hexdigest()
-        scope = 'voltage_referenced_current_gain_experiment'
+        scope = ('scale_consistency_experiment' if options.scale_law
+                 else 'voltage_referenced_current_gain_experiment')
     result.update(scope=scope,
                   model_sha256=sha256(raw).hexdigest(), data_sha256=sha256(source).hexdigest())
     with options.out.open('x', encoding='utf8') as stream:

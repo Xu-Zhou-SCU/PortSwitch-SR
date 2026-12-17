@@ -2,6 +2,14 @@
 
 本版本只处理 PortSwitch-SR。目标是让不同换流器共用一套符号回归程序。拓扑差异由输入列、门极配置和对称置换描述，各自得到一组显式表达式。论文中的历史模型和本仓库中新训练的模型需要分别评价。
 
+## 第 20 轮 · 拓扑内对偶
+
+[下载 dev17](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev17) · [四张对偶报告](https://xu-zhou-scu.github.io/PortSwitch-SR/#software) · [完整方法和结果](docs/run20.md)
+
+选择内置模型后点击「导出三版规则」。从结果目录打开 roles.html，点击子图编号查看各个开关之间的对应关系。只有 ANPC 的 S1 与 S4 整条输出能直接互换。若要比较原方向和换位后的实际预测，请用匹配的训练轨迹运行「对称核验」。
+
+四个内置模型保持不变。多角色联合拟合在 NPC 布尔开发折修复 5 个 X 误导通，全量复训无改善。储能 VSC 的新诊断可以在可信支路特性下估计相对尺度。两项实验仅通过 Python 显式启用。
+
 ## 第 19 轮 · 布尔共享版
 
 [下载 dev16 单文件程序](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev16) · [桌面操作](desktop/README.md) · [逐拓扑计数与实测](docs/run19.md) · [进度页](https://xu-zhou-scu.github.io/PortSwitch-SR/#software)
