@@ -89,7 +89,10 @@ def fit_model(data, folder):
 
 def export_sources(model, folder):
     target = export(model, folder/'export')
-    compact_export(model, folder/'compact')
+    compact = compact_export(model, folder/'compact')
+    factored = compact_export(model, folder/'factored', factor=True)
+    write_json(folder/'operations.json', dict(original=compact['before'],
+               compact=compact['after'], factored=factored['after']))
     # The C generator already emits extern "C" guards for C++.
     with (target/'model.cpp').open('xb') as handle:
         handle.write((target/'model.c').read_bytes())
@@ -410,7 +413,7 @@ class Desktop:
         title('03', '导出规则')
         row = tk.Frame(menu, bg=PANEL)
         row.pack(fill='x')
-        self.button(row, 'export', '原版与精简版', self.export).pack(side='left', expand=True, fill='x', padx=(0, 4))
+        self.button(row, 'export', '导出三版规则', self.export).pack(side='left', expand=True, fill='x', padx=(0, 4))
         self.button(row, 'roles', '对称核验', self.roles).pack(side='left', expand=True, fill='x')
         label(menu, 'Python   /   C99   /   C++11   /   Fortran', 12, color=MUTED).pack(
             fill='x', pady=(5, 0))
@@ -728,10 +731,14 @@ class Desktop:
             folder = create_run(base, 'source')
             write_json(folder/'model.json', model)
             export_sources(model, folder)
-            return folder
+            return folder, json.loads((folder/'operations.json').read_bytes())
 
-        self.start('正在生成源码与规则表…', work,
-                   lambda path: self.finish(path, '原版在 export，精简版及运算统计在 compact'))
+        def done(result):
+            path, counts = result
+            self.finish(path, '算子数　原版 {original} → 精简 {compact} → 共享 {factored}　'
+                        '详见 operations.json'.format(**counts))
+
+        self.start('正在生成源码与规则表…', work, done)
 
     def set_base(self):
         path = filedialog.askdirectory(parent=self.root, title='选择输出目录，每次自动新建子目录')
@@ -754,7 +761,7 @@ class Desktop:
             'NPZ 需要 X、names、channels、group、y，可另带 time。'
             'y 使用 −1 二极管、0 关断、+1 受控导通。评估必须匹配已载入模型的全部列与顺序。\n\n'
             '桌面拟合使用 PortSwitch-SR 布尔规则搜索，不需要 Julia。'
-            '导出同时保留原版和精简版。对称核验使用训练轨迹，需包含电气量、端口、母线及完整历史。内置模型仅限对应步长与原控制条件，'
+            '导出保留原版 export、精简版 compact 和布尔共享版 factored。对称核验使用训练轨迹，需包含电气量、端口、母线及完整历史。内置模型仅限对应步长与原控制条件，'
             '不支持迁移。NPC 从 10 μs 改到 5 μs、VSC 同步长改变门极均曾出现大量误判。\n\n'
             '报告中的 X 按每种模式的整个评估集计数，容差不等于零错。'+DISCLAIMER,
             parent=self.root)
@@ -818,7 +825,9 @@ def gui_test(folder):
     report['ok'] = bool(not errors and actions == ['demo', 'evaluate', 'export']
                          and initial == ['待核', '待核'] and report['final'] == ['零错', '零错']
                          and report['table_rows'] == 8 and app.last
-                         and all((app.last/'export'/p).is_file() for p in LANGUAGES.values()))
+                         and (app.last/'operations.json').is_file()
+                         and all((app.last/sub/p).is_file() for p in LANGUAGES.values()
+                                 for sub in ('export', 'compact', 'factored')))
     write_json(folder/'gui_test.json', report)
     if not report['ok']:
         raise RuntimeError(str(report))

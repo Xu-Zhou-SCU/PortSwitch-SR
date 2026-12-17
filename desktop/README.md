@@ -1,16 +1,18 @@
 # PortSwitch-SR 桌面版
 
-[下载 Windows x64 研究预览](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev15) · [实测与限制](../docs/run17.md) · [逐器件进展](https://xu-zhou-scu.github.io/PortSwitch-SR/#round)
+[下载 Windows x64 研究预览](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev16) · [实测与限制](../docs/run19.md) · [逐器件进展](https://xu-zhou-scu.github.io/PortSwitch-SR/#round)
 
 下载 `PortSwitch-SR-Windows-x64.exe`，双击运行，无需安装 Python、Julia 或编译器。程序未做代码签名。可在 PowerShell 运行 `Get-FileHash .\PortSwitch-SR-Windows-x64.exe -Algorithm SHA256`，与同一版本的 `SHA256SUMS.txt` 核对。原始研究轨迹不随程序分发。
 
-## 精简导出与对称核验
+## 三版导出与对称核验
 
-[交互查看十二种相序映射和耗时](https://xu-zhou-scu.github.io/PortSwitch-SR/symmetry.html) · [算子与复核方法](../docs/compact.md) · [保留 dev14](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev14)
+[保留 dev15](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev15) · [交互查看十二种相序映射和耗时](https://xu-zhou-scu.github.io/PortSwitch-SR/symmetry.html) · [算子与复核方法](../docs/compact.md) · [保留 dev14](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev14)
 
-1. 从下拉框选择内置模型，点击「原版与精简版」。打开上次结果，原版在 export，精简版在 compact。后者含 model.json、complexity.json、Python、C99、C++11、Fortran 以及 CSV 和 LaTeX 规则表。C 和 C++ 内核带有跳步和校验，GCC 编译使用 `-O2 -ffp-contract=off`，保留负零与次正规数。
+1. 从下拉框选择内置模型，点击「导出三版规则」。打开上次结果，原版在 export，精简版在 compact，布尔共享版在 factored。operations.json 汇总三版算子数。后两套都含 model.json、complexity.json、Python、C99、C++11、Fortran 以及 CSV 和 LaTeX 规则表。C 和 C++ 内核带有跳步和校验，GCC 编译使用 `-O2 -ffp-contract=off`，保留负零与次正规数。
 2. 选择与模型匹配的训练轨迹，点击「对称核验」。程序检查固定模型在各候选变换下的单步结果。symmetry.json 中的 x_diff、s_diff 是与原预测的差异，x_errors、s_errors 是对标签的错误。内置储能 VSC 还提供 oriented 字段，给出同步校正旋转方向后的结果。程序保留原模型。
 3. 导入的普通模型只核验直接换位。该功能需要完整的端口和支路历史，支持 2–6 个器件。内置合成示例用于演示拟合、评估和导出，不能替代物理约束所需的开发轨迹。对偶搜索训练使用[研究配置](../docs/compact.md)。
+
+共享版会合并重复逻辑并调整短路判断次序。静态图较小不保证实际加速。请在目标 CPU 上比较 compact 和 factored。桌面评估仍使用原精简图，四个内置模型已核对共享图与精简图的单步和递推结果。导入自己的模型时，应在新工况上逐项比较各版输出。
 
 ## 从示例开始
 

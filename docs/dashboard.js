@@ -384,7 +384,7 @@
     grid.append(...lines);
   }
   function batchGrade(batch, method) {
-    if (pairedCounts(batch, method) == null) return 'waiting';
+    if (pairedCounts(batch, method, false) == null) return 'waiting';
     let worst = 0;
     for (const seed of batch.seeds ?? [null]) {
       for (const mode of ['step', 'feedback']) {
@@ -397,7 +397,7 @@
     }
     return grade(worst);
   }
-  function pairedCounts(batch, method) {
+  function pairedCounts(batch, method, equalModes = true) {
     const groups = batch.groups;
     const seeds = batch.seeds ?? [null];
     if (!Array.isArray(seeds) || !seeds.length || new Set(seeds).size !== seeds.length) return;
@@ -420,7 +420,7 @@
       }
     }
     if (sums[0] === method.oneStepX && sums[1] === method.xErrors &&
-        sums[0] === sums[1] && sums[0] <= batch.labels) return sums[0];
+        (!equalModes || sums[0] === sums[1]) && Math.max(...sums) <= batch.labels) return sums[0];
   }
   function measuredReplay(item, mode) {
     const rows = list(item.slices);
@@ -510,7 +510,7 @@
     if (!items.length) return;
     panel.hidden = false;
     panel.append(el('h3', '', '冻结后复核 · 历史数据'));
-    panel.append(el('p', '', '前四项为第 18 轮 NPC，比较第 17 轮同种子重训模型和缩短搜索后的候选。两项迁移各新增 303 次错误，未采用。下方保留历轮结果。独立激励仍缺。'));
+    panel.append(el('p', '', '前六项核对 dev16 的精简与共享导出，先列四个原步长留出，再列两个迁移。两种导出的预测相同。下方保留历轮结果。独立激励仍缺。'));
     for (const item of items) {
       const card = el('article', 'replay-card');
       const step = measuredReplay(item, 'step');

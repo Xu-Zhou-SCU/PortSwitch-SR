@@ -112,6 +112,8 @@ def _validate_config(data, cfg):
     if not all(type(v) in (int, float) and math.isfinite(v) for v in numbers):
         raise ValueError('Expected finite numeric terminal parameters')
     transforms = cfg.get('symmetries', [])
+    from .rates import validate_rates
+    validate_rates(cfg.get('relative_rates', 'off'), transforms)
     if not isinstance(transforms, list):
         raise ValueError('symmetries must be an array')
     try:

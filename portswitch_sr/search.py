@@ -109,7 +109,7 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
         x_response='off', x_loop='off', x_leakage='off', x_weak_decay=False,
         x_rebalance=False, x_open_path=False, x_open_mode='base', x_path_response='off',
         x_series_trial='off', x_coupled='off', x_reconstruct=False, x_persistence='off',
-        x_underflow='off', dual_atoms=False):
+        x_underflow='off', dual_atoms=False, relative_rates='off'):
     """Fit only training traces, reserving chronological windows for validation."""
     if min(steps, iterations, residual_steps) < 0 or width < 1 or max_depth < 8:
         raise ValueError("Invalid search budget")
@@ -162,6 +162,12 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
         from .duality import paired_atoms
         orders = [permute(data.names, spec, n)[1] for spec in symmetries]
         atoms.extend((bits(e), e) for e in paired_atoms(data.names, orders) if depth(e) <= max_depth)
+    if relative_rates != 'off':
+        from .rates import rate_atoms
+        orders = [permute(data.names, spec, n)[1] for spec in symmetries]
+        with np.errstate(over='raise', invalid='raise'):
+            atoms.extend((bits(e), e) for e in rate_atoms(data.names, orders, relative_rates)
+                         if depth(e) <= max_depth)
     jobs = {}
     for j in range(n):
         gate = f'G{j+1}'
@@ -357,6 +363,8 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
                             x_path_response=x_path_response, x_series_trial=x_series_trial,
                             x_coupled=x_coupled, x_reconstruct=x_reconstruct,
                             x_persistence=x_persistence, x_underflow=x_underflow))
+    if relative_rates != 'off':
+        model['search']['relative_rates'] = relative_rates
     if dual_atoms:
         model['search']['dual_atoms'] = True
     if x_coupled != 'off':

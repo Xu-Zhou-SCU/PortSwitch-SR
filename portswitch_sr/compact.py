@@ -105,7 +105,7 @@ def _repeat(nodes, outputs, static):
     return cut, end, list(zip(prev, new)), carry
 
 
-def _kernel(model, tables=True, lazy=True, fixed=True):
+def _kernel(model, tables=True, lazy=True, fixed=True, *, short_first=False):
     nodes, outputs = _graph(model)
     static = _tables(nodes) if tables else {}
     # A checked inverse cannot disappear unless every ternary input has
@@ -129,7 +129,7 @@ def _kernel(model, tables=True, lazy=True, fixed=True):
         # Some graphs contain unused bindings. A symbolic match may cross
         # an unused output, in which case the ordinary evaluator is sufficient.
         if any(needed[k] == 0 for k in carry):
-            return _kernel(model, tables=tables, lazy=lazy, fixed=False)
+            return _kernel(model, tables=tables, lazy=lazy, fixed=False, short_first=short_first)
     scalars, flags, arrays, keys, body = {}, {}, {}, {}, []
     def test(j):
         return flags.get(j, '(' + scalars[j] + ' > 0.5)')
@@ -209,7 +209,12 @@ def _kernel(model, tables=True, lazy=True, fixed=True):
                 e = f'(!{flags[a]})' if a in flags else f'({number(a)} <= 0.5)'
             elif op in ('and', 'or'):
                 join = ('&&' if op == 'and' else '||') if lazy else ('&' if op == 'and' else '|')
-                e = f'({test(a)} {join} {test(args[1])})'
+                left, right = test(a), test(args[1])
+                # Only reorder two pure predicate evaluations. Inverses are
+                # still materialized and checked before use, even on a veto.
+                if short_first and len(right) < len(left):
+                    left, right = right, left
+                e = f'({left} {join} {right})'
             elif op == 'signbit':
                 e = f'(signbit({number(a)}) != 0)'
             elif op == 'gt':
@@ -219,7 +224,7 @@ def _kernel(model, tables=True, lazy=True, fixed=True):
                 e = f'({number(a)} {sign} 0.0)'
             else:
                 raise ValueError(op)
-        if needed[i] > 1 or len(e) > 175 or i in outputs or op == 'inv':
+        if needed[i] > 1 or len(e) > (2048 if short_first else 175) or i in outputs or op == 'inv':
             typename = 'int' if is_bool else 'double'
             body.append(f'    const {typename} v{i} = {e};')
             e = f'v{i}'
@@ -249,11 +254,59 @@ def _kernel(model, tables=True, lazy=True, fixed=True):
     return '\n'.join(lines), stats
 
 
-def compact_export(model, directory):
+def _pack_shared(model):
+    """Keep named expressions for shared nodes, inverses and long chains."""
+    nodes, outputs = _graph(model)
+    uses = Counter(outputs)
+    for op, *args in nodes:
+        if op not in ('literal', 'input'):
+            uses.update(args)
+    reserved = set(model['inputs']) | set(model['channels'])
+    values, heights, bindings = [], [], []
+    for j, (op, *args) in enumerate(nodes):
+        height = 0
+        if op == 'input':
+            value = model['inputs'][args[0]]
+        elif op == 'literal':
+            value = float(args[0])
+        else:
+            value = [op, *(values[k] for k in args)]
+            height = 1 + max(heights[k] for k in args)
+            if uses[j] > 1 or op == 'inv' or height >= 32:
+                name = f'shared_{len(bindings)}'
+                while name in reserved:
+                    name += 'x'
+                reserved.add(name)
+                bindings.append([name, value])
+                value, height = name, 0
+        heights.append(height)
+        values.append(value)
+    return dict(model, format='portswitch-sr/2', bindings=bindings,
+                rules=[values[k] for k in outputs])
+
+
+def factored_kernel(reduced):
+    """Try Boolean sharing and preserve any proven fixed-point shortcuts."""
+    from .boolean_reuse import reuse_booleans
+    prior, initial = _kernel(reduced)
+    candidate = reuse_booleans(reduced)
+    if candidate is not reduced:
+        packed = _pack_shared(candidate)
+        for model in (packed, candidate):
+            source, info = _kernel(model, short_first=not initial['repeated_nodes'])
+            if info['repeated_nodes'] >= initial['repeated_nodes']:
+                return model, source, info
+    return reduced, prior, initial
+
+
+def compact_export(model, directory, *, factor=False):
     """Create a new directory with an exact scalar model and native kernels."""
     directory = Path(directory)
     reduced = simplify(model)
-    source, report = _kernel(reduced)
+    if factor:
+        reduced, source, report = factored_kernel(reduced)
+    else:
+        source, report = _kernel(reduced)
     def size(m):
         nodes, _ = _graph(m)
         return sum(t[0] not in ('input', 'literal') for t in nodes)

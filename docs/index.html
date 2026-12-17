@@ -54,16 +54,55 @@
     <noscript>请开启 JavaScript 以查看模型核验结果与项目进度。</noscript>
     <div id="notice" role="status"></div>
     <aside class="desktop">
-      <div><strong>PortSwitch-SR 桌面版</strong><span>Windows x64 · dev15 · 四类模型对称核验与精简导出 · 无需安装 Python</span></div>
-      <a href="./symmetry.html">拓扑对偶与耗时对比 →</a>
-      <a href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev15" target="_blank" rel="noopener noreferrer">下载与校验 ↗</a>
+      <div><strong>PortSwitch-SR 桌面版</strong><span>Windows x64 · dev16 · 三种规则导出与对称核验 · 无需安装 Python</span></div>
+      <a href="./symmetry.html">dev15 拓扑对偶与耗时 →</a>
+      <a href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev16" target="_blank" rel="noopener noreferrer">下载与校验 ↗</a>
     </aside>
+
+    <section class="panel" id="software" aria-labelledby="dev-title">
+      <div class="head">
+        <h2 id="dev-title">内置模型 · 精简版与布尔共享版</h2>
+        <span>dev16　同一模型的两种实现</span>
+        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run19.md" target="_blank" rel="noopener noreferrer">实测与限制 ↗</a>
+      </div>
+      <div class="op-grid">
+        <article>
+          <h3>TNPC<span>5 μs</span></h3>
+          <strong>1,000 → 922 <small>个算子</small></strong>
+          <div class="op-line" aria-hidden="true"><i style="width:92.200%"></i></div>
+          <p>单步 148.8 → 143.7 ns</p>
+          <p>留出 X 错误 <b>3</b> / 240,000</p>
+        </article>
+        <article>
+          <h3>NPC<span>10 μs</span></h3>
+          <strong>1,364 → 1,242 <small>个算子</small></strong>
+          <div class="op-line" aria-hidden="true"><i style="width:91.056%"></i></div>
+          <p>单步 193.1 → 167.2 ns</p>
+          <p>留出 X 错误 <b>3</b> / 119,994</p>
+        </article>
+        <article>
+          <h3>ANPC<span>50 μs</span></h3>
+          <strong>126 → 123 <small>个算子</small></strong>
+          <div class="op-line" aria-hidden="true"><i style="width:97.619%"></i></div>
+          <p>单步 62.7 → 58.4 ns</p>
+          <p>留出 X 错误 <b>0</b> / 24,000</p>
+        </article>
+        <article>
+          <h3>储能 VSC<span>50 μs</span></h3>
+          <strong>1,295 → 1,292 <small>个算子</small></strong>
+          <div class="op-line" aria-hidden="true"><i style="width:99.768%"></i></div>
+          <p>单步 263.0 → 265.0 ns</p>
+          <p>留出 X 错误 <b>5</b> / 395,964</p>
+        </article>
+      </div>
+      <p class="key">色条为共享后保留的算子比例。单步为开发录波上 24 轮 C 内核的耗时中位数，未计入电网求解。留出为原步长历史回放，两种实现的单步和状态递推逐项一致。NPC 换步长及储能 VSC 换门极仍超限。</p>
+    </section>
 
     <section id="round" class="panel" hidden aria-labelledby="round-title">
       <div class="head">
         <h2 id="round-title">本轮开发集 · X 错误</h2>
         <span id="round-label"></span>
-        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run18.md" target="_blank" rel="noopener noreferrer">方法与限制 ↗</a>
+        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run19.md" target="_blank" rel="noopener noreferrer">方法与限制 ↗</a>
       </div>
       <div id="comparison"></div>
       <div class="key" id="comparison-note"></div>
@@ -77,7 +116,7 @@
       </details>
       <details id="round-history" hidden>
         <summary>历轮 X 错误与零错通道保护</summary>
-        <p>每列为一次整组交叉验证。选择错误数查看对应轮次的工况和器件。最右列统计本轮对照零错且加入对偶后仍零错的工况与器件组合。第 18 轮 ANPC 改用种子 211，储能 VSC 增加种子 211。</p>
+        <p>每列为一次整组交叉验证。选择错误数查看对应轮次的工况和器件。最右列统计本轮精简版零错且布尔共享后仍零错的工况与器件组合。第 19 轮四类模型均核验种子 97 和 211。</p>
         <table aria-label="各轮每个种子的 X 错误数"></table>
       </details>
     </section>

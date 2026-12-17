@@ -4,9 +4,13 @@
 
 Discover explicit converter switching rules from recorded port responses. This research preview provides a shared Python trainer, a PySR backend, four newly fitted models and portable scalar kernels. The same search code handles different numbers of gates and switch groups. Each fit learns its own expressions.
 
-## [Download the Windows x64 application](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev15)
+## [Download the Windows x64 application](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev16)
 
 Open the standalone executable and click **运行内置示例** for an offline demonstration. The Chinese-language desktop app includes four frozen rulesets, CSV and NPZ input, Boolean fitting, per-device replay and four-language export. See the [desktop guide](desktop/README.md) for input formats and build instructions.
+
+**[Preview dev16 and Run 19](docs/run19.md)** add a third export that shares Boolean conditions. Across the four bundled models the operation count drops from 3,785 to 3,579 compared with [dev15](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev15). The NPC kernel ran 13.4% faster in a local benchmark. The storage VSC kernel was 0.8% slower. Both exports remain available. All 779,958 historical holdout decisions agreed in each replay mode. The switching models are unchanged. Cross-step and gate-sequence transfer remain outside tolerance.
+
+The Python package also adds optional relative-rate search and a diagnostic for current gain errors with a trusted voltage reference. Both are experimental and disabled by default.
 
 **[Run 18](docs/run18.md)** tests paired comparisons and relative current calibration. On five development folds, correcting 24 synthetic phase-gain patterns reduced X errors from 15–62 per pattern to zero. An additional asymmetric pattern introduced five new S errors. A shorter NPC search worsened cross-step transfer. Both diagnostics are optional Python tools. The desktop models remain unchanged.
 
