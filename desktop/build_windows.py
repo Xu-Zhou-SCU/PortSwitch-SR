@@ -1,0 +1,61 @@
+"""Build and smoke test a Windows x64 executable in a new directory."""
+import argparse
+from hashlib import sha256
+from importlib import metadata
+import json
+from pathlib import Path
+import platform
+import subprocess
+import sys
+
+
+def main():
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument('output', type=Path)
+    args = cli.parse_args()
+    if sys.platform != 'win32' or platform.machine().lower() not in ('amd64', 'x86_64'):
+        cli.error('Use x64 Python on Windows x64')
+    here = Path(__file__).resolve().parent
+    src = here.parent
+    out = args.output.resolve()
+    out.mkdir(parents=True, exist_ok=False)
+    stem = 'PortSwitch-SR-Windows-x64'
+    app = out/(stem+'.exe')
+    notices = out/'NOTICES.txt'
+    base = Path(sys.base_prefix)
+    sources = [('PortSwitch-SR', src/'LICENSE'), ('Python', base/'LICENSE.txt')]
+    sources.extend(('Tcl/Tk', p) for p in sorted((base/'tcl').glob('*/license.terms')))
+    for name in ('numpy', 'pyinstaller'):
+        dist = metadata.distribution(name)
+        for f in dist.files:
+            if '.dist-info/licenses/' in str(f):
+                sources.append((name+' '+dist.version+' '+str(f), Path(dist.locate_file(f))))
+    with notices.open('x', encoding='utf8') as handle:
+        for label, p in sources:
+            handle.write(label+'\n\n'+p.read_text(encoding='utf-8-sig')+'\n\n')
+    cmd = [sys.executable, '-m', 'PyInstaller', '--onefile', '--windowed',
+           '--noupx', '--name', stem, '--paths', str(src), '--distpath', str(out),
+           '--specpath', str(out), '--workpath', str(out/'build'),
+           '--add-data', str(notices)+':.', '--add-data', str(here/'models17')+':models17',
+           str(here/'portswitch_desktop.py')]
+    subprocess.run(cmd, cwd=src, check=True)
+    for mode in ('self', 'gui'):
+        folder = out/(mode+'-check')
+        subprocess.run([str(app), '--'+mode+'-test', str(folder)], cwd=out,
+                       check=True, timeout=120)
+        if not json.loads((folder/(mode+'_test.json')).read_bytes())['ok']:
+            raise RuntimeError(mode+' test failed')
+    for model in ('TNPC', 'NPC', 'ANPC', 'VSC'):
+        export = out/('check-'+model)
+        subprocess.run([str(app), '--export-bundled', model, str(export)],
+                       cwd=out, check=True, timeout=120)
+        if json.loads((export/'model.json').read_bytes()) != json.loads(
+                (here/'models17'/(model+'.json')).read_bytes()):
+            raise RuntimeError('Model round trip failed')
+    checksum = sha256(app.read_bytes()).hexdigest()
+    (out/'SHA256SUMS.txt').write_bytes((checksum+'  '+app.name+'\n').encode('ascii'))
+    print(app.name, checksum)
+
+
+if __name__ == '__main__':
+    main()

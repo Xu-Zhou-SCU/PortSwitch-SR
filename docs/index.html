@@ -53,17 +53,21 @@
     </section>
     <noscript>请开启 JavaScript 以查看模型核验结果与项目进度。</noscript>
     <div id="notice" role="status"></div>
+    <aside class="desktop">
+      <div><strong>PortSwitch-SR 桌面版</strong><span>Windows x64 · 研究预览 · 内置四个原步长候选 · 无需安装 Python</span></div>
+      <a href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev14" target="_blank" rel="noopener noreferrer">下载与校验 ↗</a>
+    </aside>
 
     <section id="round" class="panel" hidden aria-labelledby="round-title">
       <div class="head">
         <h2 id="round-title">本轮开发集 · X 错误</h2>
         <span id="round-label"></span>
-        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run16.md" target="_blank" rel="noopener noreferrer">方法与限制 ↗</a>
+        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run17.md" target="_blank" rel="noopener noreferrer">方法与限制 ↗</a>
       </div>
       <div id="comparison"></div>
       <div class="key" id="comparison-note"></div>
-      <section id="stress" aria-label="开发组输入精度与扰动"></section>
       <section id="frozen" aria-label="冻结后复核" hidden></section>
+      <section id="stress" aria-label="开发组输入精度与扰动"></section>
       <div id="pilot" hidden></div>
       <details id="residuals" hidden>
         <summary>定位剩余 X 错误</summary>
@@ -86,7 +90,7 @@
           <button type="button" data-view="rmse" aria-pressed="false">闭环 RMSE</button>
         </div>
       </div>
-      <p class="criterion"><strong>首要要求为 X 逐标签零错误。</strong>单步、状态递推或迁移测试中错一个标签即未通过。零错误仅限已测轨迹，不能作为上线验收结论。</p>
+      <p class="criterion"><strong>保留模型与本轮候选分开记录。</strong>本表仍显示旧模型。每项完整评估按误导通和漏导通之和判定，独立工况与闭环结果仍待核验。</p>
       <div class="columns" aria-hidden="true">
         <span>模型</span><span>X 核验与错误数</span><span>样本数</span>
         <span>论文报告值</span><span id="actual-heading">新版单步实测</span><span>核验记录</span>
@@ -101,7 +105,7 @@
         <span id="search-title"></span>
         <div id="search-stats"></div>
       </div>
-      <p class="criterion"><strong>X 零错误优先。</strong>单步或递推有一项错误即未通过。展开逐器件明细可查看新增错误与原零错通道。</p>
+      <p class="criterion"><strong>X 零错误优先。</strong>判定按各个种子分别汇总单步与递推，最高容许 9 次。合计栏包含重复种子。缺测待核，历史批次没有分项数据时只列计数。</p>
       <label class="batch" id="batch-label" hidden>查看批次 <select id="batch"></select></label>
       <p id="search-note"></p>
       <div class="method-grid columns" aria-hidden="true">

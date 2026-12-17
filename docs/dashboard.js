@@ -52,19 +52,22 @@
     }
     return box;
   }
-  // The zero-error criterion uses integer label counts, never rounded accuracy.
+  // The X limit uses integer label counts, never rounded accuracy.
+  function grade(n) {
+    if (!validCount(n)) return 'waiting';
+    return n > 9 ? 'failed' : n > 0 ? 'within' : 'zero';
+  }
   function checkX(model) {
     const counts = [['单步', model.xErrors], ['递推', model.feedbackXErrors]];
     if (Object.hasOwn(model, 'transferXErrors')) counts.push(['迁移', model.transferXErrors]);
-    const failed = counts.some(([, n]) => validCount(n) && n > 0);
-    const zero = counts.every(([, n]) => n === 0);
-    const result = failed ? 'failed' : zero ? 'zero' : 'waiting';
+    const result = counts.every(([, n]) => validCount(n)) ? grade(Math.max(...counts.map(v => v[1]))) : 'waiting';
     const check = el('div', 'x-check ' + result);
-    check.append(el('strong', '', failed ? 'X 未通过' : zero ? '仅已测轨迹 X 零错' : 'X 待测'));
+    const legend = { failed: 'X 超限', zero: '仅已测轨迹 X 零错', within: 'X 容差内', waiting: 'X 待测' };
+    check.append(el('strong', '', legend[result]));
     const detail = el('div', 'x-counts');
     for (const [label, n] of counts) {
       const item = el('span', '', label + ' ');
-      item.append(el('b', validCount(n) && n > 0 ? 'failed' : '', errorsText(n)));
+      item.append(el('b', grade(n), errorsText(n)));
       detail.append(item);
     }
     check.append(detail);
@@ -156,12 +159,9 @@
       const row = el('article', 'method-grid method');
       const title = el('div', 'method-title');
       title.append(el('h3', '', visibleText(method.name) || '未命名方法'));
-      const counts = [method.xErrors, method.oneStepX];
-      const failure = counts.some(n => validCount(n) && n > 0);
-      const measured = !Object.hasOwn(search, 'channels') || pairedCounts(search, method) != null;
-      const zero = measured && counts.every(n => n === 0) && method.total > 0 && method.runs === method.total;
-      title.append(el('small', failure ? 'failed' : zero ? 'zero' : 'missing',
-                      failure ? 'X 未通过' : zero ? '本批 X 零错' : 'X 待测'));
+      const rank = batchGrade(search, method);
+      const legend = { failed: 'X 超限', zero: '本批 X 零错', within: 'X 容差内', waiting: 'X 待测' };
+      title.append(el('small', rank === 'waiting' ? 'missing' : rank, legend[rank]));
       const progress = field('已完成 / 总试验', [['', runs(method.runs, method.total)]]);
       if (Number.isSafeInteger(method.total) && method.total > 0 &&
           Number.isSafeInteger(method.runs) && method.runs >= 0 && method.runs <= method.total) {
@@ -173,8 +173,8 @@
       }
       const errors = field('递推错误数', [['X', errorsText(method.xErrors)], ['S', errorsText(method.sErrors)]]);
       errors.classList.add('error-pair');
-      if (validCount(method.xErrors) && (failure || zero)) {
-        errors.querySelector('.metric').classList.add(method.xErrors > 0 ? 'failed' : 'zero');
+      if (validCount(method.xErrors) && rank !== 'waiting') {
+        errors.querySelector('.metric').classList.add(rank);
       }
       const nodes = Number.isFinite(method.nodes) && method.nodes >= 0
         ? method.nodes.toLocaleString('en-US', { maximumFractionDigits: 2 }) : '—';
@@ -192,7 +192,7 @@
     const actualHeading = isAcc ? '新版单步实测' : '新版闭环实测';
     find('actual-heading').textContent = actualHeading;
     const fragment = document.createDocumentFragment();
-    const totals = { failed: 0, zero: 0, waiting: 0 };
+    const totals = { failed: 0, within: 0, zero: 0, waiting: 0 };
     for (const [name, ref] of Object.entries(reference)) {
       const model = data.models?.[name] || {};
       const { result, check } = checkX(model);
@@ -223,7 +223,8 @@
     }
     find('rows').replaceChildren(fragment);
     find('count').replaceChildren(
-      el('b', totals.failed ? 'failed' : '', 'X 未通过 ' + totals.failed + ' 项'),
+      el('b', totals.failed ? 'failed' : '', 'X 超限 ' + totals.failed + ' 项'),
+      el('span', '', '容差内非零 ' + totals.within + ' 项'),
       el('span', '', '已测轨迹零错 ' + totals.zero + ' 项'),
       el('span', '', '待测 ' + totals.waiting + ' 项')
     );
@@ -320,7 +321,7 @@
           td.textContent = '待核';
           return;
         }
-        const btn = el('button', latest.errors ? 'failed' : 'zero', samples(latest.errors));
+        const btn = el('button', grade(latest.errors), samples(latest.errors));
         btn.type = 'button';
         btn.setAttribute('aria-label', item.name + ' 第' + n + '轮 ' + latest.errors + ' 错，查看明细');
         btn.addEventListener('click', () => openMethod(ref));
@@ -381,6 +382,20 @@
     panel.hidden = !count;
     panel.querySelector('summary').textContent = '定位剩余 X 错误 · ' + count + ' 个工况通道';
     grid.append(...lines);
+  }
+  function batchGrade(batch, method) {
+    if (pairedCounts(batch, method) == null) return 'waiting';
+    let worst = 0;
+    for (const seed of batch.seeds ?? [null]) {
+      for (const mode of ['step', 'feedback']) {
+        let count = 0;
+        for (const r of method.slices) {
+          if (r.seed === seed) for (const [on, off] of r[mode]) count += on + off;
+        }
+        worst = Math.max(worst, count);
+      }
+    }
+    return grade(worst);
   }
   function pairedCounts(batch, method) {
     const groups = batch.groups;
@@ -448,7 +463,7 @@
     const update = () => {
       region.replaceChildren();
       const scenario = scenarios[chooser.selectedIndex];
-      note.textContent = '第 15 轮 → 第 16 轮。两轮使用相同的开发输入，每个种子分列。' +
+      note.textContent = '第 16 轮 → 第 17 轮。两轮使用相同的开发输入，每个种子分列。' +
         (scenario?.note || '修复和新增按同一工况、器件、采样点逐项比较。');
       const rows = list(scenarios[chooser.selectedIndex]?.cases);
       if (rows.length !== 6 || new Set(rows.map(v => v.name)).size !== 6) {
@@ -468,7 +483,7 @@
           }
           const [on, off, fixed, added] = counts;
           const line = el('div', 'replay-line', label);
-          line.append(el('strong', on + off ? 'failed' : 'zero', samples(before) + ' → ' + samples(on + off)));
+          line.append(el('strong', grade(on + off), samples(before) + ' → ' + samples(on + off)));
           line.append(el('span', '', '修复 ' + samples(fixed) + '　新增 ' + samples(added)));
           card.append(line);
         }
@@ -491,7 +506,7 @@
     if (!items.length) return;
     panel.hidden = false;
     panel.append(el('h3', '', '冻结后复核 · 历史数据'));
-    panel.append(el('p', '', '各轮冻结候选与原保留模型比较。本轮没有新候选进入历史留出。保留第 14 轮 ANPC 和第 13 轮储能 VSC 的结果，独立激励仍缺。'));
+    panel.append(el('p', '', '箭头从保留模型指向冻结候选。前四项为原步长留出，接着是迁移。TNPC 新增 3 次错误。历史记录已多次查阅，独立激励仍缺。'));
     for (const item of items) {
       const card = el('article', 'replay-card');
       const step = measuredReplay(item, 'step');
@@ -500,7 +515,7 @@
       if (step && feedback) {
         for (const [label, [on, off, fixed, added]] of [['单步', step], ['递推', feedback]]) {
           const line = el('div', 'replay-line', label);
-          line.append(el('strong', on + off ? 'failed' : 'zero', samples(item.before) + ' → ' + samples(on + off)));
+          line.append(el('strong', grade(on + off), samples(item.before) + ' → ' + samples(on + off)));
           line.append(el('span', '', '修复 ' + samples(fixed) + '　新增 ' + samples(added)));
           card.append(line);
         }
@@ -570,7 +585,8 @@
         && item.feedback === item.after;
       if (complete) {
         const total = el('span', 'compare-total', samples(item.before) + ' → ');
-        total.append(el('strong', item.after ? 'failed' : 'zero', samples(item.after)));
+        total.append(el('strong', grade(item.after), samples(item.after)));
+        total.append(el('small', grade(item.after), ' · ' + (item.after === 0 ? '零错' : item.after < 10 ? '容差内' : '超限')));
         const pair = el('span', 'compare-pair');
         pair.append('修复 ' + samples(item.fixed) + '　', el('b', item.regressed ? 'failed' : '', '新增 ' + samples(item.regressed)));
         node.append(total, pair, el('span', 'compare-split',

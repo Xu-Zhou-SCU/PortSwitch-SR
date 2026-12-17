@@ -1,0 +1,45 @@
+# PortSwitch-SR 桌面版
+
+[下载 Windows x64 研究预览](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev14) · [实测与限制](../docs/run17.md) · [逐器件进展](https://xu-zhou-scu.github.io/PortSwitch-SR/#round)
+
+下载 `PortSwitch-SR-Windows-x64.exe`，双击运行，无需安装 Python、Julia 或编译器。程序未做代码签名。可在 PowerShell 运行 `Get-FileHash .\PortSwitch-SR-Windows-x64.exe -Algorithm SHA256`，与同一版本的 `SHA256SUMS.txt` 核对。原始研究轨迹不随程序分发。
+
+## 从示例开始
+
+1. 点击右上角「运行内置示例」。程序在本机生成两份不同的合成 CSV，完成拟合、单步和递推验证、规则导出。
+2. 点击「打开上次结果」查看 CSV 表头、预测和评估结果。可在底部更改输出目录，每次操作创建新目录。
+3. 使用自有数据时，分别选择整段训练轨迹和评估轨迹。按示例准备 UTF-8 CSV，每条轨迹一个文件，时间以秒为单位，状态 0 为关断、1 为二极管、2 为受控导通。也支持[预处理 NPZ](../README.md#fit-from-measured-traces)，其中 y 编码为 −1、0、+1。
+4. 拟合自己的规则，或使用「导入模型」加载已有 JSON。点击「运行单步与递推评估」。按工况筛选表格只改变明细，顶部仍是整组总数。详见 evaluation.json、by_group.csv、errors.csv 和 predictions.npz。
+
+## 使用内置模型
+
+从顶部下拉框选用模型。可直接导出 Python、C99、C++11、Fortran、CSV 和 LaTeX。运行评估需提供与模型输入及顺序一致的轨迹。普通示例 CSV 只用于演示，未包含论文电路所需的全部电气量。可使用[单元转换脚本](../examples/prepare_cells.py)或[储能转换脚本](../examples/prepare_vsc.py)准备对应格式。缺少时间戳时需另核步长。
+
+| 候选 | 步长 | 历史留出标签 | 误导通 | 漏导通 | X 合计 |
+|---|---:|---:|---:|---:|---:|
+| TNPC | 5 μs | 240,000 | 1 | 2 | 3 |
+| NPC | 10 μs | 119,994 | 2 | 1 | 3 |
+| ANPC | 50 μs | 24,000 | 0 | 0 | 0 |
+| 储能 VSC | 50 μs | 395,964 | 5 | 0 | 5 |
+
+内置候选统一使用第 17 轮的种子 97。单步和离散状态递推的 X 计数相同。误导通和漏导通按完整评估集相加，0 次为零错，1–9 次为容差内，10 次起超限。缺测需另核。TNPC 修复旧模型 15 次误判，同时新增 3 次。**内置模型不支持迁移验收**。NPC 换至 5 μs 时错 5,307 次。储能 VSC 更换门极序列仍错 838 次。独立激励和闭环 EMT 验证仍缺。
+
+桌面拟合使用通用布尔规则搜索，参数为 iterations=0、steps=4、width=6、tune=False。完整并行搜索需使用[研究配置](../docs/run17.md)，包括 PySR 及耦合端口校准。四个预训练模型可在桌面版直接运行。数值循环消解是单独的开发实验。
+
+## 自动化与构建
+
+以下命令的输出目录都要使用新名称。在 PowerShell 中可用 `Start-Process -Wait` 等待图形程序退出。
+
+~~~text
+PortSwitch-SR-Windows-x64.exe --self-test demo-check
+PortSwitch-SR-Windows-x64.exe --export-bundled TNPC exported
+PortSwitch-SR-Windows-x64.exe --evaluate-bundled TNPC test.npz evaluated
+~~~
+
+从仓库根目录在 Windows x64 上构建，使用带 Tk 的 Python 3.12。脚本打包运行时、许可证和四个模型，自动测试示例、Tk 窗口和模型导出，输出校验和。
+
+~~~powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install numpy==2.4.4 pyinstaller==6.22.3
+.\.venv\Scripts\python.exe desktop/build_windows.py dist/windows-preview
+~~~

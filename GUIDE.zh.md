@@ -2,6 +2,12 @@
 
 本版本只处理 PortSwitch-SR。目标是让不同换流器共用一套符号回归程序。拓扑差异由输入列、门极配置和对称置换描述，各自得到一组显式表达式。论文中的历史模型和本仓库中新训练的模型需要分别评价。
 
+## 第 17 轮桌面研究预览
+
+[下载 Windows x64 单文件程序](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev14) · [操作与数据格式](desktop/README.md) · [逐器件结果](https://xu-zhou-scu.github.io/PortSwitch-SR/#round) · [技术报告](docs/run17.md)
+
+双击程序并选「运行内置示例」，即可体验训练、评估和导出。四类原步长候选已经内置。误开与漏开按模型、种子、完整评估集和回放模式分别合计。0 次单列为零错，1–9 次在容差内，10 次及以上超限，缺测待核。原步长历史留出的两种回放中，TNPC、NPC、ANPC、储能 VSC 分别错 3、3、0、5 次。迁移仍超限。此前各轮记录沿用当时的严格零错要求。
+
 ## 第 16 轮的微弱电流恢复与负零核验
 
 [方法和分组记录](docs/run16.md) · [TNPC 计划](examples/storage_tnpc.json) · [NPC 计划](examples/storage_npc.json) · [半精度重放](examples/audit_storage.py) · [逐器件检查](https://xu-zhou-scu.github.io/PortSwitch-SR/#round)

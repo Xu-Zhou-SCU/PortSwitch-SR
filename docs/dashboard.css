@@ -130,6 +130,11 @@ nav a:hover, #repo:hover { color: #7fead4; }
 .criterion strong { color: var(--ink); }
 #count { display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .failed { color: #ab3124; }
+.within { color: #875509; }
+.desktop { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 15px var(--pad); background: #e7f3f3; border-radius: 10px; margin-bottom: 16px; }
+.desktop span { display: block; font-size: 14px; color: #365667; margin-top: 3px; }
+.desktop a { padding: 8px 15px; background: #095e5b; color: white; border-radius: 6px; font-size: 14px; font-weight: 600; }
+.desktop a:hover { background: #064946; }
 .zero { color: var(--teal); }
 .x-check { font-size: 14px; min-width: 0; }
 .x-check > strong { font-weight: 650; }

@@ -7,7 +7,8 @@ from .physics import op
 
 
 def validate_underflow(mode):
-    if mode not in ('off', 'leakage', 'midpoint', 'affine', 'polarity', 'paired'):
+    if mode not in ('off', 'leakage', 'midpoint', 'affine', 'polarity', 'paired',
+                    'series', 'series_wide', 'series_trend'):
         raise ValueError("Unknown x_underflow mode")
 
 
@@ -32,6 +33,45 @@ def _slope(u, i, vf, train, valid, eps, support, shift=0):
     return g
 
 
+def _opposite(name, env, train, valid, eps, support):
+    """Identify a unique oppositely oriented series current from both lags."""
+    def compatible(other, mask):
+        for suffix in ('', '2'):
+            a, b = env[name+suffix][mask], env[other+suffix][mask]
+            if not len(a) or (abs(a) > eps).sum() < (support if mask is train else 1):
+                return False
+            if np.max(abs(a+b)) > 128*np.finfo(float).eps*np.max(abs(a)):
+                return False
+        return True
+
+    if name+'2' not in env:
+        return
+    matches = [k for k in env if re.fullmatch(r'ice[0-9]+_prev', k)
+               and k != name and k+'2' in env and compatible(k, train)]
+    if len(matches) == 1 and compatible(matches[0], valid):
+        return matches[0]
+
+
+def _series_guard(e, u, other, mode):
+    # Both currents rounded to zero with opposite signs. Require the
+    # blocking partner to support continuing reverse conduction.
+    v = 'vce'+other[3:]
+    mate = other+'2' if e.endswith('prev2') else other
+    voltage = 'vce'+mate[3:]
+    threshold = op('mul', 2., 'vfvd') if mode == 'series_wide' else 'vfvd'
+    use = op('and', op('pos', 'vfvd'), op('not', op('gt', u, op('sub', 0., 'vfvd'))))
+    for condition in (op('signbit', e), op('not', op('pos', op('abs', e))),
+                      op('not', op('signbit', mate)), op('not', op('pos', op('abs', mate))),
+                      op('gt', voltage, threshold)):
+        use = op('and', use, condition)
+    if mode == 'series_trend':
+        # Use only completed histories. Withhold recovery if the next
+        # projected sample reaches the release boundary.
+        ahead = op('add', v, op('sub', v, v+'2'))
+        use = op('and', use, op('and', op('gt', v, 'vfvd'), op('gt', ahead, 'vfvd')))
+    return use
+
+
 def protect(model, env, train, valid, eps, support, mode):
     """Compile a conditional history correction into a portable scalar graph.
 
@@ -43,8 +83,11 @@ def protect(model, env, train, valid, eps, support, mode):
     report = dict(mode=mode, slopes={})
     if mode == 'off' or eps <= 0 or 'vfvd' not in env:
         return model, report
-    affine = mode in ('affine', 'paired')
-    signed = mode in ('polarity', 'paired')
+    series = mode.startswith('series')
+    if series:
+        report['series'] = {}
+    affine = series or mode in ('affine', 'paired')
+    signed = series or mode in ('polarity', 'paired')
     if affine:
         report['shifts'] = {}
     if signed:
@@ -96,6 +139,16 @@ def protect(model, env, train, valid, eps, support, mode):
                 use = op('and', missing, op('and', ideal, reverse))
                 expr = op('where', use, -2.**-26, expr)
                 report['signed'].append(e)
+        if series and e.endswith(('_prev', '_prev2')):
+            name = e.removesuffix('2')
+            other = _opposite(name, env, train, valid, eps, support)
+            if other and all(key in model['inputs'] for key in
+                             (other, other+'2', 'vce'+other[3:], 'vce'+other[3:]+'2')):
+                from .physics import evaluate
+                trigger = _series_guard(e, u, other, mode)
+                if not evaluate(trigger, env).any():
+                    expr = op('where', trigger, -2.**-26, expr)
+                    report['series'][e] = other
         if expr == e:
             return e
         key = 'recovered_'+e
