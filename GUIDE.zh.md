@@ -2,6 +2,12 @@
 
 本版本只处理 PortSwitch-SR。目标是让不同换流器共用一套符号回归程序。拓扑差异由输入列、门极配置和对称置换描述，各自得到一组显式表达式。论文中的历史模型和本仓库中新训练的模型需要分别评价。
 
+## 第 18 轮对偶搜索与电流校正
+
+[方法、计数与命令](docs/run18.md) · [进度页](https://xu-zhou-scu.github.io/PortSwitch-SR/#round)
+
+储能 VSC 的五折开发回放中，24 种人工分相增益偏差经校正后，每种 X 错误从 15–62 次降至 0。另一个非对称设置新增了 5 次 S 错误，NPC 缩短搜索后跨步长错误增加。两项诊断只在 Python 中提供，桌面版继续使用 dev15。
+
 ## 对称核验与精简导出
 
 [下载 dev15 单文件程序](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev15) · [交互核验](https://xu-zhou-scu.github.io/PortSwitch-SR/symmetry.html) · [精简导出、对照实验与训练参数](docs/compact.md)

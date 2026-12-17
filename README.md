@@ -8,6 +8,8 @@ Discover explicit converter switching rules from recorded port responses. This r
 
 Open the standalone executable and click **运行内置示例** for an offline demonstration. The Chinese-language desktop app includes four frozen rulesets, CSV and NPZ input, Boolean fitting, per-device replay and four-language export. See the [desktop guide](desktop/README.md) for input formats and build instructions.
 
+**[Run 18](docs/run18.md)** tests paired comparisons and relative current calibration. On five development folds, correcting 24 synthetic phase-gain patterns reduced X errors from 15–62 per pattern to zero. An additional asymmetric pattern introduced five new S errors. A shorter NPC search worsened cross-step transfer. Both diagnostics are optional Python tools. The desktop models remain unchanged.
+
 **Preview dev15** adds [topology symmetry checks and compact export](docs/compact.md) to the [previous Windows build](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev14). The [interactive report](https://xu-zhou-scu.github.io/PortSwitch-SR/symmetry.html) compares all 12 three-phase mappings. The frozen models are unchanged. Compact C kernels took 35.4–41.3% less time than the original kernels at the same inputs on one CPU. All 779,958 labels matched the original predictions in each replay mode. The reference rules remain faster with both sides optimized. These figures concern the switching step alone.
 
 **Run 17** adds [series-current guards, cycle replay and an exact X limit](docs/run17.md). At the original steps, packaged models had 3 TNPC, 3 NPC, 0 ANPC and 5 storage VSC X errors per mode on historical holdouts. Both transfer tests still exceed the nine-error limit. Closed-loop and independent evaluations remain open.

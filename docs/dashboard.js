@@ -315,7 +315,7 @@
       let latest;
       rounds.forEach((n, i) => {
         const ref = item.history?.[i];
-        latest = historyCounts(data.search, ref, item);
+        latest = historyCounts(data.search, ref, ref?.seeds ? { ...item, seeds: ref.seeds } : item);
         const td = tr.insertCell();
         if (!latest) {
           td.textContent = '待核';
@@ -463,10 +463,14 @@
     const update = () => {
       region.replaceChildren();
       const scenario = scenarios[chooser.selectedIndex];
-      note.textContent = '第 16 轮 → 第 17 轮。两轮使用相同的开发输入，每个种子分列。' +
+      note.textContent = (scenario?.expected ? '' : '第 16 轮 → 第 17 轮。两轮使用相同的开发输入，每个种子分列。') +
         (scenario?.note || '修复和新增按同一工况、器件、采样点逐项比较。');
       const rows = list(scenarios[chooser.selectedIndex]?.cases);
-      if (rows.length !== 6 || new Set(rows.map(v => v.name)).size !== 6) {
+      const expected = scenario?.expected;
+      const names = new Set(rows.map(v => v.name));
+      const count = expected == null ? 6 : (Array.isArray(expected) ? expected.length : 0);
+      if (!count || rows.length !== count || names.size !== count ||
+          (expected != null && (new Set(expected).size !== count || expected.some(name => !names.has(name))))) {
         region.append(el('strong', 'missing', '模型或种子缺测，待核'));
         return;
       }
@@ -506,7 +510,7 @@
     if (!items.length) return;
     panel.hidden = false;
     panel.append(el('h3', '', '冻结后复核 · 历史数据'));
-    panel.append(el('p', '', '箭头从保留模型指向冻结候选。前四项为原步长留出，接着是迁移。TNPC 新增 3 次错误。历史记录已多次查阅，独立激励仍缺。'));
+    panel.append(el('p', '', '前四项为第 18 轮 NPC，比较第 17 轮同种子重训模型和缩短搜索后的候选。两项迁移各新增 303 次错误，未采用。下方保留历轮结果。独立激励仍缺。'));
     for (const item of items) {
       const card = el('article', 'replay-card');
       const step = measuredReplay(item, 'step');
