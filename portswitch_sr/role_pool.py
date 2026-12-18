@@ -13,7 +13,7 @@ def validate_pool(mode, symmetries):
         raise ValueError('role_pool needs declared symmetries')
 
 
-def pool_roles(jobs, mappings, bits, rows, mode, steps, width, max_depth, atoms):
+def pool_roles(jobs, mappings, bits, rows, mode, steps, width, max_depth, atoms, *, shield=False):
     """Generate joint proposals from the common grammar without fitted thresholds."""
     from .search import candidate_set, transform
 
@@ -45,7 +45,9 @@ def pool_roles(jobs, mappings, bits, rows, mode, steps, width, max_depth, atoms)
 
         def score(expr):
             errors = aligned(expr, bits(expr)) ^ target
-            native = errors & (fit | valid) & block
+            native = errors & (fit | valid)
+            if not shield:
+                native &= block
             rank = ((errors & (valid or fit)).bit_count(),
                     (errors & fit).bit_count(), cost(expr))
             return native, rank
@@ -56,14 +58,14 @@ def pool_roles(jobs, mappings, bits, rows, mode, steps, width, max_depth, atoms)
         rejected = 0
         for e in candidates:
             native, rank = score(e)
-            if mode == 'protected' and (native & ~base or cost(e) > original['nodes']):
+            if (shield or mode == 'protected') and (native & ~base or cost(e) > original['nodes']):
                 rejected += 1
                 continue
             if rank < best_rank:
                 best, best_rank = e, rank
         # Compare the winning joint proposal against the native expression.
         # Requiring a smaller tree does not guarantee a smaller final DAG.
-        if mode == 'compact' and best != original['expr'] and cost(best) >= original['nodes']:
+        if mode == 'compact' and not shield and best != original['expr'] and cost(best) >= original['nodes']:
             best, best_rank = original['expr'], before
             rejected += 1
         report = dict(roles=len(offsets), proposals=len(candidates), rejected=rejected,

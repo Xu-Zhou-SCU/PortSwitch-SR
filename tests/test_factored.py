@@ -20,7 +20,17 @@ class FactoredTests(unittest.TestCase):
             raw = json.loads((folder/(filename+'.json')).read_bytes())
             m = simplify(raw)
             candidate, c, checks = factored_kernel(m)
-            self.assertGreaterEqual(checks['repeated_nodes'], _kernel(m)[1]['repeated_nodes'])
+            # A folded product no longer executes, even before the fixed point.
+            removed = checks.get('folded_repeats', 0)
+            self.assertGreaterEqual(checks['repeated_nodes'] + removed,
+                                    _kernel(m)[1]['repeated_nodes'])
+            if filename == 'VSC':
+                self.assertEqual((checks['literal_folds'], removed), (30, 18))
+                self.assertEqual(checks['repeated_nodes'], 487)
+                self.assertEqual((checks['tables'], checks['coefficients']), (13, 2997))
+                self.assertEqual(_kernel(candidate, wide=True)[1]['repeated_nodes'], 487)
+            else:
+                self.assertEqual(removed, 0)
             with tempfile.TemporaryDirectory() as tmp:
                 target = Path(tmp)/'factored'
                 stats = compact_export(raw, target, factor=True)

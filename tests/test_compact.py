@@ -196,13 +196,18 @@ print(json.dumps(out))
             self.assertEqual(json.loads(proc.stdout), predict(model, X).tolist() + [None]*len(invalid))
 
     def test_checked_input_prefix_and_tail(self):
-        for n in (1, 4, 6, 7, 9):
+        for n in (1, 4, 6, 7, 8, 9, 33, 96, 97):
             names = [f'G{i+1}' for i in range(n)]
             model = dict(inputs=names, channels=['S1'], rules=[['pos', names[-1]]])
             bad = [[value if i == j else 0. for i in range(n)]
                    for value in (np.nan, np.inf, -np.inf) for j in range(n)]
             extremes = np.array([np.full(n, x) for x in (-0., 0., 1., np.finfo(float).max)])
-            self.check_native(_kernel(model)[0], model, extremes, bad)
+            source = _kernel(model)[0]
+            self.check_native(source, model, extremes, bad)
+            if 8 <= n <= 96:
+                self.assertIn('_mm_cmpnle_pd', source)
+                scalar = '#define PORTSWITCH_SCALAR_CHECK\n' + source
+                self.check_native(scalar, model, extremes, bad)
 
     def test_selector_order_and_checked_state(self):
         m = example(["where", ["pos", "a"], 1., ["where", ["neg", "a"], "b", 0.]])

@@ -1,8 +1,16 @@
 # PortSwitch-SR 桌面版
 
-[下载 Windows x64 研究预览](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev21) · [实测与限制](../docs/run24.md) · [逐器件进展](https://xu-zhou-scu.github.io/PortSwitch-SR/#round)
+[下载 Windows x64 研究预览](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev22) · [实测与限制](../docs/run25.md) · [逐器件进展](https://xu-zhou-scu.github.io/PortSwitch-SR/#round)
 
 下载 `PortSwitch-SR-Windows-x64.exe`，双击运行，无需安装 Python、Julia 或编译器。程序未做代码签名。可在 PowerShell 运行 `Get-FileHash .\PortSwitch-SR-Windows-x64.exe -Algorithm SHA256`，与同一版本的 `SHA256SUMS.txt` 核对。原始研究轨迹不随程序分发。
+
+## dev22 共享图导出
+
+选择「VSC」后点击「导出三版规则」。打开 roles.html 查看 1,236 个共享算子。factored/complexity.json 记录提前求值的 30 个乘法，其中 18 个原在固定点可跳过的区段内。计数变化不能直接折算为提速。
+
+导出的 C 和 C++ 在支持 SSE2 的平台成对检查全部输入。编译时定义 `PORTSWITCH_SCALAR_CHECK` 可强制使用标量检查。七个模型的标准接口和原始规则未变。[对照数据](../docs/run25.md) · [上一版下载](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev21)
+
+**请保留原始输入精度。** NPC 原步长历史留出在半精度输入下已有 10 项 X 错误。三种 ANPC 实验模型不适用于无门极续流、闭锁或死区。跨步长和更换门极序列仍超限。
 
 ## dev21 镜像拟合与 ANPC-26
 

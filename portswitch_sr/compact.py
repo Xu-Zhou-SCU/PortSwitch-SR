@@ -305,20 +305,15 @@ def _kernel(model, tables=True, lazy=True, fixed=True, *, short_first=False, cod
         if is_bool:
             flags[i] = e
     # Keep the validated public input, state and resistance ABI.
-    lines = ["#include <math.h>", "#include <float.h>", "#ifdef __cplusplus",
-             'extern "C" {', "#endif",
-             f"/* {len(model['inputs'])} input values and {len(outputs)} states in rules.csv order. */",
-             "int step(const double *x, int *s) {",
-             "    if (!x || !s) return 1;",
-             "    int invalid = 0;"]
-    # A multiple-of-four prefix lets the compiler vectorize the reduction
-    # without reading beyond the supplied array. Validate the tail separately.
+    lines = ["#include <math.h>", "#include <float.h>"]
     count = len(model['inputs'])
-    bulk = count - count % 4
-    for start, stop in ((0, bulk), (bulk, count)):
-        if stop > start:
-            lines.append(f"    for (int i={start}; i<{stop}; ++i) invalid |= !(fabs(x[i]) <= DBL_MAX);")
-    lines.append("    if (invalid) return 1;")
+    if 8 <= count <= 96:
+        lines.extend(['#if ' + _SSE2, '#include <emmintrin.h>', '#endif'])
+    lines.extend(["#ifdef __cplusplus", 'extern "C" {', "#endif",
+                  f"/* {count} input values and {len(outputs)} states in rules.csv order. */",
+                  "int step(const double *x, int *s) {",
+                  "    if (!x || !s) return 1;"])
+    lines.extend(_input_check(count))
     for data, name in arrays.items():
         rows = [', '.join(data[j:j+12]) for j in range(0, len(data), 12)]
         lines.append('    static const double '+name+'[] = {'+',\n        '.join(rows)+'};')
@@ -367,6 +362,64 @@ def _pack_shared(model):
                 rules=[values[k] for k in outputs])
 
 
+_SSE2 = ('!defined(PORTSWITCH_SCALAR_CHECK) && '
+         '(defined(__SSE2__) || defined(_M_X64))')
+
+
+def _input_check(count):
+    """Check every input, including unused columns, without padding or overread."""
+    lines = []
+    vector = 8 <= count <= 96
+    if vector:
+        lines.extend(['#if ' + _SSE2, '    const __m128d sign_mask = _mm_set1_pd(-0.0);',
+                      '    const __m128d limit = _mm_set1_pd(DBL_MAX);',
+                      '    __m128d bad0 = _mm_setzero_pd(), bad1 = _mm_setzero_pd();'])
+        # Compare unordered as well as greater than DBL_MAX. Two independent
+        # reductions avoid serializing every pair of inputs on a single mask.
+        for j in range(count // 2):
+            mask = 'bad' + str(j % 2)
+            pair = f'_mm_andnot_pd(sign_mask, _mm_loadu_pd(x+{2*j}))'
+            lines.append(f'    {mask} = _mm_or_pd({mask}, _mm_cmpnle_pd({pair}, limit));')
+        lines.append('    if (_mm_movemask_pd(_mm_or_pd(bad0, bad1))) return 1;')
+        if count % 2:
+            lines.append(f'    if (!(fabs(x[{count-1}]) <= DBL_MAX)) return 1;')
+        lines.append('#else')
+    lines.append('    int invalid = 0;')
+    bulk = count - count % 4
+    for start, stop in ((0, bulk), (bulk, count)):
+        if stop > start:
+            lines.append(f"    for (int i={start}; i<{stop}; ++i) invalid |= !(fabs(x[i]) <= DBL_MAX);")
+    lines.append("    if (invalid) return 1;")
+    if vector:
+        lines.append('#endif')
+    return lines
+
+
+def _folded_kernel(model, source, report):
+    from .literal_select import fold_select
+    folded, proof = fold_select(model)
+    if not proof:
+        return model, source, report
+    repeated = report['repeated_nodes']
+    removed = 0
+    if repeated:
+        nodes, outputs = _graph(model)
+        match = _repeat(nodes, outputs, _tables(nodes, wide=True))
+        if not match or match[1]-match[0] != repeated:
+            return model, source, report
+        removed = sum(match[0] < item['root'] <= match[1] for item in proof)
+    for candidate in (_pack_shared(folded), folded):
+        code, info = _kernel(candidate, coded=True, wide=bool(repeated),
+                             short_first=not repeated)
+        # Count only roots actually folded inside the original repeated segment.
+        if repeated and (not info['repeated_nodes'] or
+                         info['repeated_nodes'] + removed < repeated or
+                         info['coefficients'] > 4096):
+            continue
+        return candidate, code, dict(info, literal_folds=len(proof), folded_repeats=removed)
+    return model, source, report
+
+
 def factored_kernel(reduced):
     """Try Boolean sharing and preserve any proven fixed-point shortcuts."""
     from .boolean_reuse import reuse_booleans
@@ -404,8 +457,8 @@ def factored_kernel(reduced):
         source, info = _kernel(reduced, coded=True, wide=True)
         if (info['repeated_nodes'] >= initial['repeated_nodes']
                 and info['coefficients'] <= 4096):
-            return reduced, source, info
-    return reduced, prior, initial
+            return _folded_kernel(reduced, source, info)
+    return _folded_kernel(reduced, prior, initial)
 
 
 def compact_export(model, directory, *, factor=False):

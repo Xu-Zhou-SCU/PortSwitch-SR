@@ -4,9 +4,11 @@
 
 Discover explicit converter switching rules from recorded port responses. This research preview provides a shared Python trainer, a PySR backend, four newly fitted models and portable scalar kernels. The same search code handles different numbers of gates and switch groups. Each fit learns its own expressions.
 
-## [Download the Windows x64 application](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev21)
+## [Download the Windows x64 application](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev22)
 
 Open the standalone executable and click **运行内置示例** for an offline demonstration. The Chinese-language desktop app includes four standard rulesets, three experimental alternatives, CSV and NPZ input, Boolean fitting, per-device replay and four-language export. See the [desktop guide](desktop/README.md) for input formats and build instructions.
+
+**[Preview dev22 and Run 25](docs/run25.md)** fold 30 constant products out of the storage VSC graph and check pairs of inputs in native exports. ANPC-26 took 15.38 ns per step versus 23.11 ns with dev21 on the same 49-column interface. Folding alone did not accelerate the VSC kernel. All seven bundled rules produced identical states across the old and new exports on the recorded development and historical data. NPC had 3 conduction errors with the original inputs and 10 with half-precision histories, outside tolerance. [Compare costs and operation counts](https://xu-zhou-scu.github.io/PortSwitch-SR/#bench) · [Previous executable](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev21).
 
 **[Preview dev21 and Run 24](docs/run24.md)** add ANPC-26 and a mirror fitting command. A signed current interval shared by S5 and S6 reduces the shared graph from 39 to 26 operations. The hand-derived reference uses 49. Standard interface times were similar to ANPC-39. Each seed and replay mode recorded zero X errors on the 24,000 historical decisions. With half-precision inputs, three-state errors fell from 31 to 1. Original precision still produced one error. [Explore both mirrored pairs](https://xu-zhou-scu.github.io/PortSwitch-SR/#mirror).
 

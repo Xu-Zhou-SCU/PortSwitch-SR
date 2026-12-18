@@ -510,7 +510,7 @@
     if (!items.length) return;
     panel.hidden = false;
     panel.append(el('h3', '', '冻结后复核 · 历史数据'));
-    panel.append(el('p', '', '前六项核对 dev21 的精简与共享导出，先列四个原步长留出，再列两个迁移。两种导出的预测相同。随后两项比较 ANPC-39 与 ANPC-26 的两个种子。下方保留历轮结果。独立激励仍缺。'));
+    panel.append(el('p', '', '前六项核对 dev22 的精简与共享导出，先列四个原步长留出，再列两个迁移。两种导出的预测相同。随后 38 项按原精度为对照，列出历史留出各输入精度与 ANPC 实验模型。S 按单步 / 递推排列。NPC 半精度 10 错，超限。下方保留历轮结果。独立激励仍缺。'));
     for (const item of items) {
       const card = el('article', 'replay-card');
       const step = measuredReplay(item, 'step');
@@ -725,6 +725,25 @@
       draw();
     });
     draw();
+  }
+  function changeMeasure() {
+    const key = find('measure').value;
+    for (const group of document.querySelectorAll('.bench-grid article')) {
+      const rows = [...group.querySelectorAll('.bar-result')];
+      const values = rows.map(row => Number(row.dataset[key].replaceAll(',', '')));
+      const max = Math.max(...values);
+      rows.forEach((row, i) => {
+        row.textContent = row.dataset[key];
+        row.previousElementSibling.querySelector('i').style.width = (100 * values[i] / max) + '%';
+      });
+    }
+    find('measure-note').textContent = key === 'time'
+      ? '每个拓扑内独立缩放，越短越快。每步输出全部器件，包含完整输入检查。30 轮取中位数，不含网络求解。'
+      : '每个拓扑内独立缩放，越短越简洁。共用子表达式只计一次。输入、常数与对偶引用不计作算子。';
+  }
+  if (find('measure')) {
+    find('measure').addEventListener('change', changeMeasure);
+    changeMeasure();
   }
   mirrorDemo();
   render({});

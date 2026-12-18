@@ -2,6 +2,14 @@
 
 本版本只处理 PortSwitch-SR。目标是让不同换流器共用一套符号回归程序。拓扑差异由输入列、门极配置和对称置换描述，各自得到一组显式表达式。论文中的历史模型和本仓库中新训练的模型需要分别评价。
 
+## 第 25 轮 · 化简常量分支并加速输入检查
+
+[下载 dev22](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev22) · [对比耗时和算子数](https://xu-zhou-scu.github.io/PortSwitch-SR/#bench) · [实测与限制](docs/run25.md)
+
+储能 VSC 共享图从 1,266 减到 1,236 个算子。化简本身未显示稳定提速。更新输入校验后，ANPC-26 在全部 49 列接口上的单步中位数从 23.11 降到 15.38 ns。该模型只适用于原控制 50 μs，不能用于死区、闭锁或无门极续流。
+
+七个内置模型的原始规则不变。NPC 原精度历史留出错 3 项，半精度 10 项超限。独立激励、论文完整划分及闭环 RMSE 尚待验证。
+
 ## 第 24 轮 · 镜像电流区间
 
 [下载 dev21](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev21) · [器件对互动演示](https://xu-zhou-scu.github.io/PortSwitch-SR/#mirror) · [同口径计时与复现](docs/run24.md)

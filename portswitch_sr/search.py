@@ -110,7 +110,7 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
         x_rebalance=False, x_open_path=False, x_open_mode='base', x_path_response='off',
         x_series_trial='off', x_coupled='off', x_reconstruct=False, x_persistence='off',
         x_underflow='off', dual_atoms=False, relative_rates='off', role_pool='off',
-        prune_roles='off', path_pairs='off', vi_order='off'):
+        prune_roles='off', path_pairs='off', vi_order='off', link_modes='off'):
     """Fit only training traces, reserving chronological windows for validation."""
     if min(steps, iterations, residual_steps) < 0 or width < 1 or max_depth < 8:
         raise ValueError("Invalid search budget")
@@ -150,6 +150,8 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
     validate_pool(role_pool, symmetries)
     from .vi_order import validate_vi, vi_atoms
     validate_vi(vi_order, role_pool, symmetries)
+    from .link_modes import validate_link, link_atoms
+    validate_link(link_modes, role_pool, symmetries)
     from .orbit_prune import prune, validate_pruning
     validate_pruning(prune_roles, symmetries)
     from .path_pairs import pair_paths, validate_paths
@@ -250,6 +252,15 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
         pooled = pool_roles(jobs, mappings, bits, len(data.X), role_pool,
                             steps, width, max_depth, atoms)
 
+        if link_modes != 'off':
+            # Run a second beam to avoid displacing the original proposal.
+            with np.errstate(over='raise', invalid='raise'):
+                extra = [(bits(e), e) for e in link_atoms(
+                    data.names, [order for _, order in mappings], x_rails, link_modes)
+                         if depth(e) <= max_depth]
+                linked = pool_roles(jobs, mappings, bits, len(data.X), role_pool,
+                                    steps, width, max_depth, atoms+extra, shield=True)
+
     chosen, report = {}, {}
     for (j, task), (tr, va, truth, pool) in jobs.items():
         scores = []
@@ -269,6 +280,9 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
                                              r['fit_errors'], r['nodes']))
         if role_pool != 'off' and task == 'on':
             selected, pooled_stats = pooled(j, selected)
+            if link_modes != 'off':
+                selected, decision = linked(j, selected)
+                pooled_stats['link_modes'] = dict(atoms=len(extra), **decision)
         chosen[j,task] = selected['expr']
         report[f'{data.channels[j]}.{task}'] = {
             "fit":tr.bit_count(),"validation":va.bit_count(),
@@ -406,6 +420,8 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
         model['search']['role_pool'] = role_pool
     if vi_order != 'off':
         model['search']['vi_order'] = vi_order
+    if link_modes != 'off':
+        model['search']['link_modes'] = link_modes
     if relative_rates != 'off':
         model['search']['relative_rates'] = relative_rates
     if dual_atoms:
