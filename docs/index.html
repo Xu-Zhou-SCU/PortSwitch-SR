@@ -54,14 +54,33 @@
     <noscript>请开启 JavaScript 以查看模型核验结果与项目进度。</noscript>
     <div id="notice" role="status"></div>
     <aside class="desktop">
-      <div><strong>PortSwitch-SR 桌面版</strong><span>Windows x64 · dev23 · 录波与门极检查 · 无需安装 Python</span></div>
+      <div><strong>PortSwitch-SR 桌面版</strong><span>Windows x64 · dev24 · 对称核验报告 · 无需安装 Python</span></div>
       <a href="./symmetry.html">dev15 拓扑对偶与耗时 →</a>
-      <a href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev23" target="_blank" rel="noopener noreferrer">下载与校验 ↗</a>
+      <a href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev24" target="_blank" rel="noopener noreferrer">下载与校验 ↗</a>
     </aside>
+
+    <section class="panel" id="duality" aria-labelledby="duality-title" hidden>
+      <div class="head">
+        <h2 id="duality-title">器件互换后，哪些判据仍然成立？</h2>
+        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run27.md">核验方法 ↗</a>
+      </div>
+      <div class="lab-tools">
+        <label>内置模型 <select id="duality-model"></select></label>
+        <label>器件映射 <select id="duality-map"></select></label>
+        <label id="orientation-control">旋转方向 <select id="duality-direction">
+          <option value="direct">直接换位</option><option value="oriented">同步校正</option>
+        </select></label>
+      </div>
+      <p class="key" id="duality-context"></p>
+      <div id="duality-cards" class="op-grid" aria-live="polite"></div>
+      <p class="key" id="duality-detail"></p>
+      <p class="key">按器件序号列出各位置对应的新器件。门极、电流极性和历史量同步变换，输出映回原序。X 只看是否导通，S 还区分二极管与 IGBT。预测相同仍可能和标签不符。数据来自原精度开发录波单步回放，不含恒等映射。<a class="study" href="#bench">比较耗时与算子数 ↓</a></p>
+    </section>
+
 
     <section class="panel" id="phase" aria-labelledby="phase-title">
       <div class="head">
-        <h2 id="phase-title">储能 VSC · 哪些变换保留了导通判据？</h2>
+        <h2 id="phase-title">第 26 轮 · 储能 VSC 半精度重建</h2>
         <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run26.md">验证方法 ↗</a>
       </div>
       <div class="lab-tools">
@@ -109,28 +128,28 @@
       </div>
       <div class="bench-grid">
         <article><h3>TNPC</h3>
-          <div class="bar-row"><span>dev22</span><div><i style="width:99.10%"></i></div><b class="bar-result" data-time="93.51" data-ops="779">93.51</b></div>
-          <div class="bar-row"><span>dev23</span><div><i style="width:100.00%"></i></div><b class="bar-result" data-time="94.36" data-ops="779">94.36</b></div>
-          <div class="bar-row"><span>论文对照</span><div><i style="width:19.30%"></i></div><b class="bar-result" data-time="18.21" data-ops="51">18.21</b></div>
+          <div class="bar-row"><span>dev23</span><div><i style="width:100.00%"></i></div><b class="bar-result" data-time="103.63" data-ops="779">103.63</b></div>
+          <div class="bar-row"><span>dev24</span><div><i style="width:86.46%"></i></div><b class="bar-result" data-time="89.60" data-ops="769">89.60</b></div>
+          <div class="bar-row"><span>论文对照</span><div><i style="width:19.84%"></i></div><b class="bar-result" data-time="20.56" data-ops="51">20.56</b></div>
         </article>
         <article><h3>NPC</h3>
-          <div class="bar-row"><span>dev22</span><div><i style="width:100.00%"></i></div><b class="bar-result" data-time="115.49" data-ops="1,081">115.49</b></div>
-          <div class="bar-row"><span>dev23</span><div><i style="width:95.64%"></i></div><b class="bar-result" data-time="110.46" data-ops="1,081">110.46</b></div>
-          <div class="bar-row"><span>论文对照</span><div><i style="width:32.27%"></i></div><b class="bar-result" data-time="37.27" data-ops="199">37.27</b></div>
+          <div class="bar-row"><span>dev23</span><div><i style="width:100.00%"></i></div><b class="bar-result" data-time="109.10" data-ops="1,081">109.10</b></div>
+          <div class="bar-row"><span>dev24</span><div><i style="width:98.02%"></i></div><b class="bar-result" data-time="106.93" data-ops="1,062">106.93</b></div>
+          <div class="bar-row"><span>论文对照</span><div><i style="width:32.25%"></i></div><b class="bar-result" data-time="35.19" data-ops="199">35.19</b></div>
         </article>
         <article><h3>ANPC</h3>
-          <div class="bar-row"><span>dev22</span><div><i style="width:97.13%"></i></div><b class="bar-result" data-time="16.43" data-ops="105">16.43</b></div>
-          <div class="bar-row"><span>dev23</span><div><i style="width:98.56%"></i></div><b class="bar-result" data-time="16.67" data-ops="105">16.67</b></div>
-          <div class="bar-row"><span>论文对照</span><div><i style="width:100.00%"></i></div><b class="bar-result" data-time="16.91" data-ops="49">16.91</b></div>
+          <div class="bar-row"><span>dev23</span><div><i style="width:98.94%"></i></div><b class="bar-result" data-time="20.88" data-ops="105">20.88</b></div>
+          <div class="bar-row"><span>dev24</span><div><i style="width:99.17%"></i></div><b class="bar-result" data-time="20.93" data-ops="98">20.93</b></div>
+          <div class="bar-row"><span>论文对照</span><div><i style="width:100.00%"></i></div><b class="bar-result" data-time="21.11" data-ops="49">21.11</b></div>
         </article>
         <article><h3>储能 VSC</h3>
-          <div class="bar-row"><span>dev22</span><div><i style="width:99.56%"></i></div><b class="bar-result" data-time="192.05" data-ops="1,236">192.05</b></div>
-          <div class="bar-row"><span>dev23</span><div><i style="width:100.00%"></i></div><b class="bar-result" data-time="192.90" data-ops="1,236">192.90</b></div>
-          <div class="bar-row"><span>论文对照</span><div><i style="width:25.68%"></i></div><b class="bar-result" data-time="49.54" data-ops="232">49.54</b></div>
+          <div class="bar-row"><span>dev23</span><div><i style="width:100.00%"></i></div><b class="bar-result" data-time="203.61" data-ops="1,236">203.61</b></div>
+          <div class="bar-row"><span>dev24</span><div><i style="width:96.83%"></i></div><b class="bar-result" data-time="197.16" data-ops="1,228">197.16</b></div>
+          <div class="bar-row"><span>论文对照</span><div><i style="width:26.38%"></i></div><b class="bar-result" data-time="53.72" data-ops="232">53.72</b></div>
         </article>
       </div>
       <p class="key" id="measure-note" aria-live="polite">每个拓扑内独立缩放，越短越快。每步输出全部器件，包含完整输入检查。30 轮取中位数，不含网络求解。</p>
-      <p class="key">两版共享图与 C 内核相同，时间差反映测量波动。TNPC 使用拟合阈值的 GateTreeV2，其余为手工同步对照。<a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run26.md">误差与计时方法 ↗</a></p>
+      <p class="key">TNPC 单步中位数下降 13.5%，ANPC 用时相近。测得的时间受编译与运行环境影响。TNPC 使用拟合阈值的 GateTreeV2，其余为手工同步对照。<a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run27.md">误差与计时方法 ↗</a></p>
     </section>
 
     <section class="panel" id="mirror" aria-labelledby="anpc-exp">
@@ -170,51 +189,51 @@
     <section class="panel" id="software" aria-labelledby="dev-title">
       <div class="head">
         <h2 id="dev-title">内置模型 · 对偶关系与算子数</h2>
-        <span>dev23　点击各模型的引用数查看对偶报告</span>
-        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run26.md" target="_blank" rel="noopener noreferrer">实测与限制 ↗</a>
+        <span>dev24　点击各模型的引用数查看对偶报告</span>
+        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run27.md" target="_blank" rel="noopener noreferrer">实测与限制 ↗</a>
       </div>
       <div class="op-grid">
         <article>
           <h3>TNPC<span>5 μs</span></h3>
-          <strong>779 <small>个算子</small></strong>
-          <div class="op-line" aria-hidden="true"><i style="width:6.547%"></i></div>
-          <p>对照 18.2 · 默认 94.4 ns</p>
+          <strong>769 <small>个算子</small></strong>
+          <div class="op-line" aria-hidden="true"><i style="width:6.632%"></i></div>
+          <p>对照 20.6 · 默认 89.6 ns</p>
           <p>留出 X 错误 <b>3</b> / 240,000</p>
-          <a class="role-link" href="./roles-tnpc.html" target="_blank" rel="noopener noreferrer">109 个严格角色引用 ↗</a>
+          <a class="role-link" href="./roles-tnpc.html" target="_blank" rel="noopener noreferrer">115 个严格角色引用 ↗</a>
         </article>
         <article>
           <h3>NPC<span>10 μs</span></h3>
-          <strong>1,081 <small>个算子</small></strong>
-          <div class="op-line" aria-hidden="true"><i style="width:18.409%"></i></div>
-          <p>对照 37.3 · 默认 110.5 ns</p>
+          <strong>1,062 <small>个算子</small></strong>
+          <div class="op-line" aria-hidden="true"><i style="width:18.738%"></i></div>
+          <p>对照 35.2 · 默认 106.9 ns</p>
           <p>留出 X 错误 <b>3</b> / 119,994</p>
-          <a class="role-link" href="./roles-npc.html" target="_blank" rel="noopener noreferrer">157 个严格角色引用 ↗</a>
+          <a class="role-link" href="./roles-npc.html" target="_blank" rel="noopener noreferrer">158 个严格角色引用 ↗</a>
         </article>
         <article>
           <h3>ANPC<span>50 μs</span></h3>
-          <strong>105 <small>个算子</small></strong>
-          <div class="op-line" aria-hidden="true"><i style="width:46.667%"></i></div>
-          <p>对照 16.9 · 默认 16.7 ns</p>
+          <strong>98 <small>个算子</small></strong>
+          <div class="op-line" aria-hidden="true"><i style="width:50.000%"></i></div>
+          <p>对照 21.1 · 默认 20.9 ns</p>
           <p>留出 X 错误 <b>0</b> / 24,000</p>
-          <a class="role-link" href="./roles-anpc.html" target="_blank" rel="noopener noreferrer">12 个严格角色引用 ↗</a>
+          <a class="role-link" href="./roles-anpc.html" target="_blank" rel="noopener noreferrer">11 个严格角色引用 ↗</a>
         </article>
         <article>
           <h3>储能 VSC<span>50 μs</span></h3>
-          <strong>1,236 <small>个算子</small></strong>
-          <div class="op-line" aria-hidden="true"><i style="width:18.770%"></i></div>
-          <p>对照 49.5 · 默认 192.9 ns</p>
+          <strong>1,228 <small>个算子</small></strong>
+          <div class="op-line" aria-hidden="true"><i style="width:18.893%"></i></div>
+          <p>对照 53.7 · 默认 197.2 ns</p>
           <p>留出 X 错误 <b>5</b> / 395,964</p>
-          <a class="role-link" href="./roles-vsc.html" target="_blank" rel="noopener noreferrer">245 个严格角色引用 ↗</a>
+          <a class="role-link" href="./roles-vsc.html" target="_blank" rel="noopener noreferrer">232 个严格角色引用 ↗</a>
         </article>
       </div>
-      <p class="key">默认模型与论文对照均按本轮共享图生成 C 代码。共 3,201 个默认算子，与 dev22 的所有已核验输出一致。卡片耗时按论文对照 → 默认模型排列，色条为对照算子数占默认算子数的比例。开发录波上轮换 30 轮，取单步 C 内核中位数，不含电网求解。NPC 跨步长和储能 VSC 换门极仍超限。</p>
+      <p class="key">默认模型与论文对照均按本轮共享图生成 C 代码。共 3,157 个默认算子，与 dev23 的所有已核验输出一致。卡片耗时按论文对照 → 默认模型排列，色条为对照算子数占默认算子数的比例。开发录波上轮换 30 轮，取单步 C 内核中位数，不含电网求解。NPC 跨步长和储能 VSC 换门极仍超限。</p>
     </section>
 
     <section id="round" class="panel" hidden aria-labelledby="round-title">
       <div class="head">
         <h2 id="round-title">本轮开发集 · X 错误</h2>
         <span id="round-label"></span>
-        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run26.md" target="_blank" rel="noopener noreferrer">方法与限制 ↗</a>
+        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run27.md" target="_blank" rel="noopener noreferrer">方法与限制 ↗</a>
       </div>
       <div id="comparison"></div>
       <div class="key" id="comparison-note"></div>
@@ -228,7 +247,7 @@
       </details>
       <details id="round-history" hidden>
         <summary>历轮 X 错误与零错通道保护</summary>
-        <p>每列为一次整组交叉验证。选择错误数查看对应轮次的工况和器件。最右列统计本轮原预算零错且导通短式筛选后仍零错的工况与器件组合。第 26 轮四类模型均核验种子 97 和 211。</p>
+        <p>每列为一次整组交叉验证。选择错误数查看对应轮次的工况和器件。最右列统计本轮原预算零错且按零值分支简化后仍零错的工况与器件组合。第 27 轮四类模型均核验种子 97 和 211。</p>
         <table aria-label="各轮每个种子的 X 错误数"></table>
       </details>
     </section>

@@ -8,6 +8,7 @@ import re
 
 import numpy as np
 
+from .audit import compare_x
 from .physics import predict
 from .search import permute
 
@@ -136,9 +137,12 @@ def audit_symmetry(model, data, *, calibration=None):
             adjusted, meta = reorient_modal(model, calibration, row['channels'])
             corrected = pred if meta['orientation'] == 1 else predict(adjusted, transformed)[:, undo]
             row['oriented'] = dict(**meta, **_disagreement(base, corrected, data.y))
+            row['oriented']['conduction'] = compare_x(
+                data.y, base, corrected, data.channels, data.group)
             row['oriented']['by_channel'] = {
                 k: _disagreement(base[:, j], corrected[:, j], data.y[:, j])
                 for j, k in enumerate(data.channels)}
+        row['conduction'] = compare_x(data.y, base, pred, data.channels, data.group)
         row.update(_disagreement(base, pred, data.y))
         row['by_channel'] = {k: _disagreement(base[:, j], pred[:, j], data.y[:, j])
                              for j, k in enumerate(data.channels)}

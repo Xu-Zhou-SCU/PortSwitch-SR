@@ -492,3 +492,10 @@ footer { padding-block: 24px 36px; justify-content: space-between; gap: 8px; col
 .phase-results strong { display: block; margin: 4px 0; font-size: 21px; }
 .phase-results p { font-size: 14px; color: var(--muted); }
 @media (max-width: 760px) { .phase-results { grid-template-columns: 1fr; } }
+
+#duality .lab-tools label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+#duality [hidden] { display: none; }
+#duality .lab-tools select { min-width: 0; }
+#duality-context { padding-block: 4px 14px; }
+#duality-detail { font-weight: 600; color: var(--ink); padding-bottom: 0; }
+#duality-cards strong { white-space: normal; overflow-wrap: anywhere; }

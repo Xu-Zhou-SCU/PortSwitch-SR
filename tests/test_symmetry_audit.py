@@ -57,6 +57,34 @@ class TestSymmetryAudit(unittest.TestCase):
         self.assertEqual(result['groups'], 2)
         np.testing.assert_array_equal(data.X, original)
 
+    def test_conduction_by_group_and_channel(self):
+        from portswitch_sr.symmetry_report import write_report
+        import csv
+        import tempfile
+        from pathlib import Path
+
+        model, data = example()
+        data.y[::2, 0] = 2
+        data.y[::2, 1] = 1
+        data = replace(data, group=np.where(data.group == 0, '=1+1', 'b'))
+        result = audit_symmetry(dict(model, rules=[1, 0]), data)
+        dual = result['candidates'][1]['conduction']
+        self.assertEqual((dual['false_on'], dual['false_off']), (32, 32))
+        self.assertEqual((dual['fixed'], dual['regressed']), (64, 64))
+        self.assertEqual(dual['by_group']['=1+1']['by_channel']['S1']['fixed'], 16)
+        with tempfile.TemporaryDirectory() as tmp:
+            write_report(tmp, result)
+            with (Path(tmp)/'symmetry_groups.csv').open(encoding='utf-8-sig', newline='') as f:
+                rows = list(csv.DictReader(f))
+            self.assertEqual(len(rows), 8)
+            self.assertEqual({v['group'] for v in rows}, {'group==1+1', 'group=b'})
+            self.assertEqual(sum(int(v['fixed']) for v in rows), 64)
+            with self.assertRaises(FileExistsError):
+                write_report(tmp, result)
+        del dual['by_group']['b']
+        with tempfile.TemporaryDirectory() as tmp, self.assertRaises(ValueError):
+            write_report(tmp, result)
+
     def test_pair_permutations_and_reference_reversals(self):
         model, data = example(True)
         result = audit_symmetry(model, data)

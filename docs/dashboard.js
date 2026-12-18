@@ -510,16 +510,17 @@
     if (!items.length) return;
     panel.hidden = false;
     panel.append(el('h3', '', '冻结后复核 · 历史数据'));
-    panel.append(el('p', '', '前 12 项比较电流单精度与原精度或直接半精度。随后 42 项核对七个内置模型的六类输入，另 6 项复核储能 VSC 半精度重建与试算。NPC 直接半精度 10 错，超限。历轮记录继续保留。独立激励仍缺。'));
+    panel.append(el('p', '', '第 27 轮前六项比较同口径论文对照与 dev24，单步与递推分别取基准。其后依次核对储能 VSC 半精度按需复核、版本变化、七个内置模型的六类输入及冻结复训结果。NPC 直接半精度错 10 项，超限。历史数据已多轮使用，独立激励待核。'));
     for (const item of items) {
       const card = el('article', 'replay-card');
-      const step = measuredReplay(item, 'step');
-      const feedback = measuredReplay(item, 'feedback');
+      const before = mode => item.prior === undefined ? item.before : item.prior?.[mode];
+      const step = measuredReplay({ ...item, before: before('step') }, 'step');
+      const feedback = measuredReplay({ ...item, before: before('feedback') }, 'feedback');
       card.append(el('h4', '', item.name + ' · ' + samples(item.labels) + ' 个标签'));
       if (step && feedback) {
-        for (const [label, [on, off, fixed, added]] of [['单步', step], ['递推', feedback]]) {
+        for (const [mode, label, [on, off, fixed, added]] of [['step', '单步', step], ['feedback', '递推', feedback]]) {
           const line = el('div', 'replay-line', label);
-          line.append(el('strong', grade(on + off), samples(item.before) + ' → ' + samples(on + off)));
+          line.append(el('strong', grade(on + off), samples(before(mode)) + ' → ' + samples(on + off)));
           line.append(el('span', '', '修复 ' + samples(fixed) + '　新增 ' + samples(added)));
           card.append(line);
         }
@@ -710,7 +711,69 @@
   }
 
 
+  function updateDuality(data) {
+    const panel = find('duality');
+    if (!panel) return;
+    panel.hidden = true;
+    const all = data.symmetries;
+    const model = find('duality-model'), map = find('duality-map'), direction = find('duality-direction');
+    const names = ['VSC', 'TNPC', 'NPC', 'ANPC', 'ANPC-41', 'ANPC-39', 'ANPC-26'];
+    if (!names.every(n => list(all?.[n]?.variants).length)) return;
+    const previous = model.value;
+    model.replaceChildren(...names.map(n => new Option(n === 'VSC' ? '储能 VSC' : n, n)));
+    if (names.includes(previous)) model.value = previous;
+    function draw() {
+      const c = all[model.value];
+      const v = c.variants[Number(map.value)];
+      const key = c.oriented ? direction.value : 'direct';
+      const t = v[key], totals = c[key], base = c.baseline;
+      const grid = find('duality-cards');
+      grid.replaceChildren();
+      find('duality-detail').textContent = '';
+      const complete = t && totals && [c.labels, c.nonidentity, c.groups, totals.x_equal, totals.s_equal,
+        base.x_errors, base.s_errors, t.x_diff, t.s_diff, t.x_errors, t.s_errors, t.false_on, t.false_off,
+        t.fixed, t.regressed].every(validCount) && c.nonidentity === c.variants.length &&
+        t.false_on + t.false_off === t.x_errors && base.x_errors - t.fixed + t.regressed === t.x_errors;
+      if (!complete) {
+        find('duality-context').textContent = '核验记录不完整，待复核。';
+        return;
+      }
+      find('duality-context').textContent = c.groups + ' 个开发工况 · ' + samples(c.labels) +
+        ' 个器件时刻　当前方式下，' + totals.x_equal + ' / ' + c.nonidentity + ' 种映射保持 X，' +
+        totals.s_equal + ' / ' + c.nonidentity + ' 种保持 S。';
+      const pair = (a,b) => samples(a) + ' → ' + samples(b);
+      function item(title, number, note) {
+        const card = el('article');
+        card.append(el('h3', '', title), el('strong', '', number), el('p', '', note));
+        grid.append(card);
+      }
+      item('导通预测变化', samples(t.x_diff), t.x_diff ? '与原模型的 X 不同' : '全部导通判定相同');
+      item('三态预测变化', samples(t.s_diff), '仅路径改变 ' + samples(t.s_diff - t.x_diff) + ' 次');
+      item('对标签 · X 错误', pair(base.x_errors,t.x_errors), '误导通 ' + samples(t.false_on) + '　漏导通 ' + samples(t.false_off));
+      item('对标签 · S 错误', pair(base.s_errors,t.s_errors), '原模型 → 换位后');
+      find('duality-detail').textContent = '本次换位修复 ' + samples(t.fixed) + ' 项 X，新增 ' +
+        samples(t.regressed) + ' 项。' + (v.orientation === -1 ? '此映射反转相序方向，可切换旋转校正观察差异。' :
+        v.orientation === 1 ? '此映射保持相序方向。' : '该模型没有三相旋转项。');
+    }
+    function choose(keep) {
+      const c = all[model.value];
+      const old = map.value;
+      map.replaceChildren(...c.variants.map((v,i) => new Option(v.channels.join(' · ') +
+        (v.orientation === -1 ? '　反转' : v.orientation === 1 ? '　保持' : ''), String(i))));
+      const reverse = c.variants.findIndex(v => v.orientation === -1);
+      map.selectedIndex = keep && old && c.variants[Number(old)] ? Number(old) : Math.max(0, reverse);
+      find('orientation-control').hidden = !c.oriented;
+      draw();
+    }
+    model.onchange = () => choose(false);
+    map.onchange = direction.onchange = draw;
+    choose(true);
+    panel.hidden = false;
+  }
+
+
   function render(data) {
+    updateDuality(data);
     updateExperiments(data);
     const repo = find('repo');
     if (/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/?$/i.test(data.repo)) {

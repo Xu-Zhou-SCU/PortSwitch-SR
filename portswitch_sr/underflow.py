@@ -72,14 +72,16 @@ def _series_guard(e, u, other, mode):
     return use
 
 
-def protect(model, env, train, valid, eps, support, mode, *, overrides=None):
+def protect(model, env, train, valid, eps, support, mode, *, overrides=None, zero_guard='off'):
     """Compile a conditional history correction into a portable scalar graph.
 
     The caller must know that exact zeros can represent rounded currents.
     All nonzero measurements, gates, state memory and voltages pass through.
     No use of present electrical solutions or target states.
     """
+    from .zero_guard import validate_zero, rewrite_zero
     validate_underflow(mode)
+    validate_zero(zero_guard, mode)
     report = dict(mode=mode, slopes={})
     if mode == 'off' or eps <= 0 or 'vfvd' not in env:
         return model, report
@@ -157,6 +159,8 @@ def protect(model, env, train, valid, eps, support, mode, *, overrides=None):
         expr = recover(e, u)
         if expr == e:
             return e
+        if zero_guard != 'off':
+            expr = rewrite_zero(expr, model['inputs'], zero_guard)
         key = 'recovered_'+e
         while key in taken:
             key += '_'

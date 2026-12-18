@@ -1,8 +1,18 @@
 # PortSwitch-SR 桌面版
 
-[下载 Windows x64 研究预览](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev23) · [实测与限制](../docs/run26.md) · [逐器件进展](https://xu-zhou-scu.github.io/PortSwitch-SR/#round)
+[下载 Windows x64 研究预览](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev24) · [实测与限制](../docs/run27.md) · [逐器件进展](https://xu-zhou-scu.github.io/PortSwitch-SR/#round)
 
 下载 `PortSwitch-SR-Windows-x64.exe`，双击运行，无需安装 Python、Julia 或编译器。程序未做代码签名。可在 PowerShell 运行 `Get-FileHash .\PortSwitch-SR-Windows-x64.exe -Algorithm SHA256`，与同一版本的 `SHA256SUMS.txt` 核对。原始研究轨迹不随程序分发。
+
+## dev24 对称核验报告
+
+选择一个内置模型和列顺序、步长相符的开发 NPZ，点击「对称核验」，选择新目录。报告只做单步比较，不修改模型。对照结果见[网页](https://xu-zhou-scu.github.io/PortSwitch-SR/#duality)。
+
+- 打开 `symmetry.html` 查看排除恒等映射后的导通与电流路径。先比较对原预测的差异，再核对标签误差。两项都要看。
+- `symmetry.csv` 列出候选的汇总，`symmetry_groups.csv` 按工况、器件和映射列出误导通、漏导通、修复与新增。分组名加 `group=` 前缀。`symmetry.json` 保留详细变换。储能 VSC 支持旋转方向校正。
+- 七个内置模型的原始规则不变。仅在运算图变小时采用等价的零电流条件。输入应保留有符号零，原生代码编译不要开启 fast-math。半精度按需重建未加入桌面推断。
+
+[上一版下载](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev23)
 
 ## dev23 录波与门极检查
 
@@ -14,7 +24,7 @@ NPZ 的输入、时间戳和标签须为实数。缺少时间戳时不核验步�
 
 ## dev22 共享图导出
 
-选择「VSC」后点击「导出三版规则」。打开 roles.html 查看 1,236 个共享算子。factored/complexity.json 记录提前求值的 30 个乘法，其中 18 个原在固定点可跳过的区段内。计数变化不能直接折算为提速。
+选择「VSC」后点击「导出三版规则」。打开 roles.html 查看共享算子，dev24 为 1,228 个。factored/complexity.json 记录提前求值的 30 个乘法，其中 18 个原在固定点可跳过的区段内。计数变化不能直接折算为提速。
 
 导出的 C 和 C++ 在支持 SSE2 的平台成对检查全部输入。编译时定义 `PORTSWITCH_SCALAR_CHECK` 可强制使用标量检查。七个模型的标准接口和原始规则未变。[对照数据](../docs/run25.md) · [上一版下载](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev21)
 

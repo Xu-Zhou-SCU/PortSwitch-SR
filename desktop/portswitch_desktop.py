@@ -31,6 +31,7 @@ from portswitch_sr.search import fit
 from portswitch_sr.compact import compact_export
 from portswitch_sr.simplify import simplify
 from portswitch_sr.symmetry_audit import audit_symmetry
+from portswitch_sr.symmetry_report import write_report
 
 
 MODES = {'one_step': '单步预测', 'feedback': '状态递推'}
@@ -799,12 +800,7 @@ class Desktop:
             result = audit_roles(model, data, bundle)
             folder = create_run(base, 'symmetry')
             write_json(folder/'symmetry.json', result)
-            equal = sum(not row['s_diff'] for row in result['candidates'])
-            text = f"含恒等变换，直接换位有 {equal}/{len(result['candidates'])} 种逐项一致"
-            if bundle == 'VSC':
-                adjusted = sum(not row['oriented']['s_diff'] for row in result['candidates'])
-                text += f"，同步调整相序后 {adjusted}/{len(result['candidates'])} 种一致"
-            return folder, text
+            return folder, write_report(folder, result, bundle)
 
         def done(result):
             self.finish(*result)
@@ -968,6 +964,7 @@ def main():
         result = audit_roles(bundled(name.upper()), data, name.upper())
         Path(output).mkdir(parents=True, exist_ok=False)
         write_json(Path(output)/'symmetry.json', result)
+        write_report(Path(output), result, name.upper())
     elif args.export_bundled:
         name, output = args.export_bundled
         export_bundle(name.upper(), Path(output))

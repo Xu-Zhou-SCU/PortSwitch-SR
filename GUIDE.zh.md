@@ -2,6 +2,14 @@
 
 本版本只处理 PortSwitch-SR。目标是让不同换流器共用一套符号回归程序。拓扑差异由输入列、门极配置和对称置换描述，各自得到一组显式表达式。论文中的历史模型和本仓库中新训练的模型需要分别评价。
 
+## 第 27 轮 · 同一拓扑的器件互换与电流方向
+
+[下载 dev24](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev24) · [交互核验](https://xu-zhou-scu.github.io/PortSwitch-SR/#duality) · [方法、计时与误差](docs/run27.md)
+
+在桌面版选择内置模型和匹配的开发录波，点击「对称核验」。先看识别导通状态的 X，再看区分二极管和 IGBT 的 S。打开 symmetry.html 比较换位前后的结果，使用 symmetry_groups.csv 定位各工况和器件的误导通、漏导通、修复和新增。直接换位在 TNPC、NPC 上分别新增 209、377 项 X 错误，不能直接共用整条规则。储能 VSC 的六种反向映射需要同步校正旋转方向。
+
+四个默认模型的共享算子从 3,201 个降到 3,157 个，原步长历史留出误差未变。跨步长与更换门极仍超限。三相按需重建只作为研究示例。原始录波、独立激励、论文完整协议与闭环复现范围见实验说明。
+
 ## 第 26 轮 · 三相旋转方向和电气历史重建
 
 [下载 dev23](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev23) · [切换相序和桥臂](https://xu-zhou-scu.github.io/PortSwitch-SR/#phase) · [存储精度比较](https://xu-zhou-scu.github.io/PortSwitch-SR/#precision) · [实验与限制](docs/run26.md)

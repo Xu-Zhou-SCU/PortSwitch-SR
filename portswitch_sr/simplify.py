@@ -256,7 +256,7 @@ class Circuit:
         return out
 
 
-def simplify(model):
+def _reduce(model):
     """Return a separate model. Choose by static graph complexity only."""
     best=deepcopy(model)
     def cost(m):
@@ -279,3 +279,37 @@ def simplify(model):
         if rank<baseline:
             best,baseline=trial,rank
     return best
+
+def simplify(model):
+    """Try a guarded finite-input rewrite and retain the smaller exact DAG."""
+    from .zero_guard import rewrite_zero
+    baseline = _reduce(model)
+    if not model.get('bindings'):
+        return baseline
+
+    bindings = []
+    changed = False
+    for key, expr in model['bindings']:
+        trial = expr
+        if isinstance(expr, (list, tuple)) and expr[0] == 'where':
+            # Use a shared outer veto when several alternatives can only
+            # affect zero. A single negative-zero test needs just one ray.
+            nested = isinstance(expr[3], (list, tuple)) and expr[3][0] == 'where'
+            try:
+                trial = rewrite_zero(expr, model['inputs'], 'split' if nested else 'ray')
+            except RecursionError:
+                return baseline
+        changed |= trial is not expr
+        bindings.append([key, trial])
+    if not changed:
+        return baseline
+    try:
+        candidate = _reduce(dict(model, bindings=bindings))
+    except RecursionError:
+        return baseline
+
+    def operations(graph):
+        nodes, _ = _graph(graph)
+        return sum(node[0] not in ('input', 'literal') for node in nodes)
+
+    return candidate if operations(candidate) < operations(baseline) else baseline
