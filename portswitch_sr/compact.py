@@ -14,8 +14,13 @@ from .export import _graph, _c_end, export
 from .simplify import simplify
 
 
-def _tables(nodes):
-    """Find ternary selectors and fold coefficient subgraphs of <=2 states."""
+def _tables(nodes, *, wide=False):
+    """Fold finite coefficients over pairs, or up to six roles in a repeated solve.
+
+    First-use order makes the same coefficient table shareable across
+    permutations of state IDs. Arithmetic operands keep their original order.
+    """
+    budget = 65536
     values = {}
     arithmetic = {'add': operator.add, 'sub': operator.sub, 'mul': operator.mul}
     for k, (op, *args) in enumerate(nodes):
@@ -32,9 +37,14 @@ def _tables(nodes):
             if all(nodes[q][0] == 'literal' for q in leaves):
                 values[k] = ((b[1],), tuple(float(nodes[q][1]) for q in leaves))
         elif (op in arithmetic or op == 'inv') and all(j in values for j in args):
-            roles = tuple(sorted({s for j in args for s in values[j][0]}))
-            if not 1 <= len(roles) <= 2:
+            axes = (s for j in args for s in values[j][0])
+            roles = tuple(dict.fromkeys(axes)) if wide else tuple(sorted(set(axes)))
+            if not 1 <= len(roles) <= (6 if wide else 2):
                 continue
+            if len(roles) > 2:
+                budget -= 3**len(roles)
+                if budget < 0:
+                    return _tables(nodes)
             result = []
             for code in product(range(3), repeat=len(roles)):
                 row = []
@@ -55,6 +65,13 @@ def _tables(nodes):
                 result.append(value)
             else:
                 values[k] = (roles, tuple(result))
+    if wide:
+        # Avoid storing large extra tables for a single literal scale or offset.
+        for i in tuple(values):
+            op, *args = nodes[i]
+            if (len(values[i][0]) > 2 and op in arithmetic
+                    and any(nodes[j][0] == 'literal' for j in args)):
+                del values[i]
     return {k: val for k, val in values.items() if val[0]}
 
 
@@ -105,9 +122,9 @@ def _repeat(nodes, outputs, static):
     return cut, end, list(zip(prev, new)), carry
 
 
-def _kernel(model, tables=True, lazy=True, fixed=True, *, short_first=False, coded=False):
+def _kernel(model, tables=True, lazy=True, fixed=True, *, short_first=False, coded=False, wide=False):
     nodes, outputs = _graph(model)
-    static = _tables(nodes) if tables else {}
+    static = _tables(nodes, wide=wide) if tables else {}
     # A checked inverse cannot disappear unless every ternary input has
     # already passed the same positive-denominator check.
     repeat = _repeat(nodes, outputs, static) if fixed else None
@@ -146,6 +163,18 @@ def _kernel(model, tables=True, lazy=True, fixed=True, *, short_first=False, cod
         return keys[j]
     # States are exact integers in {0, 1, 2}. They are not predicates.
     states = set()
+    checked_states = set()
+    # A comparison against a nonfinite difference needs the original logic.
+    finite = set()
+    if wide:
+        for t, (op, *a) in enumerate(nodes):
+            if (op in ('input', 'literal', 'pos', 'neg', 'gt', 'not', 'and', 'or', 'signbit')
+                    or (op == 'where' and a[1] in finite and a[2] in finite)):
+                finite.add(t)
+
+    def accessible(j):
+        return j in scalars and not (repeat and cut < j <= end and i > end and j not in carry)
+
     signs = dict(add='+', sub='-', mul='*')
     for i, (op, *args) in enumerate(nodes):
         if repeat and i == cut+1:
@@ -185,7 +214,10 @@ def _kernel(model, tables=True, lazy=True, fixed=True, *, short_first=False, cod
             constants = tuple(map(repr, data))
             name = arrays.setdefault(constants, 'lut'+str(len(arrays)))
             index = key(axes[0])
-            if len(axes) == 2:
+            if wide:
+                for axis in axes[1:]:
+                    index = '(3*' + index + '+' + key(axis) + ')'
+            elif len(axes) == 2:
                 index = '3*' + index + '+' + key(axes[1])
             e = f'{name}[{index}]'
         elif op == 'input':
@@ -218,6 +250,20 @@ def _kernel(model, tables=True, lazy=True, fixed=True, *, short_first=False, cod
             a = number(args[0])
             body.append(f'    if (!isfinite({a}) || {a} <= 0.) return 1;')
             e = f'(1.0 / {a})'
+        elif (wide and op == 'where' and i in outputs and needed[i] == 1
+              and (not repeat or i > end)
+              and nodes[args[1]] == ('literal', '1.0') and nodes[args[2]][0] == 'where'
+              and args[2] not in static and needed[args[2]] == 1
+              and nodes[nodes[args[2]][3]] == ('literal', '0.0')
+              and all(accessible(k) for k in nodes[args[2]][1:])):
+            # Validate only the selected numeric leaf of where(c,1,where(d,u,0)).
+            # For an invalid u, the sentinel is checked before storing the state.
+            _, cond, leaf, _ = nodes[args[2]]
+            u = number(leaf)
+            val = f'({u} == 2 ? 2 : {u} == 0 ? 0 : {u} == 1 ? 1 : -1)'
+            e = f'({test(args[0])} ? 1 : ({test(cond)} ? {val} : 0))'
+            states.add(i)
+            checked_states.add(i)
         elif op == 'where':
             e = f'({test(args[0])} ? {number(args[1])} : {number(args[2])})'
         else:
@@ -240,6 +286,12 @@ def _kernel(model, tables=True, lazy=True, fixed=True, *, short_first=False, cod
                     e = f'({flags[a]} && !{flags[args[1]]})'
                 else:
                     e = f'({number(a)} > {number(args[1])})'
+            elif (wide and op == 'pos' and nodes[a][0] == 'abs'
+                  and nodes[nodes[a][1]][0] == 'sub'
+                  and all(j in finite and accessible(j) for j in nodes[nodes[a][1]][1:])):
+                # Two finite binary64 numbers differ iff abs(x-y) is positive.
+                u, v = nodes[nodes[a][1]][1:]
+                e = f'({number(u)} != {number(v)})'
             elif op in ('pos', 'neg'):
                 sign = '>' if op == 'pos' else '<'
                 e = f'({number(a)} {sign} 0.0)'
@@ -262,11 +314,14 @@ def _kernel(model, tables=True, lazy=True, fixed=True, *, short_first=False, cod
              f"    for (int i=0; i<{len(model['inputs'])}; ++i) invalid |= !(fabs(x[i]) <= DBL_MAX);",
              "    if (invalid) return 1;"]
     for data, name in arrays.items():
-        lines.append('    static const double '+name+'[] = {'+', '.join(data)+'};')
+        rows = [', '.join(data[j:j+12]) for j in range(0, len(data), 12)]
+        lines.append('    static const double '+name+'[] = {'+',\n        '.join(rows)+'};')
     lines.extend(body)
     for j, idx in enumerate(outputs):
         v = scalars[idx]
-        if idx not in flags and idx not in states:
+        if idx in checked_states:
+            lines.append(f'    if ({v} < 0) return 1;')
+        elif idx not in flags and idx not in states:
             lines.append(f'    if ({v} != 0 && {v} != 1 && {v} != 2) return 1;')
         lines.append(f'    s[{j}] = (int){v};')
     lines.extend(_c_end(len(outputs)))
@@ -326,7 +381,24 @@ def factored_kernel(reduced):
         for model in (_pack_shared(smaller), smaller):
             source, info = _kernel(model, short_first=not initial['repeated_nodes'], coded=True)
             if info['repeated_nodes'] >= initial['repeated_nodes']:
-                return model, source, info
+                reduced, prior, initial = model, source, info
+                break
+
+    from .signed_orders import share_polarity
+    from .branch_facts import restrict_branches
+    candidate = restrict_branches(share_polarity(reduced))
+    if candidate is not reduced:
+        for model in (_pack_shared(candidate), candidate):
+            source, info = _kernel(model, short_first=not initial['repeated_nodes'], coded=True)
+            if info['repeated_nodes'] >= initial['repeated_nodes']:
+                reduced, prior, initial = model, source, info
+                break
+
+    if initial['repeated_nodes']:
+        source, info = _kernel(reduced, coded=True, wide=True)
+        if (info['repeated_nodes'] >= initial['repeated_nodes']
+                and info['coefficients'] <= 4096):
+            return reduced, source, info
     return reduced, prior, initial
 
 

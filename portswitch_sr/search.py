@@ -109,7 +109,8 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
         x_response='off', x_loop='off', x_leakage='off', x_weak_decay=False,
         x_rebalance=False, x_open_path=False, x_open_mode='base', x_path_response='off',
         x_series_trial='off', x_coupled='off', x_reconstruct=False, x_persistence='off',
-        x_underflow='off', dual_atoms=False, relative_rates='off', role_pool='off'):
+        x_underflow='off', dual_atoms=False, relative_rates='off', role_pool='off',
+        prune_roles='off'):
     """Fit only training traces, reserving chronological windows for validation."""
     if min(steps, iterations, residual_steps) < 0 or width < 1 or max_depth < 8:
         raise ValueError("Invalid search budget")
@@ -147,6 +148,8 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
     validate_rails(data.names, x_rails, x_span)
     from .role_pool import pool_roles, validate_pool
     validate_pool(role_pool, symmetries)
+    from .orbit_prune import prune, validate_pruning
+    validate_pruning(prune_roles, symmetries)
     n = len(data.channels)
     valid = data.split(fraction, blocks)
     train = ~valid
@@ -392,4 +395,7 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
     if x_underflow != 'off':
         model, report['underflow'] = protect(model, env, train, valid,
                                               parameters.get('eps_i', 0.), x_support, x_underflow)
+    if prune_roles != 'off':
+        model, report['pruning'] = prune(model, data, symmetries, prune_roles)
+        model['search']['prune_roles'] = prune_roles
     return model, report

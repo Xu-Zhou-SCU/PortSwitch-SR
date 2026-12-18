@@ -195,6 +195,37 @@ print(json.dumps(out))
                                   cwd=tmp, check=True)
             self.assertEqual(json.loads(proc.stdout), predict(model, X).tolist() + [None]*len(invalid))
 
+    def test_selector_order_and_checked_state(self):
+        m = example(["where", ["pos", "a"], 1., ["where", ["neg", "a"], "b", 0.]])
+        source, _ = _kernel(m, coded=True, wide=True)
+        self.assertIn(" < 0) return 1", source)
+        self.check_native(source, m, np.array([[-1., 2.], [-1., 1.], [0., 7.], [1., 8.]]),
+                          [[-1., 3.], [-1., 1.5], [-1., -3.]])
+        m = example(["pos", ["abs", ["sub", "a", "b"]]])
+        tiny = np.nextafter(0., 1.)
+        self.check_native(_kernel(m, wide=True)[0], m,
+                          np.array([[0., -0.], [0., tiny], [1.e308, -1.e308]]))
+
+    def test_all_wide_table_rows(self):
+        names = list('abcdef')
+        weights = [1., 3., 9., 27., 81., 243.]
+        pairs = [["mul", selector(k), w] for k, w in zip(names, weights)]
+        total = 1.
+        for i in [0, 3, 1, 4, 2, 5]:
+            total = ["add", total, pairs[i]]
+        m = dict(inputs=names, channels=["S1", "S2"],
+                 rules=[["gt", ["inv", total], .005], ["gt", total, 256.]])
+        src, stats = _kernel(m, wide=True)
+        self.assertEqual(stats['coefficients'], 1458)
+        self.check_native(src, m, np.array(list(product([0., 1., 2.], repeat=6))))
+        # A single zero in the Cartesian product forbids folding the inverse.
+        bad = ["sub", total, 1.]
+        m['rules'][0] = ["pos", ["inv", bad]]
+        src, _ = _kernel(m, wide=True)
+        self.assertIn('!isfinite', src)
+        self.check_native(src, m, np.ones((1, 6)), [[0.]*6])
+
+
     def test_thresholds_and_signed_tables(self):
         levels = [v for t in (.5, 1.5) for v in (np.nextafter(t, 0.), t, np.nextafter(t, 2.))]
         X = np.array(list(product(levels, repeat=2)))

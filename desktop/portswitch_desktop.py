@@ -96,8 +96,11 @@ def export_sources(model, folder, *, bundle=None):
     if bundle:
         from portswitch_sr.role_report import write_report
         root = Path(sys._MEIPASS) if getattr(sys, 'frozen', False) else Path(__file__).resolve().parent
-        roles = json.loads((root/'role_maps.json').read_bytes())[bundle]
+        roles = json.loads((root/'role_maps.json').read_bytes())[EXPERIMENTS.get(bundle, bundle)]
         write_report(folder, load_model(folder/'factored/model.json'), roles, bundle)
+        if bundle in EXPERIMENTS:
+            with (folder/'SCOPE.txt').open('x', encoding='utf8') as note:
+                note.write(SCOPE+'\n')
     # The C generator already emits extern "C" guards for C++.
     with (target/'model.cpp').open('xb') as handle:
         handle.write((target/'model.c').read_bytes())
@@ -117,7 +120,7 @@ def evaluate(model, data, folder, *, demo=False, same_source=False, bundle=None,
     if model['inputs'] != data.names or model['channels'] != data.channels:
         raise ValueError('模型与轨迹的输入列、输出通道或顺序不一致，请核对同一格式的文件。')
     report = dict(version=__version__, scope='synthetic_demo' if demo else 'supplied_traces',
-                  same_source=bool(same_source), formal_acceptance=False, note=DISCLAIMER,
+                  same_source=bool(same_source), formal_acceptance=False, note=(SCOPE if bundle in EXPERIMENTS else '')+DISCLAIMER,
                   bundled_model=bundle, step_checked=time_ok, nominal_step_us=BUNDLES.get(bundle),
                   rows=len(data.X), channels=data.channels, groups=len(np.unique(data.group)))
     results = {}
@@ -252,14 +255,17 @@ def open_folder(path):
 
 
 
-BUNDLES = {'TNPC': 5, 'NPC': 10, 'ANPC': 50, 'VSC': 50}
+BUNDLES = {'TNPC': 5, 'NPC': 10, 'ANPC': 50, 'VSC': 50, 'ANPC-41': 50}
+EXPERIMENTS = {'ANPC-41': 'ANPC'}
+SCOPE = '实验候选的导通判断等同当前门极，仅验证原控制与步长。不可外推到闭锁或死区。'
 
 
 def bundled(name):
     if name not in BUNDLES:
         raise ValueError('未知内置模型')
     root = Path(sys._MEIPASS) if getattr(sys, 'frozen', False) else Path(__file__).resolve().parent
-    return load_model(root/'models17'/(name+'.json'))
+    folder = 'models22' if name in EXPERIMENTS else 'models17'
+    return load_model(root/folder/(name+'.json'))
 
 
 def audit_roles(model, data, bundle):
@@ -673,8 +679,10 @@ class Desktop:
             if name:
                 info = f'{name}  ·  {BUNDLES[name]} μs'
                 self.dropdown.set(info)
-                self.current.config(text='内置   ·   '+info+'   ·   不支持迁移')
-                self.status.config(text='点击「导出三版规则」查看拓扑对偶报告。评估需匹配的 NPZ。', fg=TEAL)
+                label = '实验' if name in EXPERIMENTS else '内置'
+                self.current.config(text=label+'   ·   '+info+'   ·   不支持迁移')
+                msg = SCOPE if name in EXPERIMENTS else '点击「导出三版规则」查看拓扑对偶报告。评估需匹配的 NPZ。'
+                self.status.config(text=msg, fg=TEAL)
             else:
                 self.current.config(text='已导入   ·   '+short_name([Path(path)]))
                 self.status.config(text='已导入模型，可评估或导出。', fg=TEAL)
@@ -768,6 +776,7 @@ class Desktop:
             '桌面拟合使用 PortSwitch-SR 布尔规则搜索，不需要 Julia。'
             '导出保留原版 export、精简版 compact 和布尔共享版 factored。内置模型另有离线对偶报告 roles.html。对称核验使用训练轨迹，需包含电气量、端口、母线及完整历史。内置模型仅限对应步长与原控制条件，'
             '不支持迁移。NPC 从 10 μs 改到 5 μs、VSC 同步长改变门极均曾出现大量误判。\n\n'
+            'ANPC-41 是另列的实验模型，X 等于本拍门极，仅限原控制。\n\n'
             '报告中的 X 按每种模式的整个评估集计数，容差不等于零错。'+DISCLAIMER,
             parent=self.root)
 
@@ -786,6 +795,7 @@ def gui_test(folder):
     app = Desktop(root, output=folder, testing=True)
     root.update_idletasks()
     initial = [card[0].cget('text') for card in app.cards.values()]
+    report = {}
     actions = []
     errors = []
     ticks = 0
@@ -811,8 +821,26 @@ def gui_test(folder):
             app.buttons['export'].invoke()
             root.after(20, poll)
             return
-        else:
+        elif len(actions) == 2:
             actions.append('export')
+            report['demo_final'] = [card[0].cget('text') for card in app.cards.values()]
+            report['demo_rows'] = len(app.table.get_children())
+            app.dropdown.current(list(BUNDLES).index('ANPC-41'))
+            app.dropdown.event_generate('<<ComboboxSelected>>')
+            root.after(50, poll)
+            return
+        elif len(actions) == 3:
+            actions.append('load-experiment')
+            if app.builtin != 'ANPC-41':
+                errors.append('Failed to select the experimental model')
+            else:
+                app.buttons['export'].invoke()
+                root.after(20, poll)
+                return
+        else:
+            actions.append('export-experiment')
+            if not (app.last/'SCOPE.txt').is_file():
+                errors.append('Missing experiment notice')
         root.quit()
 
     def task_timeout():
@@ -823,13 +851,13 @@ def gui_test(folder):
     root.after(20, poll)
     root.after(60000, task_timeout)
     root.mainloop()
-    report = dict(ok=False, actions=actions, ticks=ticks, errors=errors, initial=initial,
+    report.update(ok=False, actions=actions, ticks=ticks, errors=errors, initial=initial,
                   final=[card[0].cget('text') for card in app.cards.values()],
                   table_rows=len(app.table.get_children()))
     root.destroy()
-    report['ok'] = bool(not errors and actions == ['demo', 'evaluate', 'export']
-                         and initial == ['待核', '待核'] and report['final'] == ['零错', '零错']
-                         and report['table_rows'] == 8 and app.last
+    report['ok'] = bool(not errors and actions == ['demo', 'evaluate', 'export', 'load-experiment', 'export-experiment']
+                         and initial == ['待核', '待核'] and report.get('demo_final') == ['零错', '零错']
+                         and report.get('demo_rows') == 8 and app.last
                          and (app.last/'operations.json').is_file()
                          and all((app.last/sub/p).is_file() for p in LANGUAGES.values()
                                  for sub in ('export', 'compact', 'factored')))

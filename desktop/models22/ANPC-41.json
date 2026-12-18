@@ -1,0 +1,557 @@
+{
+  "format": "portswitch-sr/2",
+  "inputs": [
+    "G1",
+    "G2",
+    "G3",
+    "G4",
+    "G5",
+    "G6",
+    "G1_prev",
+    "G2_prev",
+    "G3_prev",
+    "G4_prev",
+    "G5_prev",
+    "G6_prev",
+    "io_prev",
+    "Udcp1_prev",
+    "Udcn1_prev",
+    "vce1_prev",
+    "vce2_prev",
+    "vce3_prev",
+    "vce4_prev",
+    "vce5_prev",
+    "vce6_prev",
+    "ice1_prev",
+    "ice2_prev",
+    "ice3_prev",
+    "ice4_prev",
+    "ice5_prev",
+    "ice6_prev",
+    "io_prev2",
+    "Udcp1_prev2",
+    "Udcn1_prev2",
+    "vce1_prev2",
+    "vce2_prev2",
+    "vce3_prev2",
+    "vce4_prev2",
+    "vce5_prev2",
+    "vce6_prev2",
+    "ice1_prev2",
+    "ice2_prev2",
+    "ice3_prev2",
+    "ice4_prev2",
+    "ice5_prev2",
+    "ice6_prev2",
+    "s1_prev",
+    "s2_prev",
+    "s3_prev",
+    "s4_prev",
+    "s5_prev",
+    "s6_prev",
+    "vfvd"
+  ],
+  "channels": [
+    "S1",
+    "S2",
+    "S3",
+    "S4",
+    "S5",
+    "S6"
+  ],
+  "rules": [
+    "orbit_45",
+    "orbit_50",
+    "orbit_67",
+    "orbit_69",
+    "orbit_91",
+    "orbit_160"
+  ],
+  "state_codes": {
+    "off": 0,
+    "diode": 1,
+    "igbt": 2
+  },
+  "search": {
+    "iterations": 0,
+    "seed": 97,
+    "steps": 10,
+    "width": 8,
+    "max_depth": 24,
+    "parameters": {
+      "eps_i": 1e-06
+    },
+    "symmetries": [
+      {
+        "channels": [
+          4,
+          3,
+          2,
+          1,
+          6,
+          5
+        ],
+        "reverse": [
+          "io"
+        ],
+        "ports": {
+          "Udcp1": "Udcn1",
+          "Udcn1": "Udcp1"
+        }
+      }
+    ],
+    "fraction": 0.2,
+    "blocks": 10,
+    "tune": true,
+    "residual_steps": 0,
+    "voltage_margin": false,
+    "edge_sampling": false,
+    "diverse": false,
+    "regression_cost": 1,
+    "gap": 2,
+    "x_min_gain": 4,
+    "x_blocked": false,
+    "x_tail_steps": 0,
+    "x_support": 12,
+    "x_limited": false,
+    "x_hold": "weak_limited",
+    "x_rails": [
+      "Udcn1_prev",
+      "Udcp1_prev"
+    ],
+    "x_span": 4,
+    "x_diode": "guarded",
+    "x_crossing": true,
+    "x_drive": "trend",
+    "x_series_order": 2,
+    "x_envelope": "both",
+    "x_event_support": 4,
+    "x_band": "drop",
+    "x_decay": "agreement",
+    "x_boundary": true,
+    "x_response": "guarded",
+    "x_loop": "project",
+    "x_leakage": "physical",
+    "x_weak_decay": true,
+    "x_rebalance": true,
+    "x_open_path": true,
+    "x_open_mode": "delta",
+    "x_path_response": "maximum",
+    "x_series_trial": "project",
+    "x_coupled": "four",
+    "x_reconstruct": true,
+    "x_persistence": "half",
+    "x_underflow": "series_trend",
+    "role_pool": "compact",
+    "prune_roles": "shield"
+  },
+  "bindings": [
+    [
+      "orbit_5",
+      [
+        "abs",
+        "ice2_prev"
+      ]
+    ],
+    [
+      "orbit_6",
+      [
+        "pos",
+        "orbit_5"
+      ]
+    ],
+    [
+      "orbit_7",
+      [
+        "not",
+        "orbit_6"
+      ]
+    ],
+    [
+      "orbit_15",
+      [
+        "where",
+        "orbit_7",
+        -1.4901161193847656e-08,
+        "ice2_prev"
+      ]
+    ],
+    [
+      "orbit_17",
+      [
+        "abs",
+        "ice4_prev"
+      ]
+    ],
+    [
+      "orbit_18",
+      [
+        "pos",
+        "orbit_17"
+      ]
+    ],
+    [
+      "orbit_19",
+      [
+        "not",
+        "orbit_18"
+      ]
+    ],
+    [
+      "orbit_20",
+      [
+        "signbit",
+        "ice4_prev"
+      ]
+    ],
+    [
+      "orbit_23",
+      [
+        "mul",
+        2.000000000002e-06,
+        "vce4_prev"
+      ]
+    ],
+    [
+      "orbit_25",
+      [
+        "pos",
+        "G1"
+      ]
+    ],
+    [
+      "orbit_27",
+      [
+        "pos",
+        "G2"
+      ]
+    ],
+    [
+      "orbit_29",
+      [
+        "pos",
+        "G3"
+      ]
+    ],
+    [
+      "orbit_31",
+      [
+        "pos",
+        "G4"
+      ]
+    ],
+    [
+      "orbit_33",
+      [
+        "pos",
+        "G5"
+      ]
+    ],
+    [
+      "orbit_35",
+      [
+        "pos",
+        "G6"
+      ]
+    ],
+    [
+      "orbit_44",
+      [
+        "add",
+        1.0,
+        "orbit_25"
+      ]
+    ],
+    [
+      "orbit_45",
+      [
+        "mul",
+        "orbit_25",
+        "orbit_44"
+      ]
+    ],
+    [
+      "orbit_47",
+      [
+        "gt",
+        "orbit_15",
+        -0.0001647077945420003
+      ]
+    ],
+    [
+      "orbit_48",
+      [
+        "and",
+        "orbit_27",
+        "orbit_47"
+      ]
+    ],
+    [
+      "orbit_49",
+      [
+        "add",
+        1.0,
+        "orbit_48"
+      ]
+    ],
+    [
+      "orbit_50",
+      [
+        "mul",
+        "orbit_27",
+        "orbit_49"
+      ]
+    ],
+    [
+      "orbit_52",
+      [
+        "abs",
+        "ice2_prev2"
+      ]
+    ],
+    [
+      "orbit_53",
+      [
+        "pos",
+        "orbit_52"
+      ]
+    ],
+    [
+      "orbit_54",
+      [
+        "not",
+        "orbit_53"
+      ]
+    ],
+    [
+      "orbit_61",
+      [
+        "where",
+        "orbit_54",
+        -1.4901161193847656e-08,
+        "ice2_prev2"
+      ]
+    ],
+    [
+      "orbit_62",
+      [
+        "sub",
+        "orbit_15",
+        "orbit_61"
+      ]
+    ],
+    [
+      "orbit_64",
+      [
+        "gt",
+        "orbit_62",
+        -0.0002478520297554182
+      ]
+    ],
+    [
+      "orbit_65",
+      [
+        "and",
+        "orbit_29",
+        "orbit_64"
+      ]
+    ],
+    [
+      "orbit_66",
+      [
+        "add",
+        1.0,
+        "orbit_65"
+      ]
+    ],
+    [
+      "orbit_67",
+      [
+        "mul",
+        "orbit_29",
+        "orbit_66"
+      ]
+    ],
+    [
+      "orbit_68",
+      [
+        "add",
+        1.0,
+        "orbit_31"
+      ]
+    ],
+    [
+      "orbit_69",
+      [
+        "mul",
+        "orbit_31",
+        "orbit_68"
+      ]
+    ],
+    [
+      "orbit_71",
+      [
+        "abs",
+        "ice5_prev"
+      ]
+    ],
+    [
+      "orbit_72",
+      [
+        "pos",
+        "orbit_71"
+      ]
+    ],
+    [
+      "orbit_73",
+      [
+        "not",
+        "orbit_72"
+      ]
+    ],
+    [
+      "orbit_80",
+      [
+        "where",
+        "orbit_73",
+        -1.4901161193847656e-08,
+        "ice5_prev"
+      ]
+    ],
+    [
+      "orbit_81",
+      [
+        "abs",
+        "orbit_80"
+      ]
+    ],
+    [
+      "orbit_83",
+      [
+        "gt",
+        "orbit_81",
+        4.436971582872792e-07
+      ]
+    ],
+    [
+      "orbit_84",
+      [
+        "not",
+        "orbit_83"
+      ]
+    ],
+    [
+      "orbit_86",
+      [
+        "gt",
+        "orbit_15",
+        0.00022120052599997834
+      ]
+    ],
+    [
+      "orbit_87",
+      [
+        "not",
+        "orbit_86"
+      ]
+    ],
+    [
+      "orbit_88",
+      [
+        "or",
+        "orbit_84",
+        "orbit_87"
+      ]
+    ],
+    [
+      "orbit_89",
+      [
+        "and",
+        "orbit_33",
+        "orbit_88"
+      ]
+    ],
+    [
+      "orbit_90",
+      [
+        "add",
+        1.0,
+        "orbit_89"
+      ]
+    ],
+    [
+      "orbit_91",
+      [
+        "mul",
+        "orbit_33",
+        "orbit_90"
+      ]
+    ],
+    [
+      "orbit_139",
+      [
+        "gt",
+        "io_prev",
+        -0.00043384503919028603
+      ]
+    ],
+    [
+      "orbit_153",
+      [
+        "where",
+        "orbit_19",
+        "orbit_23",
+        "ice4_prev"
+      ]
+    ],
+    [
+      "orbit_154",
+      [
+        "where",
+        "orbit_20",
+        -1.4901161193847656e-08,
+        "orbit_153"
+      ]
+    ],
+    [
+      "orbit_156",
+      [
+        "gt",
+        "orbit_154",
+        0.008120878783718036
+      ]
+    ],
+    [
+      "orbit_157",
+      [
+        "or",
+        "orbit_139",
+        "orbit_156"
+      ]
+    ],
+    [
+      "orbit_158",
+      [
+        "and",
+        "orbit_35",
+        "orbit_157"
+      ]
+    ],
+    [
+      "orbit_159",
+      [
+        "add",
+        1.0,
+        "orbit_158"
+      ]
+    ],
+    [
+      "orbit_160",
+      [
+        "mul",
+        "orbit_35",
+        "orbit_159"
+      ]
+    ]
+  ]
+}

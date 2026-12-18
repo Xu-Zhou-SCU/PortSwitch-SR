@@ -4,9 +4,13 @@
 
 Discover explicit converter switching rules from recorded port responses. This research preview provides a shared Python trainer, a PySR backend, four newly fitted models and portable scalar kernels. The same search code handles different numbers of gates and switch groups. Each fit learns its own expressions.
 
-## [Download the Windows x64 application](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev18)
+## [Download the Windows x64 application](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev19)
 
-Open the standalone executable and click **运行内置示例** for an offline demonstration. The Chinese-language desktop app includes four frozen rulesets, CSV and NPZ input, Boolean fitting, per-device replay and four-language export. See the [desktop guide](desktop/README.md) for input formats and build instructions.
+Open the standalone executable and click **运行内置示例** for an offline demonstration. The Chinese-language desktop app includes four standard rulesets, one experimental alternative, CSV and NPZ input, Boolean fitting, per-device replay and four-language export. See the [desktop guide](desktop/README.md) for input formats and build instructions.
+
+**[Preview dev19 and Run 22](docs/run22.md)** add an optional ANPC-41 model. Its 41 shared operations compare with 49 for the hand-derived reference. It did not run faster. The six conduction decisions follow the current gates exactly. Use only for the original 50 μs control regime. It misses diode conduction with a gate off. Avoid dead time, blocking and new excitation. The original ANPC remains available.
+
+The four standard models keep their historical predictions. Shared operations drop from 3,317 to 3,231. In a local C benchmark the storage VSC took 4.9% less time with larger coefficient tables. The three half bridges took 0.5%, 5.9% and 0.3% more time. Experimental role-based pruning overfit TNPC and NPC development folds and is off by default. Cross-step and gate-sequence transfer remain outside tolerance. Independent excitation and closed-loop EMT validation are pending. [Previous Windows build](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev18).
 
 **[Preview dev18 and Run 21](docs/run21.md)** reduce the four factored graphs from 3,579 to 3,317 operations without changing any historical replay decision. The three half-bridge C kernels took 6.7%, 12.7% and 9.8% less time in a local benchmark. The storage VSC took 2.6% more time. Both step-size and gate-sequence transfer remain outside tolerance. The four fitted models are unchanged.
 

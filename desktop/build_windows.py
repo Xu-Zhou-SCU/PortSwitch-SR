@@ -38,6 +38,7 @@ def main():
            '--specpath', str(out), '--workpath', str(out/'build'),
            '--add-data', str(notices)+':.', '--add-data', str(here/'models17')+':models17',
            '--add-data', str(here/'vsc_calibration.json')+':.',
+           '--add-data', str(here/'models22')+':models22',
            '--add-data', str(here/'role_maps.json')+':.',
            str(here/'portswitch_desktop.py')]
     subprocess.run(cmd, cwd=src, check=True)
@@ -47,12 +48,13 @@ def main():
                        check=True, timeout=120)
         if not json.loads((folder/(mode+'_test.json')).read_bytes())['ok']:
             raise RuntimeError(mode+' test failed')
-    for model in ('TNPC', 'NPC', 'ANPC', 'VSC'):
+    for model in ('TNPC', 'NPC', 'ANPC', 'VSC', 'ANPC-41'):
+        folder = 'models22' if model == 'ANPC-41' else 'models17'
         export = out/('check-'+model)
         subprocess.run([str(app), '--export-bundled', model, str(export)],
                        cwd=out, check=True, timeout=120)
         if json.loads((export/'model.json').read_bytes()) != json.loads(
-                (here/'models17'/(model+'.json')).read_bytes()):
+                (here/folder/(model+'.json')).read_bytes()):
             raise RuntimeError('Model round trip failed')
         report = json.loads((export/'roles.json').read_bytes())
         ops = json.loads((export/'operations.json').read_bytes())
