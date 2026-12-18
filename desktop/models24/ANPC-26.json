@@ -1,0 +1,332 @@
+{
+  "format": "portswitch-sr/2",
+  "inputs": [
+    "G1",
+    "G2",
+    "G3",
+    "G4",
+    "G5",
+    "G6",
+    "G1_prev",
+    "G2_prev",
+    "G3_prev",
+    "G4_prev",
+    "G5_prev",
+    "G6_prev",
+    "io_prev",
+    "Udcp1_prev",
+    "Udcn1_prev",
+    "vce1_prev",
+    "vce2_prev",
+    "vce3_prev",
+    "vce4_prev",
+    "vce5_prev",
+    "vce6_prev",
+    "ice1_prev",
+    "ice2_prev",
+    "ice3_prev",
+    "ice4_prev",
+    "ice5_prev",
+    "ice6_prev",
+    "io_prev2",
+    "Udcp1_prev2",
+    "Udcn1_prev2",
+    "vce1_prev2",
+    "vce2_prev2",
+    "vce3_prev2",
+    "vce4_prev2",
+    "vce5_prev2",
+    "vce6_prev2",
+    "ice1_prev2",
+    "ice2_prev2",
+    "ice3_prev2",
+    "ice4_prev2",
+    "ice5_prev2",
+    "ice6_prev2",
+    "s1_prev",
+    "s2_prev",
+    "s3_prev",
+    "s4_prev",
+    "s5_prev",
+    "s6_prev",
+    "vfvd"
+  ],
+  "channels": [
+    "S1",
+    "S2",
+    "S3",
+    "S4",
+    "S5",
+    "S6"
+  ],
+  "rules": [
+    "orbit_45",
+    [
+      "mul",
+      "orbit_27",
+      [
+        "add",
+        1,
+        [
+          "and",
+          [
+            "pos",
+            "G2"
+          ],
+          [
+            "gt",
+            "io_prev",
+            [
+              "where",
+              "G2_prev",
+              -0.00016388707835791405,
+              -6.695183128950894e-05
+            ]
+          ]
+        ]
+      ]
+    ],
+    [
+      "mul",
+      "orbit_29",
+      [
+        "add",
+        1,
+        [
+          "and",
+          [
+            "pos",
+            "G3"
+          ],
+          [
+            "gt",
+            [
+              "where",
+              "G3_prev",
+              0.00016388707835791405,
+              6.695183128950894e-05
+            ],
+            "io_prev"
+          ]
+        ]
+      ]
+    ],
+    "orbit_69",
+    [
+      "mul",
+      "orbit_33",
+      [
+        "add",
+        1,
+        [
+          "and",
+          [
+            "pos",
+            "G5"
+          ],
+          [
+            "not",
+            [
+              "and",
+              [
+                "gt",
+                "io_prev",
+                0.00022096205499101
+              ],
+              [
+                "gt",
+                0.007984711353990443,
+                "io_prev"
+              ]
+            ]
+          ]
+        ]
+      ]
+    ],
+    [
+      "mul",
+      "orbit_35",
+      [
+        "add",
+        1,
+        [
+          "and",
+          [
+            "pos",
+            "G6"
+          ],
+          [
+            "not",
+            [
+              "and",
+              [
+                "gt",
+                "io_prev",
+                -0.007984711353990443
+              ],
+              [
+                "gt",
+                -0.00022096205499101,
+                "io_prev"
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  "state_codes": {
+    "off": 0,
+    "diode": 1,
+    "igbt": 2
+  },
+  "search": {
+    "iterations": 0,
+    "seed": 97,
+    "steps": 10,
+    "width": 8,
+    "max_depth": 24,
+    "parameters": {
+      "eps_i": 1e-06
+    },
+    "symmetries": [
+      {
+        "channels": [
+          4,
+          3,
+          2,
+          1,
+          6,
+          5
+        ],
+        "reverse": [
+          "io"
+        ],
+        "ports": {
+          "Udcp1": "Udcn1",
+          "Udcn1": "Udcp1"
+        }
+      }
+    ],
+    "fraction": 0.2,
+    "blocks": 10,
+    "tune": true,
+    "residual_steps": 0,
+    "voltage_margin": false,
+    "edge_sampling": false,
+    "diverse": false,
+    "regression_cost": 1,
+    "gap": 2,
+    "x_min_gain": 4,
+    "x_blocked": false,
+    "x_tail_steps": 0,
+    "x_support": 12,
+    "x_limited": false,
+    "x_hold": "weak_limited",
+    "x_rails": [
+      "Udcn1_prev",
+      "Udcp1_prev"
+    ],
+    "x_span": 4,
+    "x_diode": "guarded",
+    "x_crossing": true,
+    "x_drive": "trend",
+    "x_series_order": 2,
+    "x_envelope": "both",
+    "x_event_support": 4,
+    "x_band": "drop",
+    "x_decay": "agreement",
+    "x_boundary": true,
+    "x_response": "guarded",
+    "x_loop": "project",
+    "x_leakage": "physical",
+    "x_weak_decay": true,
+    "x_rebalance": true,
+    "x_open_path": true,
+    "x_open_mode": "delta",
+    "x_path_response": "maximum",
+    "x_series_trial": "project",
+    "x_coupled": "four",
+    "x_reconstruct": true,
+    "x_persistence": "half",
+    "x_underflow": "series_trend",
+    "role_pool": "compact",
+    "prune_roles": "shield"
+  },
+  "bindings": [
+    [
+      "orbit_25",
+      [
+        "pos",
+        "G1"
+      ]
+    ],
+    [
+      "orbit_27",
+      [
+        "pos",
+        "G2"
+      ]
+    ],
+    [
+      "orbit_29",
+      [
+        "pos",
+        "G3"
+      ]
+    ],
+    [
+      "orbit_31",
+      [
+        "pos",
+        "G4"
+      ]
+    ],
+    [
+      "orbit_33",
+      [
+        "pos",
+        "G5"
+      ]
+    ],
+    [
+      "orbit_35",
+      [
+        "pos",
+        "G6"
+      ]
+    ],
+    [
+      "orbit_44",
+      [
+        "add",
+        1.0,
+        "orbit_25"
+      ]
+    ],
+    [
+      "orbit_45",
+      [
+        "mul",
+        "orbit_25",
+        "orbit_44"
+      ]
+    ],
+    [
+      "orbit_68",
+      [
+        "add",
+        1.0,
+        "orbit_31"
+      ]
+    ],
+    [
+      "orbit_69",
+      [
+        "mul",
+        "orbit_31",
+        "orbit_68"
+      ]
+    ]
+  ]
+}

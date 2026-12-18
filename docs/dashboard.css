@@ -454,3 +454,8 @@ footer { padding-block: 24px 36px; justify-content: space-between; gap: 8px; col
 .mirror-readout strong.diode { color: #925200; }
 .mirror-readout small { color: var(--muted); }
 @media (max-width: 760px) { .mirror-lab { grid-template-columns: minmax(0,1fr); } }
+
+.mirror-readout output { overflow-wrap: anywhere; }
+.mirror-tools [hidden] { display: none; }
+.mirror-tools select:focus-visible, .mirror-tools button:focus-visible,
+.mirror-lab input:focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; }

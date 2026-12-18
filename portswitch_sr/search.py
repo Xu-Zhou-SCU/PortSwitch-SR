@@ -110,7 +110,7 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
         x_rebalance=False, x_open_path=False, x_open_mode='base', x_path_response='off',
         x_series_trial='off', x_coupled='off', x_reconstruct=False, x_persistence='off',
         x_underflow='off', dual_atoms=False, relative_rates='off', role_pool='off',
-        prune_roles='off', path_pairs='off'):
+        prune_roles='off', path_pairs='off', vi_order='off'):
     """Fit only training traces, reserving chronological windows for validation."""
     if min(steps, iterations, residual_steps) < 0 or width < 1 or max_depth < 8:
         raise ValueError("Invalid search budget")
@@ -148,6 +148,8 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
     validate_rails(data.names, x_rails, x_span)
     from .role_pool import pool_roles, validate_pool
     validate_pool(role_pool, symmetries)
+    from .vi_order import validate_vi, vi_atoms
+    validate_vi(vi_order, role_pool, symmetries)
     from .orbit_prune import prune, validate_pruning
     validate_pruning(prune_roles, symmetries)
     from .path_pairs import pair_paths, validate_paths
@@ -240,6 +242,11 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
 
     if role_pool != 'off':
         mappings = [permute(data.names, spec, n) for spec in symmetries]
+        if vi_order != 'off':
+            with np.errstate(over='raise', invalid='raise'):
+                atoms.extend((bits(e), e) for e in vi_atoms(
+                    data.names, [order for _, order in mappings], vi_order)
+                    if depth(e) <= max_depth)
         pooled = pool_roles(jobs, mappings, bits, len(data.X), role_pool,
                             steps, width, max_depth, atoms)
 
@@ -397,6 +404,8 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
                             x_persistence=x_persistence, x_underflow=x_underflow))
     if role_pool != 'off':
         model['search']['role_pool'] = role_pool
+    if vi_order != 'off':
+        model['search']['vi_order'] = vi_order
     if relative_rates != 'off':
         model['search']['relative_rates'] = relative_rates
     if dual_atoms:

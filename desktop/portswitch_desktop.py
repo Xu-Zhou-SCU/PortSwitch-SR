@@ -256,8 +256,8 @@ def open_folder(path):
 
 
 
-BUNDLES = {'TNPC': 5, 'NPC': 10, 'ANPC': 50, 'VSC': 50, 'ANPC-41': 50, 'ANPC-39': 50}
-EXPERIMENTS = {'ANPC-41': 'ANPC', 'ANPC-39': 'ANPC'}
+BUNDLES = {'TNPC': 5, 'NPC': 10, 'ANPC': 50, 'VSC': 50, 'ANPC-41': 50, 'ANPC-39': 50, 'ANPC-26': 50}
+EXPERIMENTS = {'ANPC-41': 'ANPC', 'ANPC-39': 'ANPC', 'ANPC-26': 'ANPC'}
 SCOPE = '实验模型仅限原控制与 50 μs。X 等于本拍门极，无法判断无门极续流。禁用于闭锁和死区。'
 
 
@@ -265,7 +265,7 @@ def bundled(name):
     if name not in BUNDLES:
         raise ValueError('未知内置模型')
     root = Path(sys._MEIPASS) if getattr(sys, 'frozen', False) else Path(__file__).resolve().parent
-    folder = {'ANPC-39': 'models23', 'ANPC-41': 'models22'}.get(name, 'models17')
+    folder = {'ANPC-26': 'models24', 'ANPC-39': 'models23', 'ANPC-41': 'models22'}.get(name, 'models17')
     return load_model(root/folder/(name+'.json'))
 
 
@@ -293,6 +293,38 @@ def evaluate_bundle(name, trace, folder):
     folder.mkdir(parents=True, exist_ok=False)
     write_json(folder/'model.json', model)
     return evaluate(model, data, folder, bundle=name, time_ok=checked)
+
+
+def refine_mirror(name, trace, folder):
+    """Refit the carrier path on one training partition. No holdout reads."""
+    from portswitch_sr.gate_path import fit_gate_paths
+    from portswitch_sr.port_band import fit_port_bands
+    original = bundled(name)
+    data = load_trace([trace])
+    checked = check_step(data, name)
+    root = Path(sys._MEIPASS) if getattr(sys, 'frozen', False) else Path(__file__).resolve().parent
+    maps = json.loads((root/'role_maps.json').read_bytes())[EXPERIMENTS.get(name, name)]
+    choices = [m for m in maps if len(m.get('reverse', ())) == 1]
+    if len(choices) != 1:
+        raise ValueError('此任务需要一个反向电流端口及一组镜像映射。')
+    spec = choices[0]
+    staged, gates = fit_gate_paths(original, data, spec)
+    trial, band = fit_port_bands(staged, data, spec)
+    baseline = predict(original, data.X)
+    new = predict(trial, data.X)
+    if (np.any((baseline > 0) != (new > 0))
+            or np.any((baseline == data.y) & (new != data.y))):
+        raise RuntimeError('开发轨迹存在新增错误。')
+    folder.mkdir(parents=True, exist_ok=False)
+    write_json(folder/'model.json', trial)
+    export_sources(trial, folder, bundle=name)
+    write_json(folder/'training.json', dict(
+        scope='training_only', parent=name, step_checked=checked, version=__version__,
+        transfer_supported=False, formal_acceptance=False, spec=spec,
+        data_sha256=hashlib.sha256(Path(trace).read_bytes()).hexdigest(),
+        model_sha256=hashlib.sha256((folder/'model.json').read_bytes()).hexdigest(),
+        gate_paths=gates, port_bands=band, before=_counts(data.y, baseline),
+        after=_counts(data.y, new)))
 
 
 def check_step(data, name):
@@ -778,7 +810,7 @@ class Desktop:
             '桌面拟合使用 PortSwitch-SR 布尔规则搜索，不需要 Julia。'
             '导出保留原版 export、精简版 compact 和布尔共享版 factored。内置模型另有离线对偶报告 roles.html。对称核验使用训练轨迹，需包含电气量、端口、母线及完整历史。内置模型仅限对应步长与原控制条件，'
             '不支持迁移。NPC 从 10 μs 改到 5 μs、VSC 同步长改变门极均曾出现大量误判。\n\n'
-            'ANPC-39 和 ANPC-41 均为实验模型，X 等于本拍门极，仅限原控制。\n\n'
+            'ANPC-26、ANPC-39 和 ANPC-41 均为实验模型，X 等于本拍门极，仅限原控制。\n\n'
             '报告中的 X 按每种模式的整个评估集计数，容差不等于零错。'+DISCLAIMER,
             parent=self.root)
 
@@ -827,13 +859,13 @@ def gui_test(folder):
             actions.append('export')
             report['demo_final'] = [card[0].cget('text') for card in app.cards.values()]
             report['demo_rows'] = len(app.table.get_children())
-            app.dropdown.current(list(BUNDLES).index('ANPC-39'))
+            app.dropdown.current(list(BUNDLES).index('ANPC-26'))
             app.dropdown.event_generate('<<ComboboxSelected>>')
             root.after(50, poll)
             return
         elif len(actions) == 3:
             actions.append('load-experiment')
-            if app.builtin != 'ANPC-39':
+            if app.builtin != 'ANPC-26':
                 errors.append('Failed to select the experimental model')
             else:
                 app.buttons['export'].invoke()
@@ -876,6 +908,7 @@ def main():
     options.add_argument('--export-bundled', nargs=2, metavar=('NAME', 'NEW_FOLDER'))
     options.add_argument('--evaluate-bundled', nargs=3, metavar=('NAME', 'TRACE', 'NEW_FOLDER'))
     options.add_argument('--symmetry-bundled', nargs=3, metavar=('NAME', 'TRAIN', 'NEW_FOLDER'))
+    options.add_argument('--refine-mirror', nargs=3, metavar=('NAME', 'TRAIN', 'NEW_FOLDER'))
     args = parser.parse_args()
     if args.self_test:
         self_test(args.self_test)
@@ -884,6 +917,9 @@ def main():
     elif args.evaluate_bundled:
         name, trace, output = args.evaluate_bundled
         evaluate_bundle(name.upper(), Path(trace), Path(output))
+    elif args.refine_mirror:
+        name, trace, output = args.refine_mirror
+        refine_mirror(name.upper(), Path(trace), Path(output))
     elif args.symmetry_bundled:
         name, trace, output = args.symmetry_bundled
         data = load_trace([trace])

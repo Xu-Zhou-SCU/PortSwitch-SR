@@ -1,8 +1,20 @@
 # PortSwitch-SR 桌面版
 
-[下载 Windows x64 研究预览](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev20) · [实测与限制](../docs/run23.md) · [逐器件进展](https://xu-zhou-scu.github.io/PortSwitch-SR/#round)
+[下载 Windows x64 研究预览](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev21) · [实测与限制](../docs/run24.md) · [逐器件进展](https://xu-zhou-scu.github.io/PortSwitch-SR/#round)
 
 下载 `PortSwitch-SR-Windows-x64.exe`，双击运行，无需安装 Python、Julia 或编译器。程序未做代码签名。可在 PowerShell 运行 `Get-FileHash .\PortSwitch-SR-Windows-x64.exe -Algorithm SHA256`，与同一版本的 `SHA256SUMS.txt` 核对。原始研究轨迹不随程序分发。
+
+## dev21 镜像拟合与 ANPC-26
+
+从下拉框选择「ANPC-26 实验」，点击「导出三版规则」。原版、精简版、共享版各有 34、34、26 个算子。打开 roles.html 查看对偶关系。S5 和 S6 共用定向电流区间。[交互演示](https://xu-zhou-scu.github.io/PortSwitch-SR/#mirror)可切换两对器件。
+
+**三种 ANPC 实验规则只适用于原控制和 50 μs。** X 跟随本拍门极。禁止用于无门极续流、死区或闭锁。复制导出文件时请同时保留 SCOPE.txt。桌面版保留全列输入检查。
+
+可选命令在匹配的开发数据上执行门极分层与镜像区间两阶段拟合。输入须使用内置模型的字段及单位，建议保留步长信息。输出必须是尚不存在的目录。查看 training.json 中两阶段的 accepted、step_checked 和拟合前后误差。没有合格改动时保留原规则。此命令只支持声明单一反向电流的内置映射。桌面「拟合模型」按钮继续执行通用布尔搜索。
+
+```powershell
+.\PortSwitch-SR-Windows-x64.exe --refine-mirror ANPC-41 development.npz outputs\mirror24
+```
 
 ## dev20 共享版与 ANPC-39
 
@@ -55,8 +67,9 @@
 | 储能 VSC | 50 μs | 395,964 | 5 | 0 | 5 |
 | ANPC-41 实验备选，仅限原控制 | 50 μs | 24,000 | 0 | 0 | 0 |
 | ANPC-39 实验备选，仅限原控制 | 50 μs | 24,000 | 0 | 0 | 0 |
+| ANPC-26 实验备选，仅限原控制 | 50 μs | 24,000 | 0 | 0 | 0 |
 
-四个默认候选使用第 17 轮的种子 97。ANPC-41 和 ANPC-39 分别使用第 22、23 轮的种子 97。单步和离散状态递推的 X 计数相同。误导通和漏导通按完整评估集相加，0 次为零错，1–9 次为容差内，10 次起超限。缺测需另核。TNPC 修复旧模型 15 次误判，同时新增 3 次。**内置模型不支持迁移验收**。NPC 换至 5 μs 时错 5,307 次。储能 VSC 更换门极序列仍错 838 次。独立激励和闭环 EMT 验证仍缺。
+四个默认候选使用第 17 轮的种子 97。ANPC-41、ANPC-39 和 ANPC-26 分别使用第 22、23、24 轮的种子 97。单步和离散状态递推的 X 计数相同。误导通和漏导通按完整评估集相加，0 次为零错，1–9 次为容差内，10 次起超限。缺测需另核。TNPC 修复旧模型 15 次误判，同时新增 3 次。**内置模型不支持迁移验收**。NPC 换至 5 μs 时错 5,307 次。储能 VSC 更换门极序列仍错 838 次。独立激励和闭环 EMT 验证仍缺。
 
 桌面拟合使用通用布尔规则搜索，参数为 iterations=0、steps=4、width=6、tune=False。完整并行搜索需使用[研究配置](../docs/run17.md)，包括 PySR 及耦合端口校准。四个默认模型和两个实验备选可在桌面版直接运行。数值循环消解是单独的开发实验。
 

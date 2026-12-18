@@ -2,6 +2,14 @@
 
 本版本只处理 PortSwitch-SR。目标是让不同换流器共用一套符号回归程序。拓扑差异由输入列、门极配置和对称置换描述，各自得到一组显式表达式。论文中的历史模型和本仓库中新训练的模型需要分别评价。
 
+## 第 24 轮 · 镜像电流区间
+
+[下载 dev21](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev21) · [器件对互动演示](https://xu-zhou-scu.github.io/PortSwitch-SR/#mirror) · [同口径计时与复现](docs/run24.md)
+
+ANPC-26 通过反向端口电流让 S5 与 S6 共享一个开区间。共享图从 39 个算子减至 26 个，手工对照为 49 个。标准接口单步耗时与 ANPC-39 接近。原控制历史留出每种子、每种回放共 24,000 项，X 零错。半精度输入下 S 错误从 31 降到 1，原精度仍错 1 项。
+
+**三个实验模型只适用于原控制和 50 μs。** X 等于本拍门极，无法判断无门极续流，禁用于死区和闭锁。四个默认模型保留。跨步长和换门极仍超限，独立激励、原论文完整协议及 EMT 闭环待核验。
+
 ## 第 23 轮 · 上拍门极与定向电流
 
 [下载 dev20](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev20) · [反向电流交互演示](https://xu-zhou-scu.github.io/PortSwitch-SR/#mirror) · [复现与对照](docs/run23.md)

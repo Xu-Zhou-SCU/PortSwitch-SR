@@ -4,9 +4,13 @@
 
 Discover explicit converter switching rules from recorded port responses. This research preview provides a shared Python trainer, a PySR backend, four newly fitted models and portable scalar kernels. The same search code handles different numbers of gates and switch groups. Each fit learns its own expressions.
 
-## [Download the Windows x64 application](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev20)
+## [Download the Windows x64 application](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev21)
 
-Open the standalone executable and click **运行内置示例** for an offline demonstration. The Chinese-language desktop app includes four standard rulesets, two experimental alternatives, CSV and NPZ input, Boolean fitting, per-device replay and four-language export. See the [desktop guide](desktop/README.md) for input formats and build instructions.
+Open the standalone executable and click **运行内置示例** for an offline demonstration. The Chinese-language desktop app includes four standard rulesets, three experimental alternatives, CSV and NPZ input, Boolean fitting, per-device replay and four-language export. See the [desktop guide](desktop/README.md) for input formats and build instructions.
+
+**[Preview dev21 and Run 24](docs/run24.md)** add ANPC-26 and a mirror fitting command. A signed current interval shared by S5 and S6 reduces the shared graph from 39 to 26 operations. The hand-derived reference uses 49. Standard interface times were similar to ANPC-39. Each seed and replay mode recorded zero X errors on the 24,000 historical decisions. With half-precision inputs, three-state errors fell from 31 to 1. Original precision still produced one error. [Explore both mirrored pairs](https://xu-zhou-scu.github.io/PortSwitch-SR/#mirror).
+
+**Use all three experimental ANPC variants only for the original 50 μs control regime.** Conduction follows the current gate and misses freewheeling with a disabled gate. Avoid blocking and dead time. The defaults remain unchanged. Independent excitation, full paper-protocol reproduction and closed-loop verification are pending. [Previous executable](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev20).
 
 **[Preview dev20 and Run 23](docs/run23.md)** add ANPC-39. Two mirrored devices use the same oriented current comparison, with a threshold chosen by the previous gate. On the historical 50 μs holdout, each seed and replay mode recorded zero conduction errors and one three-state error in 24,000 decisions, down from nine three-state errors. [Try the mirror comparison](https://xu-zhou-scu.github.io/PortSwitch-SR/#mirror).
 

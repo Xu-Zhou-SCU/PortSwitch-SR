@@ -510,7 +510,7 @@
     if (!items.length) return;
     panel.hidden = false;
     panel.append(el('h3', '', '冻结后复核 · 历史数据'));
-    panel.append(el('p', '', '前六项核对 dev20 的精简与共享导出，先列四个原步长留出，再列两个迁移。两种导出的预测相同。随后两项比较 ANPC-41 与 ANPC-39 的两个种子。下方保留历轮结果。独立激励仍缺。'));
+    panel.append(el('p', '', '前六项核对 dev21 的精简与共享导出，先列四个原步长留出，再列两个迁移。两种导出的预测相同。随后两项比较 ANPC-39 与 ANPC-26 的两个种子。下方保留历轮结果。独立激励仍缺。'));
     for (const item of items) {
       const card = el('article', 'replay-card');
       const step = measuredReplay(item, 'step');
@@ -689,19 +689,35 @@
   function mirrorDemo() {
     const port = find('port-current');
     if (!port) return;
+    const pair = find('pair-select');
     const cuts = [-6.695183128950894e-05, -0.00016388707835791405];
+    const low = 0.00022096205499101, high = 0.007984711353990443;
     const format = v => (v * 1e6).toFixed(3) + ' × 10⁻⁶';
     const draw = () => {
+      const band = pair.value === 'band';
       const current = port.valueAsNumber / 1e6;
       const threshold = cuts[Number(find('past-gate').value)];
       find('current-text').textContent = current === 0 ? '0' : format(current);
-      find('common-cut').textContent = format(threshold);
+      find('criterion').textContent = band ? '二极管开区间' : '共享阈值 θ';
+      find('common-cut').textContent = band ?
+        '(' + (low * 1e6).toFixed(3) + ', ' + (high * 1e6).toFixed(3) + ') × 10⁻⁶' : format(threshold);
+      find('role-left').textContent = band ? 'S5　+I' : 'S2　+I > θ';
+      find('role-right').textContent = band ? 'S6　−I' : 'S3　−I > θ';
       for (const [id, signal] of [['path-left', current], ['path-right', -current]]) {
         const node = find(id);
-        node.textContent = signal > threshold ? '2 · IGBT' : '1 · 二极管';
-        node.classList.toggle('diode', signal <= threshold);
+        const diode = band ? signal > low && signal < high : signal <= threshold;
+        node.textContent = diode ? '1 · 二极管' : '2 · IGBT';
+        node.classList.toggle('diode', diode);
       }
     };
+    pair.addEventListener('change', () => {
+      const band = pair.value === 'band';
+      find('gate-control').hidden = band;
+      port.min = band ? -10000 : -250;
+      port.max = band ? 10000 : 250;
+      port.value = band ? 3000 : -100;
+      draw();
+    });
     port.addEventListener('input', draw);
     find('past-gate').addEventListener('change', draw);
     find('invert-current').addEventListener('click', () => {
