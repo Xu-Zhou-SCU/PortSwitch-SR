@@ -1,8 +1,16 @@
 # PortSwitch-SR 桌面版
 
-[下载 Windows x64 研究预览](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev22) · [实测与限制](../docs/run25.md) · [逐器件进展](https://xu-zhou-scu.github.io/PortSwitch-SR/#round)
+[下载 Windows x64 研究预览](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev23) · [实测与限制](../docs/run26.md) · [逐器件进展](https://xu-zhou-scu.github.io/PortSwitch-SR/#round)
 
 下载 `PortSwitch-SR-Windows-x64.exe`，双击运行，无需安装 Python、Julia 或编译器。程序未做代码签名。可在 PowerShell 运行 `Get-FileHash .\PortSwitch-SR-Windows-x64.exe -Algorithm SHA256`，与同一版本的 `SHA256SUMS.txt` 核对。原始研究轨迹不随程序分发。
+
+## dev23 录波与门极检查
+
+内置模型要求当前和历史门极只有 0 或 1。评估 NPZ 时，如门极关闭或缺失而标签为受控导通，程序保留原标签，在 evaluation.json 的 gate_conflicts 字段按通道列出冲突次数。请核对列顺序、逻辑极性和采样时序。原始 CSV 的转换器仍会拒绝这类冲突。
+
+NPZ 的输入、时间戳和标签须为实数。缺少时间戳时不核验步长。内置模型在创建评估输出前检查列顺序、门极和已提供的步长。导出图、七个模型及标准接口保持不变。桌面版不自动降低存储精度，也未启用实验性三相重建。请保留原始输入精度。
+
+[相序与历史精度实验](../docs/run26.md) · [上一版下载](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev22)
 
 ## dev22 共享图导出
 

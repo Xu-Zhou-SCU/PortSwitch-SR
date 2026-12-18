@@ -2,6 +2,14 @@
 
 本版本只处理 PortSwitch-SR。目标是让不同换流器共用一套符号回归程序。拓扑差异由输入列、门极配置和对称置换描述，各自得到一组显式表达式。论文中的历史模型和本仓库中新训练的模型需要分别评价。
 
+## 第 26 轮 · 三相旋转方向和电气历史重建
+
+[下载 dev23](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev23) · [切换相序和桥臂](https://xu-zhou-scu.github.io/PortSwitch-SR/#phase) · [存储精度比较](https://xu-zhou-scu.github.io/PortSwitch-SR/#precision) · [实验与限制](docs/run26.md)
+
+储能 VSC 反相序时，须同时改变二维电流平面的旋转方向。12 种变换在方向校正和重建复核后逐点一致。半精度开发互留每种子、每回放修复 17 项漏导通，未新增。历史留出仅修复 1 项，更换门极没有改善。此项研究未接入桌面版。原精度历史留出 X 仍为 3、3、0、5。NPC 半精度 10 项超限。
+
+电流存单精度、电压存双精度时，四类模型历史电气量节省 22.7%–28.1%，已核验的三态输出未变。保留原始数据，实际使用前应在自己的开发录波上复核。当前未测得内核提速。论文完整划分、独立激励与 EMT 闭环待核。
+
 ## 第 25 轮 · 化简常量分支并加速输入检查
 
 [下载 dev22](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev22) · [对比耗时和算子数](https://xu-zhou-scu.github.io/PortSwitch-SR/#bench) · [实测与限制](docs/run25.md)

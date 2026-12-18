@@ -4,9 +4,11 @@
 
 Discover explicit converter switching rules from recorded port responses. This research preview provides a shared Python trainer, a PySR backend, four newly fitted models and portable scalar kernels. The same search code handles different numbers of gates and switch groups. Each fit learns its own expressions.
 
-## [Download the Windows x64 application](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev22)
+## [Download the Windows x64 application](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev23)
 
 Open the standalone executable and click **运行内置示例** for an offline demonstration. The Chinese-language desktop app includes four standard rulesets, three experimental alternatives, CSV and NPZ input, Boolean fitting, per-device replay and four-language export. See the [desktop guide](desktop/README.md) for input formats and build instructions.
+
+**[Preview dev23 and Run 26](docs/run26.md)** validate present and past gates and flag inconsistent NPZ labels. All seven bundled models are unchanged. In an offline storage VSC study, correcting phase orientation preserved predictions across all 12 transformations. Reconstruction and review reduced half-precision conduction errors from 17 to 0 in development, from 7 to 6 on historical traces and from 839 to 839 with a different gate sequence. The last two results remain one error above the original precision. The postprocessor is experimental and disabled in the app. [Explore the 12 transformations](https://xu-zhou-scu.github.io/PortSwitch-SR/#phase) · [Compare 81 storage profiles](https://xu-zhou-scu.github.io/PortSwitch-SR/#precision) · [Previous executable](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev22).
 
 **[Preview dev22 and Run 25](docs/run25.md)** fold 30 constant products out of the storage VSC graph and check pairs of inputs in native exports. ANPC-26 took 15.38 ns per step versus 23.11 ns with dev21 on the same 49-column interface. Folding alone did not accelerate the VSC kernel. All seven bundled rules produced identical states across the old and new exports on the recorded development and historical data. NPC had 3 conduction errors with the original inputs and 10 with half-precision histories, outside tolerance. [Compare costs and operation counts](https://xu-zhou-scu.github.io/PortSwitch-SR/#bench) · [Previous executable](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev21).
 

@@ -72,7 +72,7 @@ def _series_guard(e, u, other, mode):
     return use
 
 
-def protect(model, env, train, valid, eps, support, mode):
+def protect(model, env, train, valid, eps, support, mode, *, overrides=None):
     """Compile a conditional history correction into a portable scalar graph.
 
     The caller must know that exact zeros can represent rounded currents.
@@ -96,17 +96,9 @@ def protect(model, env, train, valid, eps, support, mode):
     taken = set(model['inputs']) | set(model['channels']) | {name for name, _ in prior}
     prefix, aliases = [], {}
 
-    def rewrite(e):
-        if isinstance(e, (list, tuple)):
-            return op(e[0], *(rewrite(x) for x in e[1:]))
-        if not isinstance(e, str) or not re.fullmatch(r'ice\d+_prev\d*', e):
-            return e
-        if e in aliases:
-            return aliases[e]
-        aliases[e] = e
-        u = 'vce'+e[3:]
-        if u not in env:
-            return e
+    def recover(e, u):
+        if overrides and e in overrides:
+            return overrides[e]
         # The voltage window always uses measured voltage. Only the fitted
         # current law may shift by one forward drop in either direction.
         expr = e
@@ -149,6 +141,20 @@ def protect(model, env, train, valid, eps, support, mode):
                 if not evaluate(trigger, env).any():
                     expr = op('where', trigger, -2.**-26, expr)
                     report['series'][e] = other
+        return expr
+
+    def rewrite(e):
+        if isinstance(e, (list, tuple)):
+            return op(e[0], *(rewrite(x) for x in e[1:]))
+        if not isinstance(e, str) or not re.fullmatch(r'ice\d+_prev\d*', e):
+            return e
+        if e in aliases:
+            return aliases[e]
+        aliases[e] = e
+        u = 'vce'+e[3:]
+        if u not in env:
+            return e
+        expr = recover(e, u)
         if expr == e:
             return e
         key = 'recovered_'+e

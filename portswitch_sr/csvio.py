@@ -16,7 +16,9 @@ def prepare(files, out):
     reference, traces, dt = None, [], None
     for group, path in enumerate(files):
         with path.open(encoding="utf-8-sig",newline="") as f:
-            header = next(csv.reader(f))
+            header = next(csv.reader(f), None)
+            if not header:
+                raise ValueError(f"{path}: expected a CSV header")
             values = np.loadtxt(f,delimiter=",",ndmin=2,comments=None)
         if (len(set(header)) != len(header) or values.shape[1] != len(header)
                 or not np.isfinite(values).all() or len(values)<4):

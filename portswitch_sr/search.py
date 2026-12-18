@@ -110,7 +110,7 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
         x_rebalance=False, x_open_path=False, x_open_mode='base', x_path_response='off',
         x_series_trial='off', x_coupled='off', x_reconstruct=False, x_persistence='off',
         x_underflow='off', dual_atoms=False, relative_rates='off', role_pool='off',
-        prune_roles='off', path_pairs='off', vi_order='off', link_modes='off'):
+        prune_roles='off', path_pairs='off', vi_order='off', link_modes='off', quant_roles='off'):
     """Fit only training traces, reserving chronological windows for validation."""
     if min(steps, iterations, residual_steps) < 0 or width < 1 or max_depth < 8:
         raise ValueError("Invalid search budget")
@@ -152,6 +152,8 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
     validate_vi(vi_order, role_pool, symmetries)
     from .link_modes import validate_link, link_atoms
     validate_link(link_modes, role_pool, symmetries)
+    from .quant_roles import calibrate_roles, validate_quant
+    validate_quant(quant_roles, symmetries, x_underflow, parameters.get('eps_i', 0.))
     from .orbit_prune import prune, validate_pruning
     validate_pruning(prune_roles, symmetries)
     from .path_pairs import pair_paths, validate_paths
@@ -432,9 +434,16 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
         else:
             from .modal import select_trials
             model, report['coupled'] = select_trials(model, data, fraction, x_coupled, x_persistence)
+    overrides = None
+    if quant_roles != 'off':
+        orders = [permute(data.names, spec, n)[1] for spec in symmetries]
+        overrides, report['quant_roles'] = calibrate_roles(
+            env, orders, train, valid, parameters['eps_i'], x_support, quant_roles)
+        model['search']['quant_roles'] = quant_roles
     if x_underflow != 'off':
         model, report['underflow'] = protect(model, env, train, valid,
-                                              parameters.get('eps_i', 0.), x_support, x_underflow)
+                                              parameters.get('eps_i', 0.), x_support, x_underflow,
+                                              overrides=overrides)
     if path_pairs != 'off':
         model['search']['path_pairs'] = path_pairs
     if prune_roles != 'off':

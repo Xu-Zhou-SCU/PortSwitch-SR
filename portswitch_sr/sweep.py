@@ -122,6 +122,9 @@ def _validate_config(data, cfg):
     validate_vi(cfg.get('vi_order', 'off'), cfg.get('role_pool', 'off'), transforms)
     from .link_modes import validate_link
     validate_link(cfg.get('link_modes', 'off'), cfg.get('role_pool', 'off'), transforms)
+    from .quant_roles import validate_quant
+    validate_quant(cfg.get('quant_roles', 'off'), transforms, cfg.get('x_underflow', 'off'),
+                   params.get('eps_i', 0.))
     from .rates import validate_rates
     validate_rates(cfg.get('relative_rates', 'off'), transforms)
     if not isinstance(transforms, list):

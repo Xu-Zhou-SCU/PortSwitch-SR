@@ -510,7 +510,7 @@
     if (!items.length) return;
     panel.hidden = false;
     panel.append(el('h3', '', '冻结后复核 · 历史数据'));
-    panel.append(el('p', '', '前六项核对 dev22 的精简与共享导出，先列四个原步长留出，再列两个迁移。两种导出的预测相同。随后 38 项按原精度为对照，列出历史留出各输入精度与 ANPC 实验模型。S 按单步 / 递推排列。NPC 半精度 10 错，超限。下方保留历轮结果。独立激励仍缺。'));
+    panel.append(el('p', '', '前 12 项比较电流单精度与原精度或直接半精度。随后 42 项核对七个内置模型的六类输入，另 6 项复核储能 VSC 半精度重建与试算。NPC 直接半精度 10 错，超限。历轮记录继续保留。独立激励仍缺。'));
     for (const item of items) {
       const card = el('article', 'replay-card');
       const step = measuredReplay(item, 'step');
@@ -608,7 +608,110 @@
     renderResiduals(data, entries, verified);
     renderHistory(data, entries);
   }
+  function updateExperiments(data) {
+    const order = find('phase-order');
+    if (!order) return;
+    const arm = find('phase-arm');
+    const method = find('phase-method');
+    const orders = ['012', '120', '201', '021', '102', '210'];
+    if (!order.length) {
+      for (const key of orders) order.add(new Option([...key].map(k => 'ABC'[k]).join(' → '), key));
+      order.value = '120';
+    }
+    function card(name, value, lines, style = '') {
+      const item = el('article');
+      item.append(el('h3', '', name), el('strong', style, value));
+      for (const line of lines) item.append(el('p', '', line));
+      return item;
+    }
+    const drawPhase = () => {
+      const grid = find('phase-grid');
+      grid.replaceChildren();
+      const rows = list(data.rotations).filter(r => r.order === order.value && r.swap === Number(arm.value));
+      const r = rows[0];
+      const note = find('phase-note');
+      if (rows.length !== 1 || ![1, -1].includes(r.orientation) ||
+          ![r.on, r.off, r.delta].every(validCount) || ![r.aligned, r.path].every(v => Array.isArray(v) && v.length === 2 && v.every(validCount)) ||
+          ![r.fixed, r.added].every(validCount) || r.fixed > 17 || r.delta % 2 || r.on + r.off !== 17) {
+        note.textContent = '变换数据缺测，待核';
+        return;
+      }
+      const same = r.orientation === 1;
+      if (method.value === 'aligned') {
+        const x = 17 - r.fixed + r.added;
+        grid.append(
+          card('旋转生成元', same ? '保留 J' : '改用 −J', [same ? '无需修改系数' : '同步反转 8 个系数']),
+          card('X 错误', samples(x) + (x ? '' : ' · 零错'), ['直接半精度 17 项'], grade(x)),
+          card('修复 / 新增', r.fixed + ' / ' + r.added, ['对照为原相序直接半精度']),
+          card('S 错误 · 单步 / 递推', r.aligned.join(' / '), ['与原相序复核结果一致'])
+        );
+        note.textContent = '按相序更新旋转生成元，再用同一套物理约束重建。12 种变换的三态输出映回原序后逐项一致。单独校正方向仍保留原有的 17 次漏导通。两种子分别验证，变换次数不计入样本量。';
+        return;
+      }
+      grid.append(
+        card('变换后的旋转方向', same ? '保持' : '反转', [same ? '原旋转模型适用' : '仍沿用原旋转模型'], same ? 'zero' : 'failed'),
+        card('X 错误', samples(r.on + r.off) + ' · 超限', ['误导通 ' + r.on + '　漏导通 ' + r.off], 'failed'),
+        card('相对原相序的修复 / 新增', r.delta / 2 + ' / ' + r.delta / 2, ['改变 ' + r.delta + ' 个导通判定']),
+        card('S 错误 · 单步 / 递推', r.path.join(' / '), ['含导通和路径错误'])
+      );
+      note.textContent = (same ? '6 种同向变换都保留了原先的 17 次漏导通，投票无法纠正。' :
+        '6 种反向变换都改变了错误位置。原有漏导通消失，却新增 17 项错误。反相序还需变换旋转模型。') +
+        '上述 12 种变换均用直接半精度输入。交换门极、状态与三拍电气历史后将输出映回原序。种子 97、211 各自合并五折，结果相同。';
+    };
+    order.onchange = arm.onchange = method.onchange = drawPhase;
+    drawPhase();
+    const fields = [...find('families').querySelectorAll('select')];
+    const mode = find('precision-mode');
+    const presets = [...find('presets').querySelectorAll('button')];
+    function drawLayout() {
+      const id = fields.map(f => f.value).join(',');
+      presets.forEach(b => b.setAttribute('aria-pressed', b.dataset.widths === id ? 'true' : 'false'));
+      const rows = list(data.precision).filter(r => Array.isArray(r.widths) && r.widths.join(',') === id);
+      const grid = find('layout-grid');
+      const note = find('layout-note');
+      grid.replaceChildren();
+      const result = rows[0];
+      const names = ['TNPC', 'NPC', 'ANPC', 'VSC'];
+      if (rows.length !== 1 || typeof result.equal !== 'boolean' || list(result.metrics).length !== 4 ||
+          !result.metrics.every((m, i) => m.name === names[i] && validCount(m.bytes) && validCount(m.raw) &&
+            m.bytes > 0 && m.bytes <= m.raw && ['step', 'feedback'].every(k =>
+              Array.isArray(m[k]) && m[k].length === 6 && m[k].every(validCount)))) {
+        note.textContent = '方案计数不完整，待核';
+        return;
+      }
+      note.textContent = result.equal
+        ? '与原精度的三态预测逐项一致。全部开发外折及内置模型均通过两种回放的核验。'
+        : '未通过全部开发核验。至少一项模型或外折的三态预测有变化。';
+      for (const m of result.metrics) {
+        const [on, off, fixed, added, s, diff] = m[mode.value];
+        const x = on + off;
+        const size = (100 * (1 - m.bytes / m.raw)).toFixed(1) + '%';
+        grid.append(card(m.name === 'VSC' ? '储能 VSC' : m.name,
+          'X ' + samples(x) + ' · ' + (x > 9 ? '超限' : x ? '容差内' : '零错'),
+          ['误导通 ' + samples(on) + '　漏导通 ' + samples(off),
+            '修复 ' + samples(fixed) + '　新增 ' + samples(added),
+            'S 错 ' + samples(s) + '　变化 ' + samples(diff),
+            m.raw + ' → ' + m.bytes + ' B　节省 ' + size], grade(x)));
+      }
+    }
+    fields.forEach((field, j) => {
+      if (!field.length) {
+        for (const bits of [16, 32, 64]) field.add(new Option('FP' + bits, bits));
+        field.value = presets[0].dataset.widths.split(',')[j];
+      }
+      field.onchange = drawLayout;
+    });
+    mode.onchange = drawLayout;
+    for (const button of presets) button.onclick = () => {
+      button.dataset.widths.split(',').forEach((v, i) => { fields[i].value = v; });
+      drawLayout();
+    };
+    drawLayout();
+  }
+
+
   function render(data) {
+    updateExperiments(data);
     const repo = find('repo');
     if (/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/?$/i.test(data.repo)) {
       repo.href = data.repo;

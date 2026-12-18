@@ -5,6 +5,29 @@ from dataclasses import dataclass
 import numpy as np
 
 
+def _real64(values, field):
+    """Keep the NPZ values exact when converting to the kernel input type."""
+    if values.dtype.kind not in "biuf":
+        raise ValueError(f"{field} must contain real numeric values")
+    with np.errstate(over="ignore", invalid="ignore", under="ignore"):
+        result = values.astype(np.float64, copy=False)
+        if not np.isfinite(result).all():
+            raise ValueError(f"{field} must contain finite binary64 values")
+        # In particular, comparing an int64 directly to float64 can round
+        # both operands to the same float. Compare in the original dtype.
+        if (values.dtype.itemsize > 8 or
+                (values.dtype.kind in "iu" and values.dtype.itemsize == 8)):
+            if not np.array_equal(result.astype(values.dtype), values):
+                raise ValueError(f"{field} would lose precision in binary64")
+    return result
+
+
+def _column_names(values, field):
+    if values.ndim != 1 or values.dtype.kind != "U":
+        raise ValueError(f"{field} must be a one-dimensional Unicode array")
+    return values.tolist()
+
+
 @dataclass(frozen=True)
 class Trace:
     X: np.ndarray
@@ -17,24 +40,35 @@ class Trace:
     @classmethod
     def read(cls, path):
         with np.load(path, allow_pickle=False) as a:
-            x, names = a['X'].astype(float), a['names'].tolist()
-            y, channels, groups = a['y'], a['channels'].tolist(), a['group']
-            time = a['time'].astype(float) if 'time' in a else None
-        if time is not None and (time.shape != groups.shape or not np.isfinite(time).all()):
+            required = {"X", "names", "y", "channels", "group"}
+            if len(a.files) != len(set(a.files)) or not required.issubset(a.files):
+                raise ValueError("Expected an NPZ with unique X, names, y, channels and group fields")
+            x, names = _real64(a['X'], "X"), _column_names(a['names'], "names")
+            y, channels = a['y'], _column_names(a['channels'], "channels")
+            groups = a['group']
+            time = _real64(a['time'], "time") if 'time' in a else None
+        if time is not None and time.shape != groups.shape:
             raise ValueError("Expected aligned finite timestamps")
-        if x.ndim != 2 or not len(x) or x.shape[1] != len(names) or not np.isfinite(x).all():
+        if x.ndim != 2 or not x.size or x.shape[1] != len(names):
             raise ValueError("Expected a finite, nonempty input matrix")
-        if y.shape != (len(x), len(channels)) or not np.isin(y, [-1, 0, 1]).all():
+        if (y.dtype.kind not in 'iuf' or y.shape != (len(x), len(channels))
+                or not np.isin(y, [-1, 0, 1]).all()):
             raise ValueError("Expected signed targets [-1 diode, 0 off, +1 IGBT]")
-        if groups.shape != (len(x),) or not len(channels) or len(set(names)) != len(names):
+        if (groups.shape != (len(x),) or not len(channels) or len(set(names)) != len(names)
+                or groups.dtype.kind not in 'biufU'
+                or (groups.dtype.kind == 'f' and not np.isfinite(groups).all())):
             raise ValueError("Inconsistent channel, group or column metadata")
         if channels != [f"S{j+1}" for j in range(len(channels))]:
             raise ValueError("Order outputs as S1 through Sn")
         for k, name in enumerate(names):
             if not re.fullmatch(r'G[1-9]\d*|vfvd|[A-Za-z][A-Za-z0-9_]*_prev(?:[2-9]|[1-9]\d+)?', name):
                 raise ValueError(f"Only current gates, vfvd and completed histories allowed: {name}")
-            if re.fullmatch(r's\d+_prev\d*', name) and not np.isin(x[:, k], [0, 1, 2]).all():
-                raise ValueError("State memory uses 0 off, 1 diode, 2 IGBT")
+            state = re.fullmatch(r's(\d+)_prev\d*', name)
+            if state:
+                if 'S'+state[1] not in channels:
+                    raise ValueError(f"State history refers to an unknown channel: {name}")
+                if not np.isin(x[:, k], [0, 1, 2]).all():
+                    raise ValueError("State memory uses 0 off, 1 diode, 2 IGBT")
             if name == 'vfvd' and (x[:, k] < 0).any():
                 raise ValueError("Forward voltage drop must be nonnegative")
         # Keep the nonnegative codes in the entire public model API.

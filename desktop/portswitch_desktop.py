@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import queue
+import re
 import subprocess
 import sys
 import tempfile
@@ -117,13 +118,34 @@ def _counts(y, p):
                 s_errors=int(np.count_nonzero(y != p)))
 
 
-def evaluate(model, data, folder, *, demo=False, same_source=False, bundle=None, time_ok=False):
+def check_schema(model, data):
     if model['inputs'] != data.names or model['channels'] != data.channels:
         raise ValueError('模型与轨迹的输入列、输出通道或顺序不一致，请核对同一格式的文件。')
+
+
+def gate_conflicts(data):
+    """Report inconsistent IGBT labels without changing the measured targets."""
+    conflicts = {}
+    for j, channel in enumerate(data.channels):
+        key = f'G{j+1}'
+        disabled = data.X[:, data.names.index(key)] == 0 if key in data.names else True
+        count = int(np.count_nonzero(disabled & (data.y[:, j] == 2)))
+        if count:
+            conflicts[channel] = count
+    return conflicts
+
+
+def evaluate(model, data, folder, *, demo=False, same_source=False, bundle=None, time_ok=False):
+    check_schema(model, data)
     report = dict(version=__version__, scope='synthetic_demo' if demo else 'supplied_traces',
                   same_source=bool(same_source), formal_acceptance=False, note=(SCOPE if bundle in EXPERIMENTS else '')+DISCLAIMER,
                   bundled_model=bundle, step_checked=time_ok, nominal_step_us=BUNDLES.get(bundle),
                   rows=len(data.X), channels=data.channels, groups=len(np.unique(data.group)))
+    if bundle:
+        conflicts = gate_conflicts(data)
+        if conflicts:
+            report['gate_conflicts'] = conflicts
+            report['note'] += '存在门极关闭或缺失时标为 IGBT 的记录，已保留原标签。请核对通道、极性与时序。'
     results = {}
     model = simplify(model)
     report['graph'] = 'compact'
@@ -289,6 +311,7 @@ def export_bundle(name, folder):
 def evaluate_bundle(name, trace, folder):
     model = bundled(name)
     data = load_trace([trace])
+    check_schema(model, data)
     checked = check_step(data, name)
     folder.mkdir(parents=True, exist_ok=False)
     write_json(folder/'model.json', model)
@@ -301,6 +324,7 @@ def refine_mirror(name, trace, folder):
     from portswitch_sr.port_band import fit_port_bands
     original = bundled(name)
     data = load_trace([trace])
+    check_schema(original, data)
     checked = check_step(data, name)
     root = Path(sys._MEIPASS) if getattr(sys, 'frozen', False) else Path(__file__).resolve().parent
     maps = json.loads((root/'role_maps.json').read_bytes())[EXPERIMENTS.get(name, name)]
@@ -318,17 +342,30 @@ def refine_mirror(name, trace, folder):
     folder.mkdir(parents=True, exist_ok=False)
     write_json(folder/'model.json', trial)
     export_sources(trial, folder, bundle=name)
-    write_json(folder/'training.json', dict(
+    report = dict(
         scope='training_only', parent=name, step_checked=checked, version=__version__,
         transfer_supported=False, formal_acceptance=False, spec=spec,
         data_sha256=hashlib.sha256(Path(trace).read_bytes()).hexdigest(),
         model_sha256=hashlib.sha256((folder/'model.json').read_bytes()).hexdigest(),
         gate_paths=gates, port_bands=band, before=_counts(data.y, baseline),
-        after=_counts(data.y, new)))
+        after=_counts(data.y, new))
+    conflicts = gate_conflicts(data)
+    if conflicts:
+        report['gate_conflicts'] = conflicts
+    write_json(folder/'training.json', report)
 
 
 def check_step(data, name):
-    if not name or data.time is None:
+    if not name:
+        return False
+    # The supplied cell and converter adapters encode binary gates. Generic
+    # NPZ models may use positive gate amplitudes and keep their own semantics.
+    for i, field in enumerate(data.names):
+        if re.fullmatch(r'G[1-9]\d*(?:_prev\d*)?', field):
+            values = data.X[:, i]
+            if not ((values == 0) | (values == 1)).all():
+                raise ValueError(f'{name} 内置模型要求门极列 {field} 只含 0 或 1，请核对极性与编码。')
+    if data.time is None:
         return False
     same = data.group[1:] == data.group[:-1]
     increments = np.diff(data.time)[same]
@@ -730,6 +767,7 @@ class Desktop:
 
         def work():
             data = load_trace(selection)
+            check_schema(model, data)
             time_ok = check_step(data, bundle)
             folder = create_run(base, 'evaluation')
             write_json(folder/'model.json', model)
@@ -745,6 +783,8 @@ class Desktop:
                 note = '评估与训练文件重叠，仅供回放'
             elif bundle and not report['step_checked']:
                 note = '结果已保存，时间戳缺失，步长未核'
+            if report.get('gate_conflicts'):
+                note += '，请核对门极和 IGBT 标签'
             self.finish(folder, note)
 
         self.show(None)
@@ -806,6 +846,7 @@ class Desktop:
             '多器件按编号递增，压降在每条轨迹内保持常数，前两行用于历史。'
             '状态 0 为关断，1 为二极管，2 为受控导通。运行示例后可直接查看 CSV 模板。\n\n'
             'NPZ 需要 X、names、channels、group、y，可另带 time。'
+            '内置模型的当拍及历史门极只接受 0、1。'
             'y 使用 −1 二极管、0 关断、+1 受控导通。评估必须匹配已载入模型的全部列与顺序。\n\n'
             '桌面拟合使用 PortSwitch-SR 布尔规则搜索，不需要 Julia。'
             '导出保留原版 export、精简版 compact 和布尔共享版 factored。内置模型另有离线对偶报告 roles.html。对称核验使用训练轨迹，需包含电气量、端口、母线及完整历史。内置模型仅限对应步长与原控制条件，'
