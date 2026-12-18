@@ -99,8 +99,9 @@ def export_sources(model, folder, *, bundle=None):
         roles = json.loads((root/'role_maps.json').read_bytes())[EXPERIMENTS.get(bundle, bundle)]
         write_report(folder, load_model(folder/'factored/model.json'), roles, bundle)
         if bundle in EXPERIMENTS:
-            with (folder/'SCOPE.txt').open('x', encoding='utf8') as note:
-                note.write(SCOPE+'\n')
+            for sub in ('', 'export', 'compact', 'factored'):
+                with (folder/sub/'SCOPE.txt').open('x', encoding='utf8') as note:
+                    note.write(SCOPE+'\n')
     # The C generator already emits extern "C" guards for C++.
     with (target/'model.cpp').open('xb') as handle:
         handle.write((target/'model.c').read_bytes())
@@ -255,16 +256,16 @@ def open_folder(path):
 
 
 
-BUNDLES = {'TNPC': 5, 'NPC': 10, 'ANPC': 50, 'VSC': 50, 'ANPC-41': 50}
-EXPERIMENTS = {'ANPC-41': 'ANPC'}
-SCOPE = '实验候选的导通判断等同当前门极，仅验证原控制与步长。不可外推到闭锁或死区。'
+BUNDLES = {'TNPC': 5, 'NPC': 10, 'ANPC': 50, 'VSC': 50, 'ANPC-41': 50, 'ANPC-39': 50}
+EXPERIMENTS = {'ANPC-41': 'ANPC', 'ANPC-39': 'ANPC'}
+SCOPE = '实验模型仅限原控制与 50 μs。X 等于本拍门极，无法判断无门极续流。禁用于闭锁和死区。'
 
 
 def bundled(name):
     if name not in BUNDLES:
         raise ValueError('未知内置模型')
     root = Path(sys._MEIPASS) if getattr(sys, 'frozen', False) else Path(__file__).resolve().parent
-    folder = 'models22' if name in EXPERIMENTS else 'models17'
+    folder = {'ANPC-39': 'models23', 'ANPC-41': 'models22'}.get(name, 'models17')
     return load_model(root/folder/(name+'.json'))
 
 
@@ -365,7 +366,8 @@ class Desktop:
         self.button(header, 'help', '数据说明', self.help, 'light').pack(side='right', padx=10)
 
         self.dropdown = ttk.Combobox(header, state='readonly', width=17, font=font(14),
-                           values=[f'{name}  ·  {dt} μs' for name, dt in BUNDLES.items()])
+                           values=[f'{name}  实验' if name in EXPERIMENTS else f'{name}  ·  {dt} μs'
+                               for name, dt in BUNDLES.items()])
         self.dropdown.set('选用内置模型')
         self.dropdown.bind('<<ComboboxSelected>>',
                            lambda event: self.import_model(self.dropdown.get().split()[0]))
@@ -776,7 +778,7 @@ class Desktop:
             '桌面拟合使用 PortSwitch-SR 布尔规则搜索，不需要 Julia。'
             '导出保留原版 export、精简版 compact 和布尔共享版 factored。内置模型另有离线对偶报告 roles.html。对称核验使用训练轨迹，需包含电气量、端口、母线及完整历史。内置模型仅限对应步长与原控制条件，'
             '不支持迁移。NPC 从 10 μs 改到 5 μs、VSC 同步长改变门极均曾出现大量误判。\n\n'
-            'ANPC-41 是另列的实验模型，X 等于本拍门极，仅限原控制。\n\n'
+            'ANPC-39 和 ANPC-41 均为实验模型，X 等于本拍门极，仅限原控制。\n\n'
             '报告中的 X 按每种模式的整个评估集计数，容差不等于零错。'+DISCLAIMER,
             parent=self.root)
 
@@ -825,13 +827,13 @@ def gui_test(folder):
             actions.append('export')
             report['demo_final'] = [card[0].cget('text') for card in app.cards.values()]
             report['demo_rows'] = len(app.table.get_children())
-            app.dropdown.current(list(BUNDLES).index('ANPC-41'))
+            app.dropdown.current(list(BUNDLES).index('ANPC-39'))
             app.dropdown.event_generate('<<ComboboxSelected>>')
             root.after(50, poll)
             return
         elif len(actions) == 3:
             actions.append('load-experiment')
-            if app.builtin != 'ANPC-41':
+            if app.builtin != 'ANPC-39':
                 errors.append('Failed to select the experimental model')
             else:
                 app.buttons['export'].invoke()

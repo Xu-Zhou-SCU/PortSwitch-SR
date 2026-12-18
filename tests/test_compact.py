@@ -195,6 +195,15 @@ print(json.dumps(out))
                                   cwd=tmp, check=True)
             self.assertEqual(json.loads(proc.stdout), predict(model, X).tolist() + [None]*len(invalid))
 
+    def test_checked_input_prefix_and_tail(self):
+        for n in (1, 4, 6, 7, 9):
+            names = [f'G{i+1}' for i in range(n)]
+            model = dict(inputs=names, channels=['S1'], rules=[['pos', names[-1]]])
+            bad = [[value if i == j else 0. for i in range(n)]
+                   for value in (np.nan, np.inf, -np.inf) for j in range(n)]
+            extremes = np.array([np.full(n, x) for x in (-0., 0., 1., np.finfo(float).max)])
+            self.check_native(_kernel(model)[0], model, extremes, bad)
+
     def test_selector_order_and_checked_state(self):
         m = example(["where", ["pos", "a"], 1., ["where", ["neg", "a"], "b", 0.]])
         source, _ = _kernel(m, coded=True, wide=True)

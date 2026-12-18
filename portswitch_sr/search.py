@@ -110,7 +110,7 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
         x_rebalance=False, x_open_path=False, x_open_mode='base', x_path_response='off',
         x_series_trial='off', x_coupled='off', x_reconstruct=False, x_persistence='off',
         x_underflow='off', dual_atoms=False, relative_rates='off', role_pool='off',
-        prune_roles='off'):
+        prune_roles='off', path_pairs='off'):
     """Fit only training traces, reserving chronological windows for validation."""
     if min(steps, iterations, residual_steps) < 0 or width < 1 or max_depth < 8:
         raise ValueError("Invalid search budget")
@@ -150,6 +150,8 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
     validate_pool(role_pool, symmetries)
     from .orbit_prune import prune, validate_pruning
     validate_pruning(prune_roles, symmetries)
+    from .path_pairs import pair_paths, validate_paths
+    validate_paths(path_pairs, symmetries)
     n = len(data.channels)
     valid = data.split(fraction, blocks)
     train = ~valid
@@ -268,6 +270,19 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
             "frontier":pareto}
         if role_pool != 'off' and task == 'on':
             report[f'{data.channels[j]}.on']['role_pool'] = pooled_stats
+    if path_pairs != 'off':
+        changes, pairs = pair_paths(data, jobs, chosen, symmetries, path_pairs,
+                                    steps, width, max_depth)
+        report['path_pairs'] = dict(mode=path_pairs, pairs=pairs)
+        for (j, task), expr in changes.items():
+            chosen[j, task] = expr
+            entry = report[f'{data.channels[j]}.{task}']
+            tr, va, truth, _ = jobs[j, task]
+            diff = truth ^ bits(expr)
+            entry['before_pair'] = entry['selected']
+            entry['selected'] = dict(source='path_pairs', nodes=cost(expr),
+                                     fit_errors=(tr & diff).bit_count(),
+                                     validation_errors=(va & diff).bit_count())
     refine = (x_blocked or x_tail_steps or x_hold != 'off' or x_rails is not None
               or x_diode != 'off' or x_crossing or x_drive != 'off'
               or x_envelope != 'off' or x_series_order)
@@ -395,6 +410,8 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
     if x_underflow != 'off':
         model, report['underflow'] = protect(model, env, train, valid,
                                               parameters.get('eps_i', 0.), x_support, x_underflow)
+    if path_pairs != 'off':
+        model['search']['path_pairs'] = path_pairs
     if prune_roles != 'off':
         model, report['pruning'] = prune(model, data, symmetries, prune_roles)
         model['search']['prune_roles'] = prune_roles

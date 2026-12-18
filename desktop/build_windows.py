@@ -38,6 +38,7 @@ def main():
            '--specpath', str(out), '--workpath', str(out/'build'),
            '--add-data', str(notices)+':.', '--add-data', str(here/'models17')+':models17',
            '--add-data', str(here/'vsc_calibration.json')+':.',
+           '--add-data', str(here/'models23')+':models23',
            '--add-data', str(here/'models22')+':models22',
            '--add-data', str(here/'role_maps.json')+':.',
            str(here/'portswitch_desktop.py')]
@@ -48,8 +49,8 @@ def main():
                        check=True, timeout=120)
         if not json.loads((folder/(mode+'_test.json')).read_bytes())['ok']:
             raise RuntimeError(mode+' test failed')
-    for model in ('TNPC', 'NPC', 'ANPC', 'VSC', 'ANPC-41'):
-        folder = 'models22' if model == 'ANPC-41' else 'models17'
+    for model in ('TNPC', 'NPC', 'ANPC', 'VSC', 'ANPC-41', 'ANPC-39'):
+        folder = {'ANPC-39': 'models23', 'ANPC-41': 'models22'}.get(model, 'models17')
         export = out/('check-'+model)
         subprocess.run([str(app), '--export-bundled', model, str(export)],
                        cwd=out, check=True, timeout=120)

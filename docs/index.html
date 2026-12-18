@@ -54,68 +54,92 @@
     <noscript>请开启 JavaScript 以查看模型核验结果与项目进度。</noscript>
     <div id="notice" role="status"></div>
     <aside class="desktop">
-      <div><strong>PortSwitch-SR 桌面版</strong><span>Windows x64 · dev19 · 新增 ANPC-41 实验模型 · 无需安装 Python</span></div>
+      <div><strong>PortSwitch-SR 桌面版</strong><span>Windows x64 · dev20 · 新增 ANPC-39 镜像路径模型 · 无需安装 Python</span></div>
       <a href="./symmetry.html">dev15 拓扑对偶与耗时 →</a>
-      <a href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev19" target="_blank" rel="noopener noreferrer">下载与校验 ↗</a>
+      <a href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev20" target="_blank" rel="noopener noreferrer">下载与校验 ↗</a>
     </aside>
 
-    <section class="panel" aria-labelledby="anpc-exp">
+    <section class="panel" id="mirror" aria-labelledby="anpc-exp">
       <div class="head">
-        <h2 id="anpc-exp">ANPC-41 · 实验备选</h2>
-        <a class="study" href="./roles-anpc-41.html" target="_blank" rel="noopener noreferrer">查看对偶报告 ↗</a>
+        <h2 id="anpc-exp">ANPC-39 · 对偶器件怎样选择电流路径</h2>
+        <a class="study" href="./roles-anpc-39.html" target="_blank" rel="noopener noreferrer">查看共享图 ↗</a>
       </div>
-      <p><strong>41 个共享算子</strong>，手工对照为 49 个。单步中位数 48.8 ns，未测得加速。两种子各 24,000 次原步长历史判定，单步与递推均为 X 零错、S 错 9 项。</p>
-      <p class="key">仅限原控制与 50 μs。六路导通都等于本拍门极，无法覆盖无门极续流。不可用于死区和闭锁。下载 dev19 后在内置列表中选 ANPC-41，原 ANPC 保留。</p>
+      <div class="op-grid">
+        <article><h3>共享算子<span>个</span></h3><strong>41 → 39</strong><p>手工对照 49 个</p></article>
+        <article><h3>全开发镜像差异<span>S</span></h3><strong>58 → 0</strong><p>整组外折仍有 6 项</p></article>
+        <article><h3>历史留出错误<span>S</span></h3><strong>9 → 1</strong><p>X 均为 0 / 24,000</p></article>
+        <article><h3>单步中位数<span>ns</span></h3><strong>24.77 → 23.45</strong><p>手工对照 27.10 ns</p></article>
+      </div>
+      <p class="key">同版 ANPC-41 → ANPC-39。每一项留出结果均按单个种子、单种回放核算。两种子结果相同。耗时为独立的 36 轮同核测试。<a class="study" href="./roles-anpc-41.html">查看 ANPC-41 ↗</a></p>
+      <div class="mirror-lab">
+        <div>
+          <h3>试一试电流反向</h3>
+          <p>设两路本拍门极都为 1。调节上拍端口电流，再反向，观察 S2 和 S3 如何交换路径。</p>
+          <div class="mirror-tools">
+            <label>上拍两路门极 <select id="past-gate"><option value="0">0 · 本拍开启</option><option value="1">1 · 持续开启</option></select></label>
+            <button id="invert-current" type="button">反向电流 ⇄</button>
+          </div>
+          <label for="port-current">上拍端口电流　<output id="current-text" for="port-current"></output></label>
+          <input type="range" min="-250" max="250" value="-100" step="1" id="port-current">
+        </div>
+        <div class="mirror-readout" aria-live="polite">
+          <div>共享阈值 θ　<output id="common-cut"></output></div>
+          <div><span>S2　+I &gt; θ</span><strong id="path-left"></strong></div>
+          <div><span>S3　−I &gt; θ</span><strong id="path-right"></strong></div>
+          <small>按模型原始电流单位显示。这里只演示判据，不模拟电路。</small>
+        </div>
+      </div>
+      <p class="key"><b>仅限原控制与 50 μs。</b> 两个实验模型的 X 都等于本拍门极，不能处理无门极续流。禁用于死区和闭锁。桌面版保留原 ANPC。</p>
     </section>
 
     <section class="panel" id="software" aria-labelledby="dev-title">
       <div class="head">
         <h2 id="dev-title">内置模型 · 对偶关系与算子数</h2>
-        <span>dev19　点击各模型的引用数查看对偶报告</span>
-        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run22.md" target="_blank" rel="noopener noreferrer">实测与限制 ↗</a>
+        <span>dev20　点击各模型的引用数查看对偶报告</span>
+        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run23.md" target="_blank" rel="noopener noreferrer">实测与限制 ↗</a>
       </div>
       <div class="op-grid">
         <article>
           <h3>TNPC<span>5 μs</span></h3>
-          <strong>824 → 779 <small>个算子</small></strong>
-          <div class="op-line" aria-hidden="true"><i style="width:94.539%"></i></div>
-          <p>单步 132.4 → 133.0 ns</p>
+          <strong>779 <small>个算子</small></strong>
+          <div class="op-line" aria-hidden="true"><i style="width:92.418%"></i></div>
+          <p>单步 105.6 → 97.6 ns</p>
           <p>留出 X 错误 <b>3</b> / 240,000</p>
           <a class="role-link" href="./roles-tnpc.html" target="_blank" rel="noopener noreferrer">109 个严格角色引用 ↗</a>
         </article>
         <article>
           <h3>NPC<span>10 μs</span></h3>
-          <strong>1,119 → 1,081 <small>个算子</small></strong>
-          <div class="op-line" aria-hidden="true"><i style="width:96.604%"></i></div>
-          <p>单步 157.6 → 166.9 ns</p>
+          <strong>1,081 <small>个算子</small></strong>
+          <div class="op-line" aria-hidden="true"><i style="width:89.671%"></i></div>
+          <p>单步 131.6 → 118.0 ns</p>
           <p>留出 X 错误 <b>3</b> / 119,994</p>
           <a class="role-link" href="./roles-npc.html" target="_blank" rel="noopener noreferrer">157 个严格角色引用 ↗</a>
         </article>
         <article>
           <h3>ANPC<span>50 μs</span></h3>
-          <strong>108 → 105 <small>个算子</small></strong>
-          <div class="op-line" aria-hidden="true"><i style="width:97.222%"></i></div>
-          <p>单步 42.8 → 42.9 ns</p>
+          <strong>105 <small>个算子</small></strong>
+          <div class="op-line" aria-hidden="true"><i style="width:54.771%"></i></div>
+          <p>单步 38.3 → 21.0 ns</p>
           <p>留出 X 错误 <b>0</b> / 24,000</p>
           <a class="role-link" href="./roles-anpc.html" target="_blank" rel="noopener noreferrer">12 个严格角色引用 ↗</a>
         </article>
         <article>
           <h3>储能 VSC<span>50 μs</span></h3>
-          <strong>1,266 → 1,266 <small>个算子</small></strong>
-          <div class="op-line" aria-hidden="true"><i style="width:100.000%"></i></div>
-          <p>单步 260.7 → 247.9 ns</p>
+          <strong>1,266 <small>个算子</small></strong>
+          <div class="op-line" aria-hidden="true"><i style="width:90.775%"></i></div>
+          <p>单步 218.6 → 198.4 ns</p>
           <p>留出 X 错误 <b>5</b> / 395,964</p>
           <a class="role-link" href="./roles-vsc.html" target="_blank" rel="noopener noreferrer">263 个严格角色引用 ↗</a>
         </article>
       </div>
-      <p class="key">默认模型对照 dev18 → dev19 共享版。色条表示算子保留比例。角色引用只节省描述。开发录波上轮换计时 30 轮，取单步 C 内核中位数，不含电网求解。三种半桥耗时分别增加 0.5%、5.9%、0.3%。储能 VSC 耗时降低 4.9%，查表常量增至 2,997 个。原步长历史预测不变。NPC 跨步长与储能 VSC 换门极仍超限。</p>
+      <p class="key">默认共享图 dev19 → dev20。四图共 3,231 个算子，历史预测与上版逐项相同。按四个一组检查输入，余项单独检查。色条为新版与旧版耗时之比。开发录波上轮换 30 轮，取单步 C 内核中位数，不含电网求解。NPC 跨步长和储能 VSC 换门极仍超限。</p>
     </section>
 
     <section id="round" class="panel" hidden aria-labelledby="round-title">
       <div class="head">
         <h2 id="round-title">本轮开发集 · X 错误</h2>
         <span id="round-label"></span>
-        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run22.md" target="_blank" rel="noopener noreferrer">方法与限制 ↗</a>
+        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run23.md" target="_blank" rel="noopener noreferrer">方法与限制 ↗</a>
       </div>
       <div id="comparison"></div>
       <div class="key" id="comparison-note"></div>
@@ -129,7 +153,7 @@
       </details>
       <details id="round-history" hidden>
         <summary>历轮 X 错误与零错通道保护</summary>
-        <p>每列为一次整组交叉验证。选择错误数查看对应轮次的工况和器件。最右列统计本轮原预算零错且导通短式筛选后仍零错的工况与器件组合。第 22 轮四类模型均核验种子 97 和 211。</p>
+        <p>每列为一次整组交叉验证。选择错误数查看对应轮次的工况和器件。最右列统计本轮原预算零错且导通短式筛选后仍零错的工况与器件组合。第 23 轮四类模型均核验种子 97 和 211。</p>
         <table aria-label="各轮每个种子的 X 错误数"></table>
       </details>
     </section>

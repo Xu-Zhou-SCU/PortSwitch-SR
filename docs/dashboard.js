@@ -510,7 +510,7 @@
     if (!items.length) return;
     panel.hidden = false;
     panel.append(el('h3', '', '冻结后复核 · 历史数据'));
-    panel.append(el('p', '', '前六项核对 dev19 的精简与共享导出，先列四个原步长留出，再列两个迁移。两种导出的预测相同。随后两项核对 ANPC-41 两种子和复训对照。下方保留历轮结果。独立激励仍缺。'));
+    panel.append(el('p', '', '前六项核对 dev20 的精简与共享导出，先列四个原步长留出，再列两个迁移。两种导出的预测相同。随后两项比较 ANPC-41 与 ANPC-39 的两个种子。下方保留历轮结果。独立激励仍缺。'));
     for (const item of items) {
       const card = el('article', 'replay-card');
       const step = measuredReplay(item, 'step');
@@ -685,6 +685,32 @@
     };
     document.head.append(script);
   }
+  // Display the two frozen signed comparisons. Both present gates are enabled.
+  function mirrorDemo() {
+    const port = find('port-current');
+    if (!port) return;
+    const cuts = [-6.695183128950894e-05, -0.00016388707835791405];
+    const format = v => (v * 1e6).toFixed(3) + ' × 10⁻⁶';
+    const draw = () => {
+      const current = port.valueAsNumber / 1e6;
+      const threshold = cuts[Number(find('past-gate').value)];
+      find('current-text').textContent = current === 0 ? '0' : format(current);
+      find('common-cut').textContent = format(threshold);
+      for (const [id, signal] of [['path-left', current], ['path-right', -current]]) {
+        const node = find(id);
+        node.textContent = signal > threshold ? '2 · IGBT' : '1 · 二极管';
+        node.classList.toggle('diode', signal <= threshold);
+      }
+    };
+    port.addEventListener('input', draw);
+    find('past-gate').addEventListener('change', draw);
+    find('invert-current').addEventListener('click', () => {
+      port.valueAsNumber = -port.valueAsNumber;
+      draw();
+    });
+    draw();
+  }
+  mirrorDemo();
   render({});
   refresh.addEventListener('click', () => reload(true));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) reload(); });

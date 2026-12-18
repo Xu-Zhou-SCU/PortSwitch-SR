@@ -438,3 +438,19 @@ footer { padding-block: 24px 36px; justify-content: space-between; gap: 8px; col
   background: #d5f1eb;
   text-decoration: underline;
 }
+
+.mirror-lab { display: grid; grid-template-columns: 1.25fr 1fr; gap: var(--pad); padding: var(--pad); border-top: 1px solid var(--line); }
+.mirror-lab p, .mirror-lab label { font-size: 14px; color: var(--muted); }
+.mirror-lab output { color: var(--ink); font-weight: 600; }
+.mirror-lab input { width: 100%; margin: 10px 0 0; accent-color: var(--blue); }
+.mirror-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 14px 0; }
+.mirror-tools select, .mirror-tools button { font: inherit; padding: 5px 10px; border-radius: 6px; }
+.mirror-tools select { background: white; border: 1px solid var(--line); }
+.mirror-tools button { background: var(--blue); color: white; }
+.mirror-readout { padding: 14px 20px; background: #eff7f7; border-radius: 10px; }
+.mirror-readout div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px; padding: 8px 0; }
+.mirror-readout div + div { border-top: 1px solid #d6e7e7; }
+.mirror-readout strong { color: var(--teal); }
+.mirror-readout strong.diode { color: #925200; }
+.mirror-readout small { color: var(--muted); }
+@media (max-width: 760px) { .mirror-lab { grid-template-columns: minmax(0,1fr); } }

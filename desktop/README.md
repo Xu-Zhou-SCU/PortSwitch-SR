@@ -1,8 +1,14 @@
 # PortSwitch-SR 桌面版
 
-[下载 Windows x64 研究预览](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev19) · [实测与限制](../docs/run22.md) · [逐器件进展](https://xu-zhou-scu.github.io/PortSwitch-SR/#round)
+[下载 Windows x64 研究预览](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev20) · [实测与限制](../docs/run23.md) · [逐器件进展](https://xu-zhou-scu.github.io/PortSwitch-SR/#round)
 
 下载 `PortSwitch-SR-Windows-x64.exe`，双击运行，无需安装 Python、Julia 或编译器。程序未做代码签名。可在 PowerShell 运行 `Get-FileHash .\PortSwitch-SR-Windows-x64.exe -Algorithm SHA256`，与同一版本的 `SHA256SUMS.txt` 核对。原始研究轨迹不随程序分发。
+
+## dev20 共享版与 ANPC-39
+
+选中「ANPC-39 实验」，点击「导出三版规则」。打开上次结果，查看 operations.json 和 roles.html。原版、精简版、共享版分别有 50、47、39 个算子。[在线演示](https://xu-zhou-scu.github.io/PortSwitch-SR/#mirror)展示 S2 与 S3 如何共用上拍电流和门极阈值。原步长历史回放的 X 均为零错，S 从 9 错降至 1 错。[保留 dev19](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev19)。
+
+**两个实验模型仅适用于原控制和 50 μs。** 门极为零时无法预测续流二极管导通，禁用于死区或闭锁。复制模型时请保留随附的 SCOPE.txt。原 ANPC 和 ANPC-41 均可选择。六个内置模型的 C 和 C++ 精简及共享导出分段检查所有输入列。
 
 ## dev19 共享版与 ANPC-41
 
@@ -48,10 +54,11 @@
 | ANPC | 50 μs | 24,000 | 0 | 0 | 0 |
 | 储能 VSC | 50 μs | 395,964 | 5 | 0 | 5 |
 | ANPC-41 实验备选，仅限原控制 | 50 μs | 24,000 | 0 | 0 | 0 |
+| ANPC-39 实验备选，仅限原控制 | 50 μs | 24,000 | 0 | 0 | 0 |
 
-四个默认候选使用第 17 轮的种子 97。实验备选使用第 22 轮的种子 97。单步和离散状态递推的 X 计数相同。误导通和漏导通按完整评估集相加，0 次为零错，1–9 次为容差内，10 次起超限。缺测需另核。TNPC 修复旧模型 15 次误判，同时新增 3 次。**内置模型不支持迁移验收**。NPC 换至 5 μs 时错 5,307 次。储能 VSC 更换门极序列仍错 838 次。独立激励和闭环 EMT 验证仍缺。
+四个默认候选使用第 17 轮的种子 97。ANPC-41 和 ANPC-39 分别使用第 22、23 轮的种子 97。单步和离散状态递推的 X 计数相同。误导通和漏导通按完整评估集相加，0 次为零错，1–9 次为容差内，10 次起超限。缺测需另核。TNPC 修复旧模型 15 次误判，同时新增 3 次。**内置模型不支持迁移验收**。NPC 换至 5 μs 时错 5,307 次。储能 VSC 更换门极序列仍错 838 次。独立激励和闭环 EMT 验证仍缺。
 
-桌面拟合使用通用布尔规则搜索，参数为 iterations=0、steps=4、width=6、tune=False。完整并行搜索需使用[研究配置](../docs/run17.md)，包括 PySR 及耦合端口校准。四个默认模型和实验备选可在桌面版直接运行。数值循环消解是单独的开发实验。
+桌面拟合使用通用布尔规则搜索，参数为 iterations=0、steps=4、width=6、tune=False。完整并行搜索需使用[研究配置](../docs/run17.md)，包括 PySR 及耦合端口校准。四个默认模型和两个实验备选可在桌面版直接运行。数值循环消解是单独的开发实验。
 
 ## 自动化与构建
 
@@ -64,7 +71,7 @@ PortSwitch-SR-Windows-x64.exe --evaluate-bundled TNPC test.npz evaluated
 PortSwitch-SR-Windows-x64.exe --symmetry-bundled VSC train.npz role-check
 ~~~
 
-从仓库根目录在 Windows x64 上构建，使用带 Tk 的 Python 3.12。脚本打包运行时、许可证、四个默认模型和实验备选，自动测试示例、Tk 窗口和模型导出，输出校验和。
+从仓库根目录在 Windows x64 上构建，使用带 Tk 的 Python 3.12。脚本打包运行时、许可证、四个默认模型和两个实验备选，自动测试示例、Tk 窗口和模型导出，输出校验和。
 
 ~~~powershell
 python -m venv .venv

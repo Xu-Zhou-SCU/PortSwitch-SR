@@ -310,9 +310,15 @@ def _kernel(model, tables=True, lazy=True, fixed=True, *, short_first=False, cod
              f"/* {len(model['inputs'])} input values and {len(outputs)} states in rules.csv order. */",
              "int step(const double *x, int *s) {",
              "    if (!x || !s) return 1;",
-             "    int invalid = 0;",
-             f"    for (int i=0; i<{len(model['inputs'])}; ++i) invalid |= !(fabs(x[i]) <= DBL_MAX);",
-             "    if (invalid) return 1;"]
+             "    int invalid = 0;"]
+    # A multiple-of-four prefix lets the compiler vectorize the reduction
+    # without reading beyond the supplied array. Validate the tail separately.
+    count = len(model['inputs'])
+    bulk = count - count % 4
+    for start, stop in ((0, bulk), (bulk, count)):
+        if stop > start:
+            lines.append(f"    for (int i={start}; i<{stop}; ++i) invalid |= !(fabs(x[i]) <= DBL_MAX);")
+    lines.append("    if (invalid) return 1;")
     for data, name in arrays.items():
         rows = [', '.join(data[j:j+12]) for j in range(0, len(data), 12)]
         lines.append('    static const double '+name+'[] = {'+',\n        '.join(rows)+'};')

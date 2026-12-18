@@ -116,6 +116,8 @@ def _validate_config(data, cfg):
     validate_pool(cfg.get('role_pool', 'off'), transforms)
     from .orbit_prune import validate_pruning
     validate_pruning(cfg.get('prune_roles', 'off'), transforms)
+    from .path_pairs import validate_paths
+    validate_paths(cfg.get('path_pairs', 'off'), transforms)
     from .rates import validate_rates
     validate_rates(cfg.get('relative_rates', 'off'), transforms)
     if not isinstance(transforms, list):

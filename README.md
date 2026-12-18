@@ -4,9 +4,13 @@
 
 Discover explicit converter switching rules from recorded port responses. This research preview provides a shared Python trainer, a PySR backend, four newly fitted models and portable scalar kernels. The same search code handles different numbers of gates and switch groups. Each fit learns its own expressions.
 
-## [Download the Windows x64 application](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev19)
+## [Download the Windows x64 application](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev20)
 
-Open the standalone executable and click **运行内置示例** for an offline demonstration. The Chinese-language desktop app includes four standard rulesets, one experimental alternative, CSV and NPZ input, Boolean fitting, per-device replay and four-language export. See the [desktop guide](desktop/README.md) for input formats and build instructions.
+Open the standalone executable and click **运行内置示例** for an offline demonstration. The Chinese-language desktop app includes four standard rulesets, two experimental alternatives, CSV and NPZ input, Boolean fitting, per-device replay and four-language export. See the [desktop guide](desktop/README.md) for input formats and build instructions.
+
+**[Preview dev20 and Run 23](docs/run23.md)** add ANPC-39. Two mirrored devices use the same oriented current comparison, with a threshold chosen by the previous gate. On the historical 50 μs holdout, each seed and replay mode recorded zero conduction errors and one three-state error in 24,000 decisions, down from nine three-state errors. [Try the mirror comparison](https://xu-zhou-scu.github.io/PortSwitch-SR/#mirror).
+
+ANPC-39 uses 39 shared operations versus 49 in the hand-derived reference. In 36 local rounds their median C step times were 23.45 and 27.10 ns. The four default models and ANPC-41 remain available. Both experimental alternatives follow the current gates for conduction. Limit them to the original control regime. They miss diode conduction with the gate off. Do not use them for blocking or dead time. Step-size and gate-sequence transfer remain outside tolerance. Independent excitation and closed-loop EMT checks are pending. [Previous Windows build](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev19).
 
 **[Preview dev19 and Run 22](docs/run22.md)** add an optional ANPC-41 model. Its 41 shared operations compare with 49 for the hand-derived reference. It did not run faster. The six conduction decisions follow the current gates exactly. Use only for the original 50 μs control regime. It misses diode conduction with a gate off. Avoid dead time, blocking and new excitation. The original ANPC remains available.
 
