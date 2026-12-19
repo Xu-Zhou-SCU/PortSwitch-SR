@@ -111,7 +111,7 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
         x_series_trial='off', x_coupled='off', x_reconstruct=False, x_persistence='off',
         x_underflow='off', dual_atoms=False, relative_rates='off', role_pool='off',
         prune_roles='off', path_pairs='off', vi_order='off', link_modes='off', quant_roles='off',
-        zero_guard='off', port_share='off'):
+        zero_guard='off', port_share='off', port_direction='off'):
     """Fit only training traces, reserving chronological windows for validation."""
     if min(steps, iterations, residual_steps) < 0 or width < 1 or max_depth < 8:
         raise ValueError("Invalid search budget")
@@ -151,6 +151,8 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
     validate_pool(role_pool, symmetries)
     from .port_share import balances, share_atoms, validate_share
     validate_share(port_share, role_pool, symmetries)
+    from .port_direction import direction_atoms, validate_direction
+    validate_direction(port_direction, role_pool, symmetries)
     from .vi_order import validate_vi, vi_atoms
     validate_vi(vi_order, role_pool, symmetries)
     from .link_modes import validate_link, link_atoms
@@ -276,6 +278,15 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
                 linked = pool_roles(jobs, mappings, bits, len(data.X), role_pool,
                                     steps, width, max_depth, atoms+extra, shield=True)
 
+        if port_direction != 'off':
+            from .dual_ports import fit_ports
+            # Infer the electrical frame after removing validation and its history gap.
+            info = fit_ports({k: x[train] for k, x in env.items()}, data.group[train],
+                             n, [m for m, _ in mappings])
+            flow = [(bits(e), e) for e in direction_atoms(info) if depth(e) <= max_depth]
+            directed = pool_roles(jobs, mappings, bits, len(data.X), role_pool,
+                                  steps, width, max_depth, atoms+flow, shield=True)
+
     chosen, report = {}, {}
     for (j, task), (tr, va, truth, pool) in jobs.items():
         scores = []
@@ -298,6 +309,9 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
             if link_modes != 'off':
                 selected, decision = linked(j, selected)
                 pooled_stats['link_modes'] = dict(atoms=len(extra), **decision)
+            if port_direction != 'off':
+                selected, decision = directed(j, selected)
+                pooled_stats['port_direction'] = decision
         chosen[j,task] = selected['expr']
         report[f'{data.channels[j]}.{task}'] = {
             "fit":tr.bit_count(),"validation":va.bit_count(),
@@ -464,6 +478,10 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
     if prune_roles != 'off':
         model, report['pruning'] = prune(model, data, symmetries, prune_roles)
         model['search']['prune_roles'] = prune_roles
+    if port_direction != 'off':
+        model['search']['port_direction'] = port_direction
+        report['port_direction'] = dict(mode=port_direction, atoms=len(flow),
+                                        pairs=info['pairs'], ranks=info['ranks'])
     if port_share != 'off':
         model['search']['port_share'] = port_share
         report['port_share'] = dict(mode=port_share, balances=laws, atoms=len(extras))

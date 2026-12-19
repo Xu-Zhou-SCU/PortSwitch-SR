@@ -473,8 +473,8 @@
     region.setAttribute('aria-live', 'polite');
     const note = el('p', '');
     const shortcuts = el('div', 'scenario-links');
-    for (const [caption, term] of [['拟合组筛选', '拟合组筛选 · 原精度'], ['支路分量', '支路分量 · 原精度'],
-                                   ['支路分量 · 半精度', '支路分量 · 半精度']]) {
+    for (const [caption, term] of [['拟合组筛选', '拟合组筛选 · 原精度'], ['方向搜索', '方向搜索 · 原精度'],
+                                   ['方向搜索 · 半精度', '方向搜索 · 半精度']]) {
       const id = scenarios.findIndex(s => s?.name?.includes(term));
       if (id < 0) continue;
       const button = el('button', '', caption);
@@ -835,6 +835,51 @@
   }
 
 
+  function setupContrasts(data) {
+    const panel = find('roles32');
+    if (!panel) return;
+    panel.hidden = !data.roles32;
+    const name = find('contrast-case'), metric = find('contrast-metric');
+    const roles = find('contrast-roles'), bars = find('contrast-bars'), text = find('contrast-detail');
+    function draw() {
+      roles.replaceChildren();
+      bars.replaceChildren();
+      text.textContent = '记录不完整，待核验。';
+      const row = data.roles32?.[name.value], ranks = data.ports31?.[name.value]?.ranks;
+      if (!Array.isArray(ranks) || ranks.length !== 2 || !ranks.every(validCount)) return;
+      const n = ranks[0]+ranks[1];
+      if (!row || !validCount(n) || !n || !row.ac?.length || !row.dc?.length ||
+          !Array.isArray(row.ac) || !Array.isArray(row.dc) ||
+          !validCount(row.wins) || row.rounds !== 60 || row.wins > row.rounds) return;
+      const ids = [...row.ac, ...row.dc];
+      if (ids.length !== n || new Set(ids).size !== n ||
+          !ids.every(j => validCount(j) && j >= 1 && j <= n)) return;
+      for (const k of ['full', 'roles']) {
+        const q = row[k];
+        if (!q || !validCount(q.ops) || !q.ops || !Number.isFinite(q.ns) || q.ns <= 0 ||
+            q.bits !== (k === 'roles' ? n : 6*n)) return;
+      }
+      for (const [group, law] of [[row.ac, '|U · iⱼ| > |I · vⱼ|'], [row.dc, '|U · I| > |vⱼ · iⱼ|']]) {
+        roles.append(el('span', '', group.map(j => 'S'+j).join('  ·  ')), el('strong', '', law));
+      }
+      const values = [row.full[metric.value], row.roles[metric.value]];
+      const unit = {ops: ' 个', ns: ' ns', bits: ' 位'}[metric.value];
+      values.forEach((x, i) => {
+        const title = el('div', '', i ? '按支路角色' : '完整比较族');
+        title.append(el('strong', '', (metric.value === 'ns' ? x.toFixed(2) : samples(x)) + unit));
+        const track = el('div', 'contrast-track'), bar = el('div');
+        bar.style.width = (100*x/Math.max(...values))+'%';
+        track.append(bar);
+        bars.append(title, track);
+      });
+      const diff = (1-values[1]/values[0])*100;
+      text.textContent = metric.selectedOptions[0].textContent + (diff >= 0 ? '减少 ' : '增加 ') +
+        Math.abs(diff).toFixed(1) + '%。按角色比较在 ' + row.wins + ' / 60 轮中耗时更短。';
+    }
+    name.onchange = metric.onchange = draw;
+    draw();
+  }
+
   function setupPorts(data) {
     const panel = find('ports31');
     if (!panel) return;
@@ -1024,6 +1069,7 @@
 
 
   function render(data) {
+    setupContrasts(data);
     setupPorts(data);
     setupNpc(data);
     setupCycles(data);

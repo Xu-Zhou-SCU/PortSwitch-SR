@@ -592,3 +592,23 @@ footer { padding-block: 24px 36px; justify-content: space-between; gap: 8px; col
   #ports31 .lab-tools label { justify-content: space-between; }
   #ports31 .lab-tools select { max-width: 75%; }
 }
+
+#roles32 .lab-tools label { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+#contrast-roles span, #contrast-detail { font-size: 13px; color: var(--muted); }
+#contrast-roles strong { display: block; font-size: clamp(16px, 1.5vw, 20px); line-height: 1.7; }
+#contrast-roles strong + span { display: block; margin-top: 12px; }
+#contrast-bars > div { display: flex; justify-content: space-between; font-size: 14px; }
+#contrast-bars .contrast-track {
+  background: #dce7f0;
+  height: 10px;
+  margin: 6px 0 14px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+#contrast-bars .contrast-track div { background: #2865ac; }
+#contrast-bars .contrast-track:last-child div { background: #007566; }
+@media (max-width: 560px) {
+  #roles32 .lab-tools { display: grid; grid-template-columns: minmax(0, 1fr); }
+  #roles32 .lab-tools label { justify-content: space-between; }
+  #roles32 .lab-tools select { max-width: 73%; }
+}

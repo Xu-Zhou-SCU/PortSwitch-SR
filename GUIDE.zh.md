@@ -2,6 +2,21 @@
 
 本版本只处理 PortSwitch-SR。目标是让不同换流器共用一套符号回归程序。拓扑差异由输入列、门极配置和对称置换描述，各自得到一组显式表达式。论文中的历史模型和本仓库中新训练的模型需要分别评价。
 
+## 第 32 轮 · 按支路角色简化伏安比较
+
+[查看计时](https://xu-zhou-scu.github.io/PortSwitch-SR/#roles32) · [方法与验证](docs/run32.md) · [Windows dev26](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev26)
+
+在源码仓库根目录运行下列命令，输出目录须为新路径。第一条仅需原精度开发集的 X、names、group。第二条需要完整训练数据，NPC 和 TNPC 配置需要 PySR。
+
+~~~bash
+python -m examples.role_contrasts development.npz examples/flow32_npc.json role_bits
+python -m portswitch_sr sweep development.npz --plan examples/flow32_npc.json --workers 3 --out runs/flow32
+~~~
+
+- 第一条从两拍电气历史推导单交流口的支路分工。交流电压差涉及的器件与直流参考器件必须互斥且覆盖所有支路。生成 full.c、roles.c、schema.json。两个 C99 文件分别编译，各提供一个 step 函数，按清单输入 double 型数组，传入容量足够的 int 型输出数组。返回 0 时读取结果，非零时弃用本次输出。每一位为一个严格比较的结果。它们不能当成器件状态。三相储能 VSC 不适用这个单端口诊断。
+- 第二条可选 flow32_npc、flow32_tnpc、flow32_anpc、flow32_vsc 四种计划。先核对列名、单位和极性。port_direction 默认为 off，设为 flow 时需要 compact 联合搜索和对称置换。原搜索先完成，第二路独立搜索电压、电流方向和变化。只作用于导通，电流路径继续单独判断。筛选需逐折独立完成，外折真值只用于评分。
+- 现有 Windows 版可以导入搜索生成的模型 JSON 进行评估和导出。新增的拟合选项和诊断导出在命令行使用。上述诊断产物不用于桌面导入。
+
 ## 第 31 轮 · 由支路历史推导端口方向
 
 [方向与舍入](https://xu-zhou-scu.github.io/PortSwitch-SR/#ports31) · [推导、错误与计时](docs/run31.md) · [Windows dev26](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev26)

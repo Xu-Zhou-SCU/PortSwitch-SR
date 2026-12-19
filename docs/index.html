@@ -59,6 +59,26 @@
       <a href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev26" target="_blank" rel="noopener noreferrer">下载与校验 ↗</a>
     </aside>
 
+    <section class="panel" id="roles32" aria-labelledby="contrast-title" hidden>
+      <div class="head">
+        <h2 id="contrast-title">每条支路能否只做一次伏安比较？</h2>
+        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run32.md">方法与核验 ↗</a>
+      </div>
+      <p class="key">端口电压差涉及的支路比较交叉伏安量，直流参考支路比较功率幅值。同一对镜像器件共用判据形式，各自代入本支路历史。这里测的是诊断程序，未替换开关预测模型。</p>
+      <div class="lab-tools">
+        <label>拓扑 <select id="contrast-case"><option>NPC</option><option>TNPC</option><option>ANPC</option></select></label>
+        <label>比较项 <select id="contrast-metric"><option value="ops">共享图算子</option><option value="ns">单步中位耗时</option><option value="bits">布尔输出位</option></select></label>
+      </div>
+      <div class="law-block">
+        <div id="contrast-roles"></div>
+        <div aria-live="polite">
+          <div id="contrast-bars"></div>
+          <p id="contrast-detail"></p>
+        </div>
+      </div>
+      <p class="key">U、I 为上一拍同方向的端口电压与电流，vⱼ、iⱼ 为器件量。60 轮交替计时包含输入检查和输出写入。储能 VSC 有多个交流端口，未套用这两类判据。<a class="study" href="#round">查看模型的 X 误差 ↓</a></p>
+    </section>
+
     <section class="panel" id="ports31" aria-labelledby="ports-title" hidden>
       <div class="head">
         <h2 id="ports-title">从支路电压判断交流端口的方向</h2>
@@ -313,8 +333,8 @@
       <div class="head">
         <h2 id="round-title">本轮开发集 · X 错误</h2>
         <span id="round-label"></span>
-        <label class="seed-control">种子 <select id="round-seed"><option>1879</option><option>2081</option><option>2273</option></select></label>
-        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run31.md" target="_blank" rel="noopener noreferrer">方法与限制 ↗</a>
+        <label class="seed-control">种子 <select id="round-seed"><option>2389</option><option>2591</option><option>2797</option></select></label>
+        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run32.md" target="_blank" rel="noopener noreferrer">方法与限制 ↗</a>
       </div>
       <div id="comparison"></div>
       <div class="key" id="comparison-note"></div>
@@ -329,7 +349,7 @@
       </details>
       <details id="round-history" hidden>
         <summary>历轮 X 错误与零错通道保护</summary>
-        <p>每列为一次整组交叉验证。选择错误数查看对应轮次的工况和器件。最右列统计本轮对照零错且拟合组筛选后仍零错的工况与器件组合。切换种子只改变第 31 轮。第 28 至 30 轮的种子分别列出。早期各轮采用各自的种子，跨轮数值不可直接配对。</p>
+        <p>每列为一次整组交叉验证。选择错误数查看对应轮次的工况和器件。最右列统计本轮对照零错且拟合组筛选后仍零错的工况与器件组合。切换种子只改变第 32 轮。第 28 至 31 轮的种子分别列出。早期各轮采用各自的种子，跨轮数值不可直接配对。</p>
         <table aria-label="各轮每个种子的 X 错误数"></table>
       </details>
     </section>
