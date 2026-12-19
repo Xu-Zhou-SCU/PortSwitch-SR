@@ -283,7 +283,10 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
             # Infer the electrical frame after removing validation and its history gap.
             info = fit_ports({k: x[train] for k, x in env.items()}, data.group[train],
                              n, [m for m, _ in mappings])
-            flow = [(bits(e), e) for e in direction_atoms(info) if depth(e) <= max_depth]
+            from .role_contrast import carrier_search, contrast_atoms
+            generate = contrast_atoms if port_direction == 'contrast' else direction_atoms
+            with np.errstate(over='raise', invalid='raise'):
+                flow = [(bits(e), e) for e in generate(info) if depth(e) <= max_depth]
             directed = pool_roles(jobs, mappings, bits, len(data.X), role_pool,
                                   steps, width, max_depth, atoms+flow, shield=True)
 
@@ -312,6 +315,9 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
             if port_direction != 'off':
                 selected, decision = directed(j, selected)
                 pooled_stats['port_direction'] = decision
+        if port_direction == 'contrast' and task == 'igbt':
+            selected, carrier = carrier_search(selected, atoms, flow, bits, truth, tr, va,
+                                                steps, width, max_depth)
         chosen[j,task] = selected['expr']
         report[f'{data.channels[j]}.{task}'] = {
             "fit":tr.bit_count(),"validation":va.bit_count(),
@@ -320,6 +326,8 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
             "frontier":pareto}
         if role_pool != 'off' and task == 'on':
             report[f'{data.channels[j]}.on']['role_pool'] = pooled_stats
+        if port_direction == 'contrast' and task == 'igbt':
+            report[f'{data.channels[j]}.igbt']['carrier_contrast'] = carrier
     if path_pairs != 'off':
         changes, pairs = pair_paths(data, jobs, chosen, symmetries, path_pairs,
                                     steps, width, max_depth)

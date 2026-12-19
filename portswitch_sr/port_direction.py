@@ -5,8 +5,8 @@ from .physics import op
 
 
 def validate_direction(mode, pool, transforms):
-    if mode not in ('off', 'flow'):
-        raise ValueError('Expected port_direction off or flow')
+    if mode not in ('off', 'flow', 'contrast'):
+        raise ValueError('Expected port_direction off, flow or contrast')
     if mode != 'off' and (pool != 'compact' or not transforms):
         raise ValueError('port_direction needs the compact role pool and permutations')
 

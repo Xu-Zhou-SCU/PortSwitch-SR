@@ -2,6 +2,19 @@
 
 本版本只处理 PortSwitch-SR。目标是让不同换流器共用一套符号回归程序。拓扑差异由输入列、门极配置和对称置换描述，各自得到一组显式表达式。论文中的历史模型和本仓库中新训练的模型需要分别评价。
 
+## 第 33 轮 · 对偶化简与支路搜索
+
+[Windows dev27](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev27) · [实测对照](https://xu-zhou-scu.github.io/PortSwitch-SR/#dual33) · [方法与限制](docs/run33.md)
+
+选择 TNPC、NPC 或 NPC-890，点击「导出三版规则」，查看额外生成的 `dual/model.c` 与 `dual/complexity.json`。三份图各减少 5 到 8 个算子，本机实测单步中位耗时略增。默认路径、模型和原有导出保留。NPC 半精度、跨步长及储能 VSC 改门极仍有超限记录。
+
+在仓库根目录可独立导出 C99，也可用自备完整分组开发数据比较两种拟合方式。第二条需要 PySR，两个命令均使用新目录。
+
+~~~bash
+python -m examples.polish_export desktop/models17/NPC.json new_output
+python -m portswitch_sr sweep development.npz --plan examples/contrast33_npc.json --workers 3 --out runs/contrast33
+~~~
+
 ## 第 32 轮 · 按支路角色简化伏安比较
 
 [查看计时](https://xu-zhou-scu.github.io/PortSwitch-SR/#roles32) · [方法与验证](docs/run32.md) · [Windows dev26](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev26)

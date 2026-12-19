@@ -612,3 +612,14 @@ footer { padding-block: 24px 36px; justify-content: space-between; gap: 8px; col
   #roles32 .lab-tools label { justify-content: space-between; }
   #roles32 .lab-tools select { max-width: 73%; }
 }
+
+#dual33 .lab-tools label { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+#dual33-result strong { font-size: clamp(18px, 1.6vw, 24px); color: #007566; }
+#dual33-result p { font-size: 14px; margin: 10px 0 0; }
+#dual33-bars > div { display: flex; justify-content: space-between; font-size: 14px; }
+#dual33-bars .dual-track { background: #dce7f0; height: 10px; margin: 6px 0 12px; border-radius: 4px; overflow: hidden; }
+@media (max-width: 560px) {
+  #dual33 .lab-tools { display: grid; grid-template-columns: minmax(0, 1fr); }
+  #dual33 .lab-tools label { justify-content: space-between; }
+  #dual33 .lab-tools select { max-width: 73%; }
+}

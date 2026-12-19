@@ -111,6 +111,20 @@ def export_sources(model, folder, *, bundle=None):
             write_json(trial/'certificate.json', certificate)
     if bundle:
         from portswitch_sr.role_report import write_report
+        from portswitch_sr.dual_factor import polished_kernel
+        from portswitch_sr.export import _graph
+        # Additional C kernel only for bundled graphs that actually shrink.
+        reduced, code, _ = polished_kernel(simplify(model))
+        size = sum(node[0] not in ('input', 'literal') for node in _graph(reduced)[0])
+        if size < factored['after']:
+            extra = folder/'dual'
+            extra.mkdir()
+            with (extra/'model.c').open('x', encoding='ascii', newline='\n') as stream:
+                stream.write(code)
+            write_json(extra/'complexity.json', dict(before=factored['after'], after=size,
+                       inputs=model['inputs'], channels=model['channels'], formal_acceptance=False))
+            with (extra/'SCOPE.txt').open('x', encoding='utf8') as note:
+                note.write(experiment_note(bundle)+DISCLAIMER+'\n')
         root = Path(sys._MEIPASS) if getattr(sys, 'frozen', False) else Path(__file__).resolve().parent
         roles = json.loads((root/'role_maps.json').read_bytes())[EXPERIMENTS.get(bundle, bundle)]
         write_report(folder, load_model(folder/'factored/model.json'), roles, bundle)
@@ -843,6 +857,9 @@ class Desktop:
         def done(result):
             path, counts = result
             text = '算子数　原版 {original} → 精简 {compact} → 共享 {factored}'.format(**counts)
+            if (path/'dual/model.c').is_file():
+                metrics = json.loads((path/'dual/complexity.json').read_bytes())
+                text += '　→ 对偶 ' + str(metrics['after']) + '（dual/model.c）'
             if (path/'loop/model.c').is_file():
                 text += '　另有 loop/model.c'
             self.finish(path, text + ('　查看 roles.html 对偶报告' if bundle else '　详见 operations.json'))
@@ -871,7 +888,7 @@ class Desktop:
             '内置模型的当拍及历史门极只接受 0、1。'
             'y 使用 −1 二极管、0 关断、+1 受控导通。评估必须匹配已载入模型的全部列与顺序。\n\n'
             '桌面拟合使用 PortSwitch-SR 布尔规则搜索，不需要 Julia。'
-            '导出保留原版 export、精简版 compact 和布尔共享版 factored。通过四阶段等价核验时额外生成 loop/model.c。内置模型另有离线对偶报告 roles.html。对称核验使用训练轨迹，需包含电气量、端口、母线及完整历史。内置模型仅限对应步长与原控制条件，'
+            '导出保留原版 export、精简版 compact 和布尔共享版 factored。通过四阶段等价核验时额外生成 loop/model.c。内置模型另有离线对偶报告 roles.html。若布尔对偶化简后算子数减少，还会生成 dual/model.c。对称核验使用训练轨迹，需包含电气量、端口、母线及完整历史。内置模型仅限对应步长与原控制条件，'
             '不支持迁移。NPC 从 10 μs 改到 5 μs、VSC 同步长改变门极均曾出现大量误判。\n\n'
             'NPC-890 为实验备选。'+experiment_note('NPC-890')+'\n\n'
             'ANPC-26、ANPC-39 和 ANPC-41 均为实验模型，X 等于本拍门极，仅限原控制。\n\n'

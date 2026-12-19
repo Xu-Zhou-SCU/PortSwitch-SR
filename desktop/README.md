@@ -1,8 +1,16 @@
 # PortSwitch-SR 桌面版
 
-[下载 Windows x64 研究预览 dev26](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev26) · [实测与限制](../docs/run30.md) · [逐器件进展](https://xu-zhou-scu.github.io/PortSwitch-SR/#round)
+[下载 Windows x64 研究预览 dev27](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev27) · [实测与限制](../docs/run33.md) · [逐器件进展](https://xu-zhou-scu.github.io/PortSwitch-SR/#round)
 
 下载 `PortSwitch-SR-Windows-x64.exe`，双击运行，无需安装 Python、Julia 或编译器。程序未做代码签名。可在 PowerShell 运行 `Get-FileHash .\PortSwitch-SR-Windows-x64.exe -Algorithm SHA256`，与同一版本的 `SHA256SUMS.txt` 核对。原始研究轨迹不随程序分发。
+
+## dev27 导出对偶化简内核
+
+在内置模型中选择「TNPC」「NPC」或「NPC-890 实验」，点击「导出三版规则」。新目录保留原有导出，另在 `dual` 下生成 C99 源码 `model.c`、算子记录 `complexity.json` 和使用范围 `SCOPE.txt`。其余五份模型的图没有变小，因此没有这个附加目录。
+
+三份图分别由 769、1,062、890 个算子缩至 764、1,054、884。96 项配对回放的全部输出相同，本机实测单步中位耗时均略增。桌面评估和默认模型未变。新训练算子仅在命令行开放。请保留原控制、步长和精度。
+
+[对照实测](https://xu-zhou-scu.github.io/PortSwitch-SR/#dual33) · [下载上一版 dev26](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev26)
 
 ## dev26 选用 NPC-890
 

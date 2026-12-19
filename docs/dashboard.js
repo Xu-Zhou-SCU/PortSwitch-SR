@@ -473,8 +473,8 @@
     region.setAttribute('aria-live', 'polite');
     const note = el('p', '');
     const shortcuts = el('div', 'scenario-links');
-    for (const [caption, term] of [['拟合组筛选', '拟合组筛选 · 原精度'], ['方向搜索', '方向搜索 · 原精度'],
-                                   ['方向搜索 · 半精度', '方向搜索 · 半精度']]) {
+    for (const [caption, term] of [['拟合组筛选', '拟合组筛选 · 原精度'], ['角色比较', '角色比较 · 原精度'],
+                                   ['角色比较 · 半精度', '角色比较 · 半精度']]) {
       const id = scenarios.findIndex(s => s?.name?.includes(term));
       if (id < 0) continue;
       const button = el('button', '', caption);
@@ -835,6 +835,48 @@
   }
 
 
+  function setupDual33(data) {
+    const panel = find('dual33');
+    if (!panel) return;
+    panel.hidden = !data.dual33;
+    const model = find('dual33-model'), metric = find('dual33-metric');
+    const bars = find('dual33-bars'), result = find('dual33-result');
+    function draw() {
+      const row = data.dual33?.[model.value];
+      bars.replaceChildren();
+      result.textContent = '记录不完整，待核验。';
+      if (!row || row.rounds !== 60 || !validCount(row.wins) || row.wins > row.rounds ||
+          !validCount(row.labels) || !row.labels) return;
+      for (const key of ['ops', 'ns', 'X', 'S']) {
+        const a = row[key];
+        if (!Array.isArray(a) || a.length !== 3 ||
+            !a.every(n => key === 'ns' ? Number.isFinite(n) && n > 0 : validCount(n))) return;
+      }
+      if (!row.ops.every(x => x > 0) || row.ops[0] <= row.ops[1] ||
+          row.X[0] !== row.X[1] || row.S[0] !== row.S[1] ||
+          row.X.some((x, j) => x > row.S[j] || row.S[j] > row.labels)) return;
+      result.replaceChildren(el('strong', '', '减少 '+samples(row.ops[0]-row.ops[1])+' 个算子'));
+      const speed = 100*(row.ns[1]/row.ns[0]-1);
+      result.append(el('p', '', '对偶版中位耗时'+(speed <= 0 ? '减少 ' : '增加 ')+
+        Math.abs(speed).toFixed(1)+'%，在 '+row.wins+' / 60 轮中更快。'));
+      result.append(el('p', '', '开发记录共 '+samples(row.labels)+' 个器件判定，两个导出版本逐点一致。'));
+      const values = row[metric.value], scale = Math.max(1, ...values);
+      const unit = {ops: ' 个', ns: ' ns', X: ' 次', S: ' 次'}[metric.value];
+      ['原共享版', '对偶版', '论文对照'].forEach((name, j) => {
+        const title = el('div', '', name);
+        const value = metric.value === 'ns' ? values[j].toFixed(2) : samples(values[j]);
+        title.append(el('strong', '', value+unit));
+        const track = el('div', 'dual-track'), bar = el('div');
+        bar.style.width = (values[j]*100/scale)+'%';
+        bar.style.background = ['#567394','#007566','#ae6530'][j];
+        track.append(bar);
+        bars.append(title, track);
+      });
+    }
+    model.onchange = metric.onchange = draw;
+    draw();
+  }
+
   function setupContrasts(data) {
     const panel = find('roles32');
     if (!panel) return;
@@ -1069,6 +1111,7 @@
 
 
   function render(data) {
+    setupDual33(data);
     setupContrasts(data);
     setupPorts(data);
     setupNpc(data);

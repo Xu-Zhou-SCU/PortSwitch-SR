@@ -4,9 +4,11 @@
 
 Discover explicit converter switching rules from recorded port responses. This research preview provides a shared Python trainer, a PySR backend, four newly fitted models and portable scalar kernels. The same search code handles different numbers of gates and switch groups. Each fit learns its own expressions.
 
-## [Download the Windows x64 application](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev26)
+## [Download the Windows x64 application](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev27)
 
 Open the standalone executable and click **运行内置示例** for an offline demonstration. The Chinese-language desktop app includes four standard rulesets, four experimental alternatives, CSV and NPZ input, Boolean fitting, per-device replay and four-language export. See the [desktop guide](desktop/README.md) for input formats and build instructions.
+
+**[Preview dev27 and Run 33](docs/run33.md)** add an optional C99 export for TNPC, NPC and NPC-890. Click **导出三版规则** and open `dual/model.c`. The shared graphs lost 5 to 8 operators. All switch outputs matched in 96 paired replays. [Compare the timings](https://xu-zhou-scu.github.io/PortSwitch-SR/#dual33) before using this export. All three kernels ran slightly slower here. The eight bundled models and defaults stay unchanged. A separate development experiment reduced half-precision NPC conduction errors from 81 to 18 for one seed. This still exceeds tolerance. [Previous download](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev26)
 
 **[Run 32](docs/run32.md)** uses the inferred voltage pairs and DC reference to select one electrical comparison per branch. This reduced the standalone diagnostic graph from 78 to 19 operations for TNPC and from 120 to 32 for NPC and ANPC. [Compare the C99 timings](https://xu-zhou-scu.github.io/PortSwitch-SR/#roles32). The [diagnostic exporter](examples/role_contrasts.py) produces Boolean features. It does not predict switching states. The experimental trainer now supports an independent second search over signed port directions. The eight Windows models are unchanged.
 
