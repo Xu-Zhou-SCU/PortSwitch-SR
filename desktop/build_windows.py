@@ -38,6 +38,7 @@ def main():
            '--specpath', str(out), '--workpath', str(out/'build'),
            '--add-data', str(notices)+':.', '--add-data', str(here/'models17')+':models17',
            '--add-data', str(here/'vsc_calibration.json')+':.',
+           '--add-data', str(here/'models26')+':models26',
            '--add-data', str(here/'models24')+':models24',
            '--add-data', str(here/'models23')+':models23',
            '--add-data', str(here/'models22')+':models22',
@@ -50,8 +51,9 @@ def main():
                        check=True, timeout=120)
         if not json.loads((folder/(mode+'_test.json')).read_bytes())['ok']:
             raise RuntimeError(mode+' test failed')
-    for model in ('TNPC', 'NPC', 'ANPC', 'VSC', 'ANPC-41', 'ANPC-39', 'ANPC-26'):
-        folder = {'ANPC-26': 'models24', 'ANPC-39': 'models23', 'ANPC-41': 'models22'}.get(model, 'models17')
+    for model in ('TNPC', 'NPC', 'ANPC', 'VSC', 'ANPC-41', 'ANPC-39', 'ANPC-26', 'NPC-890'):
+        folder = {'NPC-890': 'models26', 'ANPC-26': 'models24',
+                  'ANPC-39': 'models23', 'ANPC-41': 'models22'}.get(model, 'models17')
         export = out/('check-'+model)
         subprocess.run([str(app), '--export-bundled', model, str(export)],
                        cwd=out, check=True, timeout=120)

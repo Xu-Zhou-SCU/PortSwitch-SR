@@ -538,3 +538,24 @@ footer { padding-block: 24px 36px; justify-content: space-between; gap: 8px; col
   .trial-state { width: 97%; }
   .trace-box { padding-inline: 8px; }
 }
+
+#npc30 .lab-tools label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--muted);
+}
+#npc30 .op-grid strong {
+  font-size: clamp(17px, 1.65vw, 21px);
+  line-height: 1.45;
+  white-space: normal;
+  font-variant-numeric: tabular-nums;
+}
+#npc30 .op-grid article { min-width: 0; }
+#npc30 .study { display: inline-block; margin-inline-end: 12px; }
+#npc30 .head .study { margin: 0; }
+@media (max-width: 560px) {
+  #npc30 .lab-tools { display: grid; grid-template-columns: minmax(0, 1fr); }
+  #npc30 .lab-tools label { justify-content: space-between; }
+  #npc30 .lab-tools select { max-width: 75%; }
+}

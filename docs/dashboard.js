@@ -473,8 +473,8 @@
     region.setAttribute('aria-live', 'polite');
     const note = el('p', '');
     const shortcuts = el('div', 'scenario-links');
-    for (const [caption, term] of [['拟合后筛选', '拟合后筛选 · 原精度'], ['仅原精度保护', '仅原精度保护 · 原精度'],
-                                   ['直接短式', '直接短式 · 原精度']]) {
+    for (const [caption, term] of [['共享图筛选', '共享图筛选 · 原精度'], ['半束宽', '半束宽 · 原精度'],
+                                   ['新种子复训', '新种子复训 · 原精度']]) {
       const id = scenarios.findIndex(s => s?.name?.includes(term));
       if (id < 0) continue;
       const button = el('button', '', caption);
@@ -536,7 +536,7 @@
     if (!items.length) return;
     panel.hidden = false;
     panel.append(el('h3', '', '冻结后复核 · 历史数据'));
-    panel.append(el('p', '', '第 29 轮列出储能 VSC 末轮电压复用与循环版的比较。NPC 六对全组复训均无增益，未进入留出评估。其余为历轮数据。可用空格分隔多个关键词。重复使用的历史留出不能替代独立激励。'));
+    panel.append(el('p', '', '第 30 轮先列 NPC-890 和原默认、论文手工规则的比较。原步长历史符合容差，半精度历史和跨步长超限。后续保留历轮记录。可用空格分隔多个关键词。重复使用的历史留出不能替代独立激励。'));
     const filter = el('input');
     filter.type = 'search';
     filter.placeholder = '筛选模型、精度或版本';
@@ -780,7 +780,7 @@
     panel.hidden = true;
     const all = data.symmetries;
     const model = find('duality-model'), map = find('duality-map'), direction = find('duality-direction');
-    const names = ['VSC', 'TNPC', 'NPC', 'ANPC', 'ANPC-41', 'ANPC-39', 'ANPC-26'];
+    const names = ['VSC', 'TNPC', 'NPC', 'ANPC', 'ANPC-41', 'ANPC-39', 'ANPC-26', 'NPC-890'];
     if (!names.every(n => list(all?.[n]?.variants).length)) return;
     const previous = model.value;
     model.replaceChildren(...names.map(n => new Option(n === 'VSC' ? '储能 VSC' : n, n)));
@@ -881,6 +881,45 @@
   }
 
 
+  function setupNpc(data) {
+    const panel = find('npc30');
+    if (!panel) return;
+    panel.hidden = !data.npc30;
+    if (panel.hidden) return;
+    const ui = ['set', 'format', 'mode', 'control'].map(id => find('npc-' + id));
+    const cards = find('npc-totals'), text = find('npc-detail');
+    function draw() {
+      cards.replaceChildren();
+      text.textContent = '比较数据缺测，待核验。';
+      const row = data.npc30.rows?.[ui.map(v => v.value).join('_')];
+      const ref = data.npc30.speed?.[ui[3].value], trial = data.npc30.speed?.candidate;
+      if (!row || ![ref, trial].every(v => validCount(v?.ops) && v.ops > 0 && Number.isFinite(v.ns) && v.ns > 0)) return;
+      const { labels, baseline_false_on: priorOn, baseline_false_off: priorOff, false_on: on,
+              false_off: off, fixed, regressed, s_prior: prevS, s_errors: nextS, s_diff: diff } = row;
+      const prior = priorOn + priorOff, next = on + off;
+      if (![labels, priorOn, priorOff, on, off, fixed, regressed, prevS, nextS, diff].every(validCount) ||
+          labels === 0 || prior - fixed + regressed !== next || prior > prevS || next > nextS ||
+          fixed > prior || regressed > next || prior + regressed > labels || fixed + regressed > diff ||
+          Math.abs(prevS - nextS) > diff || Math.max(prevS, nextS, diff) > labels) return;
+      const arrow = (a, b) => a + ' → ' + b;
+      for (const [title, value, note] of [
+        ['共享算子', arrow(samples(ref.ops), samples(trial.ops)), '对照 → NPC-890'],
+        ['单步耗时 · ns', arrow(ref.ns.toFixed(2), trial.ns.toFixed(2)), '原精度开发录波'],
+        ['X 错误', arrow(samples(prior), samples(next)), '修复 ' + samples(fixed) + '，新增 ' + samples(regressed)],
+        ['S 错误', arrow(samples(prevS), samples(nextS)), '两模型有 ' + samples(diff) + ' 处输出不同']
+      ]) {
+        const item = el('article');
+        const strong = el('strong', title === 'X 错误' ? grade(next) : '', value);
+        item.append(el('h3', '', title), strong, el('p', '', note));
+        cards.append(item);
+      }
+      text.textContent = '共 ' + samples(labels) + ' 个器件判定。NPC-890 误导通 ' + samples(on) +
+        ' 次，漏导通 ' + samples(off) + ' 次，X ' + (next === 0 ? '零错' : next < 10 ? '在容差内' : '超限') + '。';
+    }
+    for (const picker of ui) picker.onchange = draw;
+    draw();
+  }
+
   function setupCycles(data) {
     const panel = find('cycles');
     if (!panel) return;
@@ -940,6 +979,7 @@
 
 
   function render(data) {
+    setupNpc(data);
     setupCycles(data);
     setupLoop(data);
     updateDuality(data);

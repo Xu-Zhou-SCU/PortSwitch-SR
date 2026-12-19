@@ -1,14 +1,22 @@
 # PortSwitch-SR 桌面版
 
-[下载 Windows x64 研究预览 dev25](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev25) · [实测与限制](../docs/run28.md) · [逐器件进展](https://xu-zhou-scu.github.io/PortSwitch-SR/#round)
+[下载 Windows x64 研究预览 dev26](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev26) · [实测与限制](../docs/run30.md) · [逐器件进展](https://xu-zhou-scu.github.io/PortSwitch-SR/#round)
 
 下载 `PortSwitch-SR-Windows-x64.exe`，双击运行，无需安装 Python、Julia 或编译器。程序未做代码签名。可在 PowerShell 运行 `Get-FileHash .\PortSwitch-SR-Windows-x64.exe -Algorithm SHA256`，与同一版本的 `SHA256SUMS.txt` 核对。原始研究轨迹不随程序分发。
+
+## dev26 选用 NPC-890
+
+1. 在内置模型下拉框选择「NPC-890 实验」。原来的「NPC」仍是默认版本。切换模型时，旧评估结果会清空。
+2. 用原控制、10 μs 和原精度的 NPC 录波进行评估。若文件没有时间戳，软件只能记录标称步长，无法验证实际步长。历史留出两种回放均错 3 次，半精度错 10 次。5 μs 迁移错 5,307 次，两个压力条件均超出容差。
+3. 点击「导出三版规则」，在新目录打开 `operations.json`、`roles.html` 和 `SCOPE.txt`。原版有 1,333 个算子，精简版 1,112 个，共享版 890 个。实测 C 内核在 `factored/model.c`。桌面评估用精简图，数值等价还须在实际平台检验。
+
+[实验记录与论文对照](../docs/run30.md) · [下载上一版 dev25](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev25)
 
 ## dev25 导出储能 VSC 循环内核
 
 1. 从下拉框选择「VSC」，点击「导出三版规则」，再点击「打开上次结果」。导出内置模型无需录波。也可在 PowerShell 中运行下方命令，指定尚不存在的输出目录。
 2. 在 `loop/model.c` 查看可选 C99 内核。六个器件同步试算，整组状态保持不变且零值符号一致时可提前结束，每个采样步最多试算四次。接口沿用精简版的 `step` 与 `resistance`。用 GCC 编译时建议使用 `-O2 -ffp-contract=off -fno-fast-math`，保留双精度和有符号零。
-3. 在 `loop/certificate.json` 查看四阶段的节点映射和跨阶段传递关系。证书只说明代码转换的结构依据。只有通过重复结构检查的图才会生成 `loop` 目录。原版、精简版、共享版照常导出，四个默认模型与三个实验备选均未替换。
+3. 在 `loop/certificate.json` 查看四阶段的节点映射和跨阶段传递关系。证书只说明代码转换的结构依据。只有通过重复结构检查的图才会生成 `loop` 目录。原版、精简版、共享版照常导出，当时的四个默认模型和三个实验备选均未替换。
 
 ~~~powershell
 .\PortSwitch-SR-Windows-x64.exe --export-bundled VSC outputs\vsc25
@@ -110,10 +118,11 @@ NPZ 的输入、时间戳和标签须为实数。缺少时间戳时不核验步�
 | ANPC-41 实验备选，仅限原控制 | 50 μs | 24,000 | 0 | 0 | 0 |
 | ANPC-39 实验备选，仅限原控制 | 50 μs | 24,000 | 0 | 0 | 0 |
 | ANPC-26 实验备选，仅限原控制 | 50 μs | 24,000 | 0 | 0 | 0 |
+| NPC-890 实验备选，仅限原控制 | 10 μs | 119,994 | 2 | 1 | 3 |
 
-四个默认候选使用第 17 轮的种子 97。ANPC-41、ANPC-39 和 ANPC-26 分别使用第 22、23、24 轮的种子 97。单步和离散状态递推的 X 计数相同。误导通和漏导通按完整评估集相加，0 次为零错，1–9 次为容差内，10 次起超限。缺测需另核。TNPC 修复旧模型 15 次误判，同时新增 3 次。**内置模型不支持迁移验收**。NPC 换至 5 μs 时错 5,307 次。储能 VSC 更换门极序列仍错 838 次。独立激励和闭环 EMT 验证仍缺。
+NPC-890 为第 29 轮种子 641 的完整复训模型，经第 30 轮冻结后复核。四个默认候选使用第 17 轮的种子 97。ANPC-41、ANPC-39 和 ANPC-26 分别使用第 22、23、24 轮的种子 97。单步和离散状态递推的 X 计数相同。误导通和漏导通按完整评估集相加，0 次为零错，1–9 次为容差内，10 次起超限。缺测需另核。TNPC 修复旧模型 15 次误判，同时新增 3 次。**内置模型不支持迁移验收**。NPC 换至 5 μs 时错 5,307 次。储能 VSC 更换门极序列仍错 838 次。独立激励和闭环 EMT 验证仍缺。
 
-桌面拟合使用通用布尔规则搜索，参数为 iterations=0、steps=4、width=6、tune=False。完整并行搜索需使用[研究配置](../docs/run17.md)，包括 PySR 及耦合端口校准。四个默认模型和三个实验备选可在桌面版直接运行。数值循环消解是单独的开发实验。
+桌面拟合使用通用布尔规则搜索，参数为 iterations=0、steps=4、width=6、tune=False。完整并行搜索需使用[研究配置](../docs/run17.md)，包括 PySR 及耦合端口校准。四个默认模型和四个实验备选可在桌面版直接运行。数值循环消解是单独的开发实验。
 
 ## 自动化与构建
 
@@ -122,11 +131,12 @@ NPZ 的输入、时间戳和标签须为实数。缺少时间戳时不核验步�
 ~~~text
 PortSwitch-SR-Windows-x64.exe --self-test demo-check
 PortSwitch-SR-Windows-x64.exe --export-bundled TNPC exported
+PortSwitch-SR-Windows-x64.exe --export-bundled NPC-890 npc890-export
 PortSwitch-SR-Windows-x64.exe --evaluate-bundled TNPC test.npz evaluated
 PortSwitch-SR-Windows-x64.exe --symmetry-bundled VSC train.npz role-check
 ~~~
 
-从仓库根目录在 Windows x64 上构建，使用带 Tk 的 Python 3.12。脚本打包运行时、许可证、四个默认模型和三个实验备选，自动测试示例、Tk 窗口和模型导出，输出校验和。
+从仓库根目录在 Windows x64 上构建，使用带 Tk 的 Python 3.12。脚本打包运行时、许可证、四个默认模型和四个实验备选，自动测试示例、Tk 窗口和模型导出，输出校验和。
 
 ~~~powershell
 python -m venv .venv

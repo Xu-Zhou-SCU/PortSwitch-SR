@@ -117,7 +117,7 @@ def export_sources(model, folder, *, bundle=None):
         if bundle in EXPERIMENTS:
             for sub in ('', 'export', 'compact', 'factored'):
                 with (folder/sub/'SCOPE.txt').open('x', encoding='utf8') as note:
-                    note.write(SCOPE+'\n')
+                    note.write(experiment_note(bundle)+'\n')
     # The C generator already emits extern "C" guards for C++.
     with (target/'model.cpp').open('xb') as handle:
         handle.write((target/'model.c').read_bytes())
@@ -153,7 +153,7 @@ def gate_conflicts(data):
 def evaluate(model, data, folder, *, demo=False, same_source=False, bundle=None, time_ok=False):
     check_schema(model, data)
     report = dict(version=__version__, scope='synthetic_demo' if demo else 'supplied_traces',
-                  same_source=bool(same_source), formal_acceptance=False, note=(SCOPE if bundle in EXPERIMENTS else '')+DISCLAIMER,
+                  same_source=bool(same_source), formal_acceptance=False, note=experiment_note(bundle)+DISCLAIMER,
                   bundled_model=bundle, step_checked=time_ok, nominal_step_us=BUNDLES.get(bundle),
                   rows=len(data.X), channels=data.channels, groups=len(np.unique(data.group)))
     if bundle:
@@ -293,16 +293,24 @@ def open_folder(path):
 
 
 
-BUNDLES = {'TNPC': 5, 'NPC': 10, 'ANPC': 50, 'VSC': 50, 'ANPC-41': 50, 'ANPC-39': 50, 'ANPC-26': 50}
-EXPERIMENTS = {'ANPC-41': 'ANPC', 'ANPC-39': 'ANPC', 'ANPC-26': 'ANPC'}
-SCOPE = '实验模型仅限原控制与 50 μs。X 等于本拍门极，无法判断无门极续流。禁用于闭锁和死区。'
+BUNDLES = {'TNPC': 5, 'NPC': 10, 'ANPC': 50, 'VSC': 50, 'ANPC-41': 50, 'ANPC-39': 50, 'ANPC-26': 50, 'NPC-890': 10}
+EXPERIMENTS = {'ANPC-41': 'ANPC', 'ANPC-39': 'ANPC', 'ANPC-26': 'ANPC', 'NPC-890': 'NPC'}
+SCOPE_NOTES = {
+    'ANPC': '实验模型仅限原控制与 50 μs。X 等于本拍门极，无法判断无门极续流。禁用于闭锁和死区。',
+    'NPC': '实验模型仅限原控制与 10 μs。请使用原精度输入。不支持跨步长迁移或闭环验收。',
+}
+
+
+def experiment_note(name):
+    return SCOPE_NOTES[EXPERIMENTS[name]] if name in EXPERIMENTS else ''
 
 
 def bundled(name):
     if name not in BUNDLES:
         raise ValueError('未知内置模型')
     root = Path(sys._MEIPASS) if getattr(sys, 'frozen', False) else Path(__file__).resolve().parent
-    folder = {'ANPC-26': 'models24', 'ANPC-39': 'models23', 'ANPC-41': 'models22'}.get(name, 'models17')
+    folder = {'NPC-890': 'models26', 'ANPC-26': 'models24',
+              'ANPC-39': 'models23', 'ANPC-41': 'models22'}.get(name, 'models17')
     return load_model(root/folder/(name+'.json'))
 
 
@@ -770,7 +778,7 @@ class Desktop:
                 self.dropdown.set(info)
                 label = '实验' if name in EXPERIMENTS else '内置'
                 self.current.config(text=label+'   ·   '+info+'   ·   不支持迁移')
-                msg = SCOPE if name in EXPERIMENTS else '点击「导出三版规则」查看拓扑对偶报告。评估需匹配的 NPZ。'
+                msg = experiment_note(name) or '点击「导出三版规则」查看拓扑对偶报告。评估需匹配的 NPZ。'
                 self.status.config(text=msg, fg=TEAL)
             else:
                 self.current.config(text='已导入   ·   '+short_name([Path(path)]))
@@ -865,6 +873,7 @@ class Desktop:
             '桌面拟合使用 PortSwitch-SR 布尔规则搜索，不需要 Julia。'
             '导出保留原版 export、精简版 compact 和布尔共享版 factored。通过四阶段等价核验时额外生成 loop/model.c。内置模型另有离线对偶报告 roles.html。对称核验使用训练轨迹，需包含电气量、端口、母线及完整历史。内置模型仅限对应步长与原控制条件，'
             '不支持迁移。NPC 从 10 μs 改到 5 μs、VSC 同步长改变门极均曾出现大量误判。\n\n'
+            'NPC-890 为实验备选。'+experiment_note('NPC-890')+'\n\n'
             'ANPC-26、ANPC-39 和 ANPC-41 均为实验模型，X 等于本拍门极，仅限原控制。\n\n'
             '报告中的 X 按每种模式的整个评估集计数，容差不等于零错。'+DISCLAIMER,
             parent=self.root)
@@ -926,10 +935,28 @@ def gui_test(folder):
                 app.buttons['export'].invoke()
                 root.after(20, poll)
                 return
-        else:
+        elif len(actions) == 4:
             actions.append('export-experiment')
             if not (app.last/'SCOPE.txt').is_file():
                 errors.append('Missing experiment notice')
+            else:
+                app.dropdown.current(list(BUNDLES).index('NPC-890'))
+                app.dropdown.event_generate('<<ComboboxSelected>>')
+                root.after(50, poll)
+                return
+        elif len(actions) == 5:
+            actions.append('load-npc')
+            if app.builtin != 'NPC-890' or app.status.cget('text') != experiment_note('NPC-890'):
+                errors.append('Failed to select the NPC experiment')
+            else:
+                app.buttons['export'].invoke()
+                root.after(20, poll)
+                return
+        else:
+            actions.append('export-npc')
+            note = app.last/'SCOPE.txt'
+            if not note.is_file() or note.read_text(encoding='utf8').strip() != experiment_note('NPC-890'):
+                errors.append('Missing NPC experiment notice')
         root.quit()
 
     def task_timeout():
@@ -944,7 +971,8 @@ def gui_test(folder):
                   final=[card[0].cget('text') for card in app.cards.values()],
                   table_rows=len(app.table.get_children()))
     root.destroy()
-    report['ok'] = bool(not errors and actions == ['demo', 'evaluate', 'export', 'load-experiment', 'export-experiment']
+    report['ok'] = bool(not errors and actions == [
+        'demo', 'evaluate', 'export', 'load-experiment', 'export-experiment', 'load-npc', 'export-npc']
                          and initial == ['待核', '待核'] and report.get('demo_final') == ['零错', '零错']
                          and report.get('demo_rows') == 8 and app.last
                          and (app.last/'operations.json').is_file()

@@ -2,6 +2,22 @@
 
 本版本只处理 PortSwitch-SR。目标是让不同换流器共用一套符号回归程序。拓扑差异由输入列、门极配置和对称置换描述，各自得到一组显式表达式。论文中的历史模型和本仓库中新训练的模型需要分别评价。
 
+## 第 30 轮 · 以共享计算图选择完整模型
+
+[下载 Windows dev26](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev26) · [桌面操作](desktop/README.md) · [图与计时对照](docs/run30.md) · [切换回放条件](https://xu-zhou-scu.github.io/PortSwitch-SR/#npc30)
+
+桌面选用「NPC-890 实验」即可导出共享图。仅限原控制、原精度、10 μs。dev25 七个模型继续保留。以下命令供开发者在源码仓库根目录单独复验，用已准备好的开发数据和新的输出目录。
+
+~~~bash
+python -m examples.choose_shared development.npz desktop/models17/NPC.json runs/shared30 desktop/models26/NPC-890.json
+python -m portswitch_sr sweep development.npz --plan examples/width30_npc.json --workers 3 --out runs/cv30
+python -m examples.port_contrasts development.npz states.npy contrasts.json --feedback
+~~~
+
+- 第一条可以在最后追加更多完整模型。仅接受原精度 X 在容差内、六种精度单步及递推的 S 与对照逐点相同、共享图更小的模型。按算子数、C 源码字节数和文件摘要排序，找不到时保留对照。输出保留原 JSON 字节和配对明细。工具只读取开发数据，不知道输入模型的训练范围。真实研究还要另外核对外折及冻结后留出。
+- 第二条按整组互留比较原束宽和半束宽。宽度指每轮保留的搜索候选数。根据拓扑选择对应的 width30 计划，核对端口、门极及所有拍次。NPC 和 TNPC 的计划需要 PySR 环境。两项拟合均使用对偶短式。第一条和第二条是独立试验。
+- 第三条输入与完整开发行顺序对齐的二维状态数组，按 0 关断、1 二极管、2 受控导通编码。单步时去掉 `--feedback`，递推时传入已有递推输出。它仅测量既有比较下的标签冲突，不能将分组结果作为预测标签。训练与留出轨迹应分开保存。
+
 ## 第 29 轮 · 逐折选择与试算轨迹
 
 [试算状态表](https://xu-zhou-scu.github.io/PortSwitch-SR/#cycles) · [完整方法及误差](docs/run29.md) · [Windows 桌面版 dev25](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev25)
