@@ -162,7 +162,7 @@
       const rank = batchGrade(search, method);
       const legend = { failed: 'X 超限', zero: '本批 X 零错', within: 'X 容差内', waiting: 'X 待测' };
       title.append(el('small', rank === 'waiting' ? 'missing' : rank, legend[rank]));
-      const progress = field('已完成 / 总试验', [['', runs(method.runs, method.total)]]);
+      const progress = field(method.derived ? '已评估 / 总折数' : '已完成 / 总试验', [['', runs(method.runs, method.total)]]);
       if (Number.isSafeInteger(method.total) && method.total > 0 &&
           Number.isSafeInteger(method.runs) && method.runs >= 0 && method.runs <= method.total) {
         const bar = el('progress');
@@ -267,10 +267,12 @@
   function historyCounts(search, ref, item) {
     const batch = list(search?.series).find(b => b.id === ref?.batch);
     const method = list(batch?.methods)[ref?.method];
-    const selected = item.seed != null && ref?.batch === item.batch;
-    if (selected && (!method || ref.seed !== item.seed || item.seeds?.length !== 1 ||
-        item.seeds[0] !== item.seed || batch.seeds?.length !== 2 || !batch.seeds.includes(item.seed) ||
-        batch.channels !== item.channels || batch.labels !== 2 * item.labels ||
+    const selected = ref?.seed != null;
+    const current = ref?.batch === item.batch;
+    if (current && item.seed != null && (!selected || ref.seed !== item.seed)) return;
+    if (selected && (!method || item.seeds?.length !== 1 || item.seeds[0] !== ref.seed ||
+        !Array.isArray(batch.seeds) || !batch.seeds.includes(ref.seed) ||
+        batch.channels !== item.channels || batch.labels !== batch.seeds.length * item.labels ||
         pairedCounts(batch, method) == null)) return;
     if (!validCount(method?.total) || !method.total || method.runs !== method.total ||
         list(method.slices).length !== method.total || !validCount(item.labels) || !item.labels ||
@@ -280,7 +282,7 @@
         new Set(item.groups).size !== item.groups.length ||
         (!selected && (batch.labels !== item.labels * item.seeds.length ||
           method.total !== item.seeds.length * item.groups.length)) ||
-        (selected && method.total !== 2 * item.groups.length)) return;
+        (selected && method.total !== batch.seeds.length * item.groups.length)) return;
     let first;
     for (const seed of item.seeds) {
       const counts = { errors: 0, clean: 0, kept: 0 };
@@ -316,7 +318,7 @@
     const table = panel.querySelector('table');
     table.replaceChildren();
     const head = table.createTHead().insertRow();
-    for (const label of ['模型', ...rounds.map(n => '第' + n + '轮'), '保持 / 原有']) {
+    for (const label of ['模型', ...rounds.map(n => typeof n === 'string' ? n : '第' + n + '轮'), '保持 / 原有']) {
       head.append(el('th', '', label));
     }
     const body = table.createTBody();
@@ -334,7 +336,7 @@
         }
         const btn = el('button', grade(latest.errors), samples(latest.errors));
         btn.type = 'button';
-        btn.setAttribute('aria-label', item.name + ' 第' + n + '轮 ' + latest.errors + ' 错，查看明细');
+        btn.setAttribute('aria-label', item.name + ' ' + (typeof n === 'string' ? n : '第' + n + '轮') + ' ' + latest.errors + ' 错，查看明细');
         btn.addEventListener('click', () => openMethod(ref));
         td.append(btn);
       });
@@ -471,8 +473,8 @@
     region.setAttribute('aria-live', 'polite');
     const note = el('p', '');
     const shortcuts = el('div', 'scenario-links');
-    for (const [caption, term] of [['拟合后筛选', '拟合后筛选 · 原精度'], ['对偶组保护', '对偶组保护 · 原精度'],
-                                   ['TNPC 复训', 'TNPC 复训 · 本地保护 · 原精度']]) {
+    for (const [caption, term] of [['拟合后筛选', '拟合后筛选 · 原精度'], ['仅原精度保护', '仅原精度保护 · 原精度'],
+                                   ['直接短式', '直接短式 · 原精度']]) {
       const id = scenarios.findIndex(s => s?.name?.includes(term));
       if (id < 0) continue;
       const button = el('button', '', caption);
@@ -534,7 +536,7 @@
     if (!items.length) return;
     panel.hidden = false;
     panel.append(el('h3', '', '冻结后复核 · 历史数据'));
-    panel.append(el('p', '', '第 28 轮前 12 项核对储能 VSC 循环版与 dev24 的输出，接着比较默认版本与七个内置模型的六类输入。NPC 直接半精度错 10 项，超限。历史数据已多轮使用，独立激励待核。'));
+    panel.append(el('p', '', '第 29 轮列出储能 VSC 末轮电压复用与循环版的比较。NPC 六对全组复训均无增益，未进入留出评估。其余为历轮数据。可用空格分隔多个关键词。重复使用的历史留出不能替代独立激励。'));
     const filter = el('input');
     filter.type = 'search';
     filter.placeholder = '筛选模型、精度或版本';
@@ -611,8 +613,19 @@
   function renderSeed(data) {
     const group = data.round;
     const entries = list(group?.bySeed ? group.bySeed[find('round-seed').value] : group?.results);
-    find('round').hidden = !entries.length;
-    if (!entries.length) return;
+    find('round').hidden = !group;
+    if (!group) return;
+    const labels = list(group.results).map(x => x.name);
+    if (!entries.length || !labels.length || new Set(labels).size !== labels.length ||
+        entries.length !== labels.length || entries.some((x, i) => x?.name !== labels[i]) ||
+        (group.bySeed && Array.from(find('round-seed').options).some(o =>
+          list(group.bySeed[o.value]).length !== labels.length))) {
+      find('comparison').replaceChildren(el('span', 'missing', '模型或种子缺测，待核验。'));
+      find('comparison-note').textContent = '';
+      find('residuals').hidden = true;
+      find('round-history').hidden = true;
+      return;
+    }
     find('round-label').textContent = group.title;
     find('comparison-note').textContent = group.note;
     let verified = true;
@@ -868,7 +881,66 @@
   }
 
 
+  function setupCycles(data) {
+    const panel = find('cycles');
+    if (!panel) return;
+    panel.hidden = !data.cycles;
+    const fmt = find('cycles-format'), mode = find('cycles-mode');
+    const board = find('cycle-totals'), table = find('cycle-table'), note = find('cycle-detail');
+    function draw() {
+      board.replaceChildren();
+      table.replaceChildren();
+      note.textContent = '计数不完整，待核验。';
+      const key = fmt.value + '_' + mode.value;
+      const item = data.cycles?.[key], previous = data.loop?.development?.[key];
+      const rows = list(item?.rows);
+      if (!previous || !rows.length || ![item.full, item.period2, item.changedX, item.errors,
+          item.errors_on_changing, item.errors_exit4].every(validCount) ||
+          previous.counts?.[3] !== item.full || item.errors !== previous.false_on + previous.false_off ||
+          rows.some(r => !/^[012]{4}$/.test(r.code) || ![r.count, r.false_on, r.false_off, r.s_errors].every(validCount)
+            || r.false_on + r.false_off > r.s_errors || r.s_errors > r.count) ||
+          new Set(rows.map(r => r.code)).size !== rows.length) return;
+      const sum = get => rows.reduce((s, r) => s + get(r), 0);
+      if (sum(r => r.count) !== item.full || sum(r => r.false_on + r.false_off) !== item.errors_on_changing ||
+          item.errors_on_changing > item.errors_exit4 || item.errors_exit4 > item.errors ||
+          sum(r => r.code.slice(0,2) === r.code.slice(2) ? r.count : 0) !== item.period2 ||
+          sum(r => (r.code[0] === '0') !== (r.code[1] === '0') ? r.count : 0) !== item.changedX) return;
+      for (const [label, value, text] of [
+        ['算满四次', item.full, '采样步'],
+        ['两种状态交替', item.period2, '整组状态重复'],
+        ['通断发生变化', item.changedX, '第一次和第二次之间'],
+        ['完整开发集 X 错误', item.errors, '包含提前退出步骤']
+      ]) {
+        const box = el('article');
+        box.append(el('h3', '', label), el('strong', '', samples(value)), el('p', '', text));
+        board.append(box);
+      }
+      for (const entry of [...rows].sort((a, b) => b.count - a.count)) {
+        const line = el('tr');
+        for (const code of entry.code) {
+          const cell = el('td');
+          cell.append(el('span', 'trial-state state-' + code, ['关断', '二极管', 'IGBT'][Number(code)]));
+          line.append(cell);
+        }
+        const n = entry.false_on + entry.false_off;
+        line.append(el('td', '', samples(entry.count)), el('td', n ? 'failed' : '', samples(n)));
+        table.append(line);
+      }
+      const alternating = rows.find(r => r.code === '2020');
+      if (alternating) {
+        note.textContent = 'IGBT 与关断交替的 ' + samples(alternating.count) + ' 步中，最终漏导通 ' +
+          samples(alternating.false_off) + ' 次。' + (fmt.value === 'fp16'
+            ? '若一律改成导通，会把另外 ' + samples(alternating.count - alternating.false_off) + ' 次正确关断改错。'
+            : '这些步骤的通断判断均正确。电流路径与通断状态需要分开判断。');
+      }
+    }
+    fmt.onchange = mode.onchange = draw;
+    draw();
+  }
+
+
   function render(data) {
+    setupCycles(data);
     setupLoop(data);
     updateDuality(data);
     updateExperiments(data);

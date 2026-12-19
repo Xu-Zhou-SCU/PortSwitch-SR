@@ -2,6 +2,34 @@
 
 本版本只处理 PortSwitch-SR。目标是让不同换流器共用一套符号回归程序。拓扑差异由输入列、门极配置和对称置换描述，各自得到一组显式表达式。论文中的历史模型和本仓库中新训练的模型需要分别评价。
 
+## 第 29 轮 · 逐折选择与试算轨迹
+
+[试算状态表](https://xu-zhou-scu.github.io/PortSwitch-SR/#cycles) · [完整方法及误差](docs/run29.md) · [Windows 桌面版 dev25](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev25)
+
+桌面版保持 dev25 的七个模型与导出行为。以下两个研究命令在源码仓库根目录运行，适用于装有开发环境的用户。用新的目录或文件名保存输出。
+
+### 在整组交叉验证中选择模型
+
+将开发集整理为含两个或以上完整工况的 NPZ。按训练输入和对偶置换选用匹配的计划。下面以 NPC 的布尔搜索为例。若已有相同计划完成的 sweep 目录，只执行第二条命令。
+
+~~~bash
+python -m portswitch_sr sweep development.npz --plan examples/screen29_cpu_npc.json --workers 4 --out runs/cv29
+python -m examples.screen_sweep development.npz examples/screen29_cpu_npc.json runs/cv29 runs/audit29
+~~~
+
+- [复验程序](examples/screen_sweep.py)只接受两项方法名为 base 和 compact 的计划。两项分别为原预算与同拓扑导通短式。换用其他输入时要同步检查端口、门极、历史列与器件顺序。不要传入独立测试轨迹。
+- 程序先核对计划、开发文件摘要、种子与折覆盖、模型摘要及配置。每折只在拟合组按六种精度和两种回放比较。所有选择写入 choices.json 后，再在各折未参与拟合的整组数据上复算。缺测或摘要不符时中止。只有最终 report.json 包含完整验证结果。
+- report.json 的 results 每个种子一项。totals 中 compact 指直接使用短式，screened 指整折选择后的结果，两者都与 base 比较。每列对应独立精度与回放方式。folds 下的 validation 保留短式相对原预算的完整逐工况和逐器件原始比较。若 selected 为 base，筛选结果使用 baseline_false_on 与 baseline_false_off，修复和新增均为零。不会把不同折的模型拼成部署模型。
+- 只在所有种子的外折结果均符合要求后，才用全开发数据重新拟合并用 [compare_fits](examples/compare_fits.py) 检查新的一对模型。冻结后再评估未参与选型的轨迹。
+
+### 复用循环末次求得的电压
+
+~~~bash
+python -m examples.terminal_kernel desktop/models17/VSC.json terminal.c
+~~~
+
+命令向标准输出打印结构证书。与 dev25 的循环版相比，此实验在退出时直接传递已经计算的六路电压，保留终态投影和安全检查。若无法证明有序表达式对应，程序拒绝导出。编译时保留严格双精度、有符号零，关闭浮点乘加收缩和 fast-math。单步时间需在目标机复验。
+
 ## 第 28 轮 · 储能 VSC 的循环导出与步长核验
 
 [下载 dev25](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev25) · [桌面导出步骤](desktop/README.md) · [交互查看试算次数](https://xu-zhou-scu.github.io/PortSwitch-SR/#loop) · [方法与计时](docs/run28.md)

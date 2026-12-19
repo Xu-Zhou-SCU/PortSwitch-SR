@@ -518,3 +518,23 @@ footer { padding-block: 24px 36px; justify-content: space-between; gap: 8px; col
 #frozen:not([hidden]) { max-height: min(72vh, 750px); overflow-y: auto; align-items: start; align-content: start; }
 #frozen .frozen-filter { position: sticky; top: 0; z-index: 1; background: #fff; padding-block: 8px; border-bottom: 1px solid var(--line); }
 .frozen-filter input { min-width: 0; flex: 1 1 130px; max-width: 380px; }
+
+#cycles .lab-tools label { display: flex; gap: 8px; align-items: center; }
+.trace-box { padding: 4px var(--pad) 0; font-variant-numeric: tabular-nums; }
+.trace-box table { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: center; }
+.trace-box td, .trace-box th { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.trace-box th { color: var(--muted); font-weight: 500; font-size: 14px; }
+.trace-box tr:last-child td { border: none; }
+.trial-state { display: inline-block; width: 74%; max-width: 128px; font-size: 14px; border-radius: 5px; padding: 5px 0; font-weight: 600; }
+.state-0 { color: #44546a; background: #e9eef4; }
+.state-1 { color: #14579b; background: #e4f0fc; }
+.state-2 { color: #086550; background: #dbf4ed; }
+#cycle-detail { color: var(--ink); font-weight: 600; }
+#round-history table { min-width: 1090px; }
+#round-history { overflow-x: auto; }
+#round-history th:first-child { position: sticky; left: 0; background: white; width: 78px; }
+@media (max-width: 560px) {
+  .trace-box th, .trace-box td, .trial-state { font-size: 12px; }
+  .trial-state { width: 97%; }
+  .trace-box { padding-inline: 8px; }
+}

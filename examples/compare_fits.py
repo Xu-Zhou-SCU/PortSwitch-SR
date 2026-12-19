@@ -129,7 +129,7 @@ def _paired(data, prior, trial, groups):
     return stats
 
 
-def compare(prior, trial, data):
+def paired_scores(prior, trial, data):
     """Compare complete fits using a development Trace loaded with Trace.read."""
     groups = _validate(data)
     models = (prior, trial)
@@ -146,6 +146,12 @@ def compare(prior, trial, data):
                         prior_hash=sha256(np.ascontiguousarray(a)).hexdigest(),
                         trial_hash=sha256(np.ascontiguousarray(b)).hexdigest())
             records[fmt, mode] = item
+    return ops, records
+
+
+def compare(prior, trial, data):
+    """Use the development-only selector on a complete pair of fits."""
+    ops, records = paired_scores(prior, trial, data)
     decision = select(records, *ops)
     return dict(scope="development", decision=decision,
                 selected="trial" if decision["use_trial"] else "prior",
