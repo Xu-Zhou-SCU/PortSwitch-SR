@@ -4,9 +4,13 @@
 
 Discover explicit converter switching rules from recorded port responses. This research preview provides a shared Python trainer, a PySR backend, four newly fitted models and portable scalar kernels. The same search code handles different numbers of gates and switch groups. Each fit learns its own expressions.
 
-## [Download the Windows x64 application](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev24)
+## [Download the Windows x64 application](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev25)
 
 Open the standalone executable and click **运行内置示例** for an offline demonstration. The Chinese-language desktop app includes four standard rulesets, three experimental alternatives, CSV and NPZ input, Boolean fitting, per-device replay and four-language export. See the [desktop guide](desktop/README.md) for input formats and build instructions.
+
+**[Preview dev25 and Run 28](docs/run28.md)** keep all seven bundled models and the three standard exports. Select **VSC**, click **导出三版规则** and open `loop/model.c` for an optional C99 implementation of the energy-storage VSC. The exporter checks that the four stages repeat the same synchronous update and records the mapping in `loop/certificate.json`. Across 60 local timing rounds, median step time fell from 199.79 ns for the compact kernel to 178.25 ns for the loop. [Explore the four stages](https://xu-zhou-scu.github.io/PortSwitch-SR/#loop) · [Previous executable](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev24)
+
+Keep the original control sequence and step size of 5 μs for TNPC, 10 μs for NPC and 50 μs for ANPC and VSC. Symmetry reports flag missing timestamps and record `step_checked` in `symmetry.json`. With a different gate sequence at 50 μs the storage VSC still made 838 conduction errors. The experimental [fit comparison tool](examples/compare_fits.py) runs separately on development traces.
 
 **[Preview dev24 and Run 27](docs/run27.md)** add an offline symmetry report with grouped repairs and regressions. Correcting phase orientation preserves all 11 nonidentity transformations of the storage VSC on development traces. Mirroring the default ANPC preserves conduction but changes 58 current paths. The four default graphs now use 3,157 shared operations in total, down from 3,201. The largest measured reduction in median step time was 13.5% for TNPC. The seven bundled rules are unchanged. Original-precision historical holdouts still have 3, 3, 0 and 5 conduction errors. Step-size and gate-sequence transfer remain outside tolerance. [Explore symmetries](https://xu-zhou-scu.github.io/PortSwitch-SR/#duality) · [Experimental packed C99 kernel](examples/conditional/README.md) · [Previous executable](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev23).
 
@@ -82,6 +86,16 @@ python -B -m unittest discover -s tests -v
 ```
 
 The demo uses generated signals. Zero iterations runs only the Boolean search stage. For symbolic evolution install `python -m pip install -e ".[search]"`. The first PySR import can provision Julia and download packages. Use a fresh output directory for every run. The core package has no network services or telemetry.
+
+### Compare two fitted models on development data
+
+Run this experimental command from the repository root with two complete fits that use the same input and channel order. Keep test and holdout traces out of selection.
+
+```bash
+python -m examples.compare_fits prior.json trial.json development.npz runs/compare01
+```
+
+The command tests six input precision settings in both one-step and state-feedback replay. It copies the selected fit unchanged to `model.json` in a new directory. Open `report.json` for the selection reasons, repairs and regressions. Neither input file nor the bundled defaults are modified.
 
 ## Fit from measured traces
 

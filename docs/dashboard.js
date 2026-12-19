@@ -251,7 +251,11 @@
     const details = find('methods').children[item.method]?.querySelector('details');
     if (details) {
       details.open = true;
-      if (Number.isInteger(sliceIndex)) {
+      if (item.seed != null && sliceIndex == null) {
+        const batch = snapshot.search.series.find(b => b.id === item.batch);
+        sliceIndex = batch.methods[item.method].slices.findIndex(v => v.seed === item.seed);
+      }
+      if (Number.isInteger(sliceIndex) && sliceIndex >= 0) {
         const selector = details.querySelector('select');
         selector.selectedIndex = sliceIndex;
         selector.dispatchEvent(new Event('change'));
@@ -263,14 +267,20 @@
   function historyCounts(search, ref, item) {
     const batch = list(search?.series).find(b => b.id === ref?.batch);
     const method = list(batch?.methods)[ref?.method];
+    const selected = item.seed != null && ref?.batch === item.batch;
+    if (selected && (!method || ref.seed !== item.seed || item.seeds?.length !== 1 ||
+        item.seeds[0] !== item.seed || batch.seeds?.length !== 2 || !batch.seeds.includes(item.seed) ||
+        batch.channels !== item.channels || batch.labels !== 2 * item.labels ||
+        pairedCounts(batch, method) == null)) return;
     if (!validCount(method?.total) || !method.total || method.runs !== method.total ||
         list(method.slices).length !== method.total || !validCount(item.labels) || !item.labels ||
         !validCount(item.channels) || !item.channels || !Array.isArray(item.groups) ||
         !item.groups.length || !Array.isArray(item.seeds) || !item.seeds.length ||
         new Set(item.seeds).size !== item.seeds.length ||
         new Set(item.groups).size !== item.groups.length ||
-        batch.labels !== item.labels * item.seeds.length ||
-        method.total !== item.seeds.length * item.groups.length) return;
+        (!selected && (batch.labels !== item.labels * item.seeds.length ||
+          method.total !== item.seeds.length * item.groups.length)) ||
+        (selected && method.total !== 2 * item.groups.length)) return;
     let first;
     for (const seed of item.seeds) {
       const counts = { errors: 0, clean: 0, kept: 0 };
@@ -294,7 +304,8 @@
       if (first && JSON.stringify(first) !== JSON.stringify(counts)) return;
       first = counts;
     }
-    if (method.oneStepX !== first.errors * item.seeds.length || method.xErrors !== method.oneStepX) return;
+    if (!selected && (method.oneStepX !== first.errors * item.seeds.length ||
+        method.xErrors !== method.oneStepX)) return;
     return first;
   }
   function renderHistory(data, entries) {
@@ -346,7 +357,7 @@
       let total = 0;
       const sums = [0, 0, 0, 0];
       for (const group of item.groups) {
-        const indices = method.slices.map((v, i) => v.group === group ? i : -1).filter(i => i >= 0);
+        const indices = method.slices.map((v, i) => v.group === group && (item.seed == null || item.seed === v.seed) ? i : -1).filter(i => i >= 0);
         const first = method.slices[indices[0]].step;
         // A single view is only valid when the row counts agree for every seed.
         if (!indices.every(i => JSON.stringify(method.slices[i].step) === JSON.stringify(first))) {
@@ -459,7 +470,20 @@
     const region = el('div', 'stress-results');
     region.setAttribute('aria-live', 'polite');
     const note = el('p', '');
-    panel.append(header, note, region);
+    const shortcuts = el('div', 'scenario-links');
+    for (const [caption, term] of [['拟合后筛选', '拟合后筛选 · 原精度'], ['对偶组保护', '对偶组保护 · 原精度'],
+                                   ['TNPC 复训', 'TNPC 复训 · 本地保护 · 原精度']]) {
+      const id = scenarios.findIndex(s => s?.name?.includes(term));
+      if (id < 0) continue;
+      const button = el('button', '', caption);
+      button.type = 'button';
+      button.onclick = () => {
+        chooser.selectedIndex = id;
+        chooser.dispatchEvent(new Event('change'));
+      };
+      shortcuts.append(button);
+    }
+    panel.append(header, shortcuts, note, region);
     const update = () => {
       region.replaceChildren();
       const scenario = scenarios[chooser.selectedIndex];
@@ -510,7 +534,26 @@
     if (!items.length) return;
     panel.hidden = false;
     panel.append(el('h3', '', '冻结后复核 · 历史数据'));
-    panel.append(el('p', '', '第 27 轮前六项比较同口径论文对照与 dev24，单步与递推分别取基准。其后依次核对储能 VSC 半精度按需复核、版本变化、七个内置模型的六类输入及冻结复训结果。NPC 直接半精度错 10 项，超限。历史数据已多轮使用，独立激励待核。'));
+    panel.append(el('p', '', '第 28 轮前 12 项核对储能 VSC 循环版与 dev24 的输出，接着比较默认版本与七个内置模型的六类输入。NPC 直接半精度错 10 项，超限。历史数据已多轮使用，独立激励待核。'));
+    const filter = el('input');
+    filter.type = 'search';
+    filter.placeholder = '筛选模型、精度或版本';
+    const toolbar = el('label', 'frozen-filter', '查找记录');
+    const count = el('span', '', items.length + ' 项');
+    count.setAttribute('aria-live', 'polite');
+    toolbar.append(filter, count);
+    panel.append(toolbar);
+    filter.oninput = () => {
+      const terms = filter.value.trim().toLowerCase().split(/\s+/);
+      let matches = 0;
+      for (const card of panel.querySelectorAll('.replay-card')) {
+        const title = card.querySelector('h4').textContent.toLowerCase();
+        card.hidden = !terms.every(term => title.includes(term));
+        if (!card.hidden) matches++;
+      }
+      count.textContent = matches + ' 项';
+      panel.scrollTop = 0;
+    };
     for (const item of items) {
       const card = el('article', 'replay-card');
       const before = mode => item.prior === undefined ? item.before : item.prior?.[mode];
@@ -560,8 +603,14 @@
     renderStress(data);
     renderFrozen(data);
     renderPilot(data);
+    const chooser = find('round-seed');
+    chooser.parentElement.hidden = !data.round?.bySeed;
+    chooser.onchange = () => renderSeed(data);
+    renderSeed(data);
+  }
+  function renderSeed(data) {
     const group = data.round;
-    const entries = list(group?.results);
+    const entries = list(group?.bySeed ? group.bySeed[find('round-seed').value] : group?.results);
     find('round').hidden = !entries.length;
     if (!entries.length) return;
     find('round-label').textContent = group.title;
@@ -581,7 +630,8 @@
         && Number.isSafeInteger(repeats) && repeats > 0
         && validCount(method?.total) && method.total > 0 && method.runs === method.total
         && list(method.slices).length === method.total
-        && method.oneStepX === repeats * item.after && method.xErrors === repeats * item.feedback
+        && (item.seed != null ? String(item.seed) === find('round-seed').value :
+          method.oneStepX === repeats * item.after && method.xErrors === repeats * item.feedback)
         && [item.before, item.after, item.fixed, item.regressed, item.feedback,
                         item.falseOn, item.falseOff, item.labels].every(validCount)
         && item.labels > 0 && item.before <= item.labels && item.after <= item.labels
@@ -772,7 +822,54 @@
   }
 
 
+  function setupLoop(data) {
+    const panel = find('loop');
+    if (!panel) return;
+    const sets = find('loop-set'), mode = find('loop-mode'), fmt = find('loop-format');
+    const cards = find('loop-cards'), visits = find('loop-visits'), note = find('loop-note');
+    panel.hidden = !data.loop;
+    function draw() {
+      cards.replaceChildren();
+      visits.replaceChildren();
+      note.textContent = '记录不完整，待核验。';
+      const row = data.loop?.[sets.value]?.[fmt.value + '_' + mode.value];
+      if (!row || !Array.isArray(row.counts) || row.counts.length !== 4 ||
+          ![...row.counts, row.labels, row.false_on, row.false_off, row.s_errors, row.s_diff,
+            row.expanded, row.visits, row.fixed, row.regressed].every(validCount)) return;
+      const steps = row.counts.reduce((a, v) => a + v, 0);
+      if (!steps || row.labels !== steps * 6 || row.expanded !== steps * 4 - row.counts[0] * 3 ||
+          row.visits !== row.counts.reduce((a, v, i) => a + v * (i+1), 0) ||
+          row.false_on + row.false_off > row.s_errors || row.s_errors > row.labels ||
+          row.s_diff > row.labels || row.fixed + row.regressed > row.s_diff) return;
+      const errors = row.false_on + row.false_off;
+      function card(name, num, desc, status) {
+        const item = el('article');
+        item.append(el('h3', '', name), el('strong', status, num), el('p', '', desc));
+        cards.append(item);
+      }
+      card('原展开版试算', samples(row.expanded), '允许第一轮提前结束');
+      card('循环版试算', samples(row.visits), '减少 ' + (100 * (1-row.visits/row.expanded)).toFixed(1) + '%');
+      card('与旧版三态差异', samples(row.s_diff), samples(row.labels) + ' 个器件时刻');
+      card('对标签 · X 错误', samples(errors) + (errors === 0 ? ' · 零错' : errors < 10 ? ' · 容差内' : ' · 超限'),
+        '误导通 ' + samples(row.false_on) + '　漏导通 ' + samples(row.false_off), grade(errors));
+      row.counts.forEach((n, i) => {
+        const bar = el('div'), line = el('div', 'bar-row');
+        const fill = el('i');
+        fill.style.width = (100*n/steps) + '%';
+        bar.append(fill);
+        line.append(el('span', '', (i + 1) + ' 次'), bar, el('b', '', samples(n)));
+        visits.append(line);
+      });
+      note.textContent = '种子 97 · ' + samples(steps) + ' 个采样步，各柱表示循环版执行对应试算次数的步数。对标签 S 错 ' +
+        samples(row.s_errors) + ' 项。相对旧版 X 修复 ' + samples(row.fixed) + ' 项，新增 ' + samples(row.regressed) + ' 项。';
+    }
+    sets.onchange = mode.onchange = fmt.onchange = draw;
+    draw();
+  }
+
+
   function render(data) {
+    setupLoop(data);
     updateDuality(data);
     updateExperiments(data);
     const repo = find('repo');
@@ -904,8 +1001,8 @@
       });
     }
     find('measure-note').textContent = key === 'time'
-      ? '每个拓扑内独立缩放，越短越快。每步输出全部器件，包含完整输入检查。30 轮取中位数，不含网络求解。'
-      : '每个拓扑内独立缩放，越短越简洁。共用子表达式只计一次。输入、常数与对偶引用不计作算子。';
+      ? '每个拓扑内独立缩放，越短越快。每步输出全部器件，包含完整输入检查。60 轮取中位数，不含网络求解。'
+      : '每个拓扑内独立缩放，按静态表达式计数。循环体及共用子表达式只计一次。输入、常数与对偶引用不计作算子。';
   }
   if (find('measure')) {
     find('measure').addEventListener('change', changeMeasure);

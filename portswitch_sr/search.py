@@ -147,7 +147,7 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
     parameters = parameters or {}
     from .balance import balance_edges, validate_rails
     validate_rails(data.names, x_rails, x_span)
-    from .role_pool import pool_roles, validate_pool
+    from .role_pool import independent_winners, pool_roles, validate_pool
     validate_pool(role_pool, symmetries)
     from .vi_order import validate_vi, vi_atoms
     validate_vi(vi_order, role_pool, symmetries)
@@ -233,12 +233,14 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
                 print(f"{data.channels[j]} {task}: {len(pool)} candidates", flush=True)
             jobs[j,task] = (tr, va, truth, pool)
     # Transfer expressions, not labels. Re-evaluate each transfer on the target channel.
+    anchored = role_pool in ('anchor', 'orbit_anchor')
+    anchors = independent_winners(jobs, bits) if anchored else None
     sources = {key:list(job[3]) for key,job in jobs.items()}
     for spec in symmetries:
         mapping, order = permute(data.names, spec, n)
         for (j, task), es in sources.items():
             # A dual conduction path need not use the same current carrier.
-            if task != 'on' and role_pool in ('conduction', 'compact'):
+            if task != 'on' and (anchored or role_pool in ('conduction', 'compact')):
                 continue
             dest = order[j]-1, task
             if dest in jobs:
@@ -255,7 +257,7 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
                     data.names, [order for _, order in mappings], vi_order)
                     if depth(e) <= max_depth)
         pooled = pool_roles(jobs, mappings, bits, len(data.X), role_pool,
-                            steps, width, max_depth, atoms)
+                            steps, width, max_depth, atoms, anchors=anchors)
 
         if link_modes != 'off':
             # Run a second beam to avoid displacing the original proposal.

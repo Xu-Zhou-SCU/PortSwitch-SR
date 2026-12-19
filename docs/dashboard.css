@@ -499,3 +499,22 @@ footer { padding-block: 24px 36px; justify-content: space-between; gap: 8px; col
 #duality-context { padding-block: 4px 14px; }
 #duality-detail { font-weight: 600; color: var(--ink); padding-bottom: 0; }
 #duality-cards strong { white-space: normal; overflow-wrap: anywhere; }
+
+#loop .lab-tools label, .seed-control { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+.seed-control[hidden] { display: none; }
+.seed-control select { color: var(--blue); background: white; font: inherit; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--line); cursor: pointer; }
+#round > .head { flex-wrap: wrap; }
+.visits { padding: 12px var(--pad); border-block: 1px solid var(--line); }
+.visits .bar-row { grid-template-columns: 46px minmax(0,1fr) 64px; }
+.visits b { text-align: right; color: var(--ink); font-variant-numeric: tabular-nums; }
+#loop .bar-row i { background: var(--teal); }
+#loop .op-grid strong { white-space: normal; }
+
+.frozen-filter, .scenario-links { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; grid-column: 1 / -1; min-width: 0; font-size: 14px; color: var(--muted); }
+.frozen-filter input, .scenario-links button { max-width: 100%; padding: 5px 9px; font: inherit; border: 1px solid var(--line); border-radius: 6px; background: white; color: var(--blue); }
+.scenario-links { margin: 12px 0 4px; }
+.scenario-links button { cursor: pointer; }
+.scenario-links button:hover { background: var(--blue); color: white; }
+#frozen:not([hidden]) { max-height: min(72vh, 750px); overflow-y: auto; align-items: start; align-content: start; }
+#frozen .frozen-filter { position: sticky; top: 0; z-index: 1; background: #fff; padding-block: 8px; border-bottom: 1px solid var(--line); }
+.frozen-filter input { min-width: 0; flex: 1 1 130px; max-width: 380px; }

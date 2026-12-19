@@ -207,10 +207,25 @@ def _group_details(base, others, groups):
     return [['id', 'method', 'group', 'channel', *fields]] + result
 
 
+def _step_note(result):
+    checked = result.get('step_checked')
+    step = result.get('nominal_step_us')
+    if checked is None:
+        return '未记录步长核验结果'
+    _require(type(checked) is bool)
+    if step is None:
+        _require(not checked)
+        return '未指定标称步长，步长未核验'
+    _require(type(step) in (int, float) and math.isfinite(step) and step > 0)
+    if checked:
+        return f'步长已核验 {step:g} μs'
+    return f'缺少时间戳，步长未核验（标称 {step:g} μs）'
+
+
 def write_report(folder, result, bundle=None):
     """Add a local report to a new audit directory and return the desktop status text."""
     base, others = _check(result, bundle)
-    summary = _summary(base, others)
+    summary = _step_note(result) + '　·　' + _summary(base, others)
     rows = []
     html = list(_render(base, others, result, bundle, summary, rows))
     folder = Path(folder)

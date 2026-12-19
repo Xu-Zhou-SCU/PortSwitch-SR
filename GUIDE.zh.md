@@ -2,6 +2,28 @@
 
 本版本只处理 PortSwitch-SR。目标是让不同换流器共用一套符号回归程序。拓扑差异由输入列、门极配置和对称置换描述，各自得到一组显式表达式。论文中的历史模型和本仓库中新训练的模型需要分别评价。
 
+## 第 28 轮 · 储能 VSC 的循环导出与步长核验
+
+[下载 dev25](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev25) · [桌面导出步骤](desktop/README.md) · [交互查看试算次数](https://xu-zhou-scu.github.io/PortSwitch-SR/#loop) · [方法与计时](docs/run28.md)
+
+四个默认模型和三个实验备选均未替换。在桌面版选择「VSC」并点击「导出三版规则」，原有三版之外会生成可选的 C99 内核 `loop/model.c`。每个采样步内，六个器件同步更新。全部状态保持不变且零值符号一致时可以提前结束，否则最多试算四次。只有四阶段重复结构通过核验，导出器才会生成循环版和结构证书 `loop/certificate.json`。
+
+在同一台机器上进行 60 轮配对计时，储能 VSC 精简版和循环版的单步耗时中位数分别为 199.79 ns 和 178.25 ns，降低 10.8%。循环版在其中 59 轮更快。请在目标硬件上复测。原精度历史留出共 395,964 次器件判定，循环版与精简版的三态输出一致，仍有 5 次误导通。
+
+对称核验时先看 `symmetry.html` 顶部的步长提示。内置模型要求 TNPC 为 5 μs、NPC 为 10 μs、ANPC 和储能 VSC 为 50 μs。缺少时间戳时程序仍会给出单步结果，此时 `symmetry.json` 中的 `step_checked` 为 `false`，`nominal_step_us` 只表示模型标称步长。已提供的时间间隔不符时程序中止。步长匹配也须保持原控制条件，储能 VSC 更换门极序列后仍有 838 次通断错误。上述回放不能替代闭环 EMT 验证。
+
+### 开发集模型比较
+
+若已有两份相同输入列和器件顺序的模型，可在源码仓库根目录使用实验命令 [examples.compare_fits](examples/compare_fits.py)。依次传入原模型、候选模型、开发轨迹和新的输出目录。只用开发数据选模，保留独立测试轨迹供模型确定后验证。
+
+```bash
+python -m examples.compare_fits prior.json trial.json development.npz runs/compare01
+```
+
+工具对六种输入精度分别做单步预测与状态递推。候选须满足精简图算子数不增加、全部 12 组比较均无新增通断错误、原精度两种回放各自的通断错误不超过 9 次且三态错误不增加。同时须减少算子数，或降低至少一种原精度回放的通断或三态错误。
+
+查看新目录中 `report.json` 的 `selected` 和 `decision.reasons`，再按工况和器件核对修复及新增错误。工具将选中的完整模型原样复制为 `model.json`，保留两份输入和桌面默认模型。
+
 ## 第 27 轮 · 同一拓扑的器件互换与电流方向
 
 [下载 dev24](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev24) · [交互核验](https://xu-zhou-scu.github.io/PortSwitch-SR/#duality) · [方法、计时与误差](docs/run27.md)

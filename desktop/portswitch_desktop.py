@@ -95,6 +95,20 @@ def export_sources(model, folder, *, bundle=None):
     factored = compact_export(model, folder/'factored', factor=True)
     write_json(folder/'operations.json', dict(original=compact['before'],
                compact=compact['after'], factored=factored['after']))
+    # Optional C99 kernel. Keep the three existing exports unchanged.
+    if model.get('stages') == 4:
+        from portswitch_sr.loop_kernel import loop_kernel
+        try:
+            code, certificate = loop_kernel(load_model(folder/'compact/model.json'))
+        except ValueError:
+            # A stage count alone does not establish an exact recurrence.
+            pass
+        else:
+            trial = folder/'loop'
+            trial.mkdir()
+            with (trial/'model.c').open('x', encoding='ascii', newline='\n') as stream:
+                stream.write(code)
+            write_json(trial/'certificate.json', certificate)
     if bundle:
         from portswitch_sr.role_report import write_report
         root = Path(sys._MEIPASS) if getattr(sys, 'frozen', False) else Path(__file__).resolve().parent
@@ -293,11 +307,14 @@ def bundled(name):
 
 
 def audit_roles(model, data, bundle):
+    checked = check_step(data, bundle)
     calibration = None
     if bundle == 'VSC':
         root = Path(sys._MEIPASS) if getattr(sys, 'frozen', False) else Path(__file__).resolve().parent
         calibration = json.loads((root/'vsc_calibration.json').read_bytes())
-    return audit_symmetry(model, data, calibration=calibration)
+    result = audit_symmetry(model, data, calibration=calibration)
+    result.update(step_checked=checked, nominal_step_us=BUNDLES.get(bundle))
+    return result
 
 
 def export_bundle(name, folder):
@@ -796,7 +813,6 @@ class Desktop:
 
         def work():
             data = load_trace(selection)
-            check_step(data, bundle)
             result = audit_roles(model, data, bundle)
             folder = create_run(base, 'symmetry')
             write_json(folder/'symmetry.json', result)
@@ -819,6 +835,8 @@ class Desktop:
         def done(result):
             path, counts = result
             text = '算子数　原版 {original} → 精简 {compact} → 共享 {factored}'.format(**counts)
+            if (path/'loop/model.c').is_file():
+                text += '　另有 loop/model.c'
             self.finish(path, text + ('　查看 roles.html 对偶报告' if bundle else '　详见 operations.json'))
 
         self.start('正在生成源码与规则表…', work, done)
@@ -845,7 +863,7 @@ class Desktop:
             '内置模型的当拍及历史门极只接受 0、1。'
             'y 使用 −1 二极管、0 关断、+1 受控导通。评估必须匹配已载入模型的全部列与顺序。\n\n'
             '桌面拟合使用 PortSwitch-SR 布尔规则搜索，不需要 Julia。'
-            '导出保留原版 export、精简版 compact 和布尔共享版 factored。内置模型另有离线对偶报告 roles.html。对称核验使用训练轨迹，需包含电气量、端口、母线及完整历史。内置模型仅限对应步长与原控制条件，'
+            '导出保留原版 export、精简版 compact 和布尔共享版 factored。通过四阶段等价核验时额外生成 loop/model.c。内置模型另有离线对偶报告 roles.html。对称核验使用训练轨迹，需包含电气量、端口、母线及完整历史。内置模型仅限对应步长与原控制条件，'
             '不支持迁移。NPC 从 10 μs 改到 5 μs、VSC 同步长改变门极均曾出现大量误判。\n\n'
             'ANPC-26、ANPC-39 和 ANPC-41 均为实验模型，X 等于本拍门极，仅限原控制。\n\n'
             '报告中的 X 按每种模式的整个评估集计数，容差不等于零错。'+DISCLAIMER,
@@ -960,7 +978,6 @@ def main():
     elif args.symmetry_bundled:
         name, trace, output = args.symmetry_bundled
         data = load_trace([trace])
-        check_step(data, name.upper())
         result = audit_roles(bundled(name.upper()), data, name.upper())
         Path(output).mkdir(parents=True, exist_ok=False)
         write_json(Path(output)/'symmetry.json', result)
