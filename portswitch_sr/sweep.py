@@ -118,6 +118,8 @@ def _validate_config(data, cfg):
     validate_pruning(cfg.get('prune_roles', 'off'), transforms)
     from .path_pairs import validate_paths
     validate_paths(cfg.get('path_pairs', 'off'), transforms)
+    from .port_share import validate_share
+    validate_share(cfg.get('port_share', 'off'), cfg.get('role_pool', 'off'), transforms)
     from .vi_order import validate_vi
     validate_vi(cfg.get('vi_order', 'off'), cfg.get('role_pool', 'off'), transforms)
     from .link_modes import validate_link

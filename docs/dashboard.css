@@ -559,3 +559,36 @@ footer { padding-block: 24px 36px; justify-content: space-between; gap: 8px; col
   #npc30 .lab-tools label { justify-content: space-between; }
   #npc30 .lab-tools select { max-width: 75%; }
 }
+
+#ports31 .lab-tools label { display: flex; gap: 8px; align-items: center; color: var(--muted); }
+.law-block {
+  display: grid;
+  grid-template-columns: minmax(240px, .75fr) minmax(0, 1.4fr);
+  gap: 22px;
+  align-items: center;
+  padding: 20px;
+  margin-block: 12px;
+  background: #f5f9fb;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+#law-rank, #law-detail { font-size: 13px; }
+#law-equations strong {
+  display: block;
+  font-size: clamp(16px, 1.55vw, 21px);
+  font-weight: 600;
+  line-height: 1.55;
+  padding-top: 5px;
+  overflow-wrap: anywhere;
+}
+#law-band { display: flex; overflow: hidden; height: 12px; border-radius: 5px; }
+#law-legend { display: flex; gap: 8px 23px; flex-wrap: wrap; margin: 12px 0; font-size: 14px; }
+#law-legend span { border-left: 4px solid; padding-left: 8px; }
+@media (max-width: 820px) {
+  .law-block { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 15px; }
+}
+@media (max-width: 560px) {
+  #ports31 .lab-tools { display: grid; grid-template-columns: minmax(0, 1fr); }
+  #ports31 .lab-tools label { justify-content: space-between; }
+  #ports31 .lab-tools select { max-width: 75%; }
+}

@@ -111,7 +111,7 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
         x_series_trial='off', x_coupled='off', x_reconstruct=False, x_persistence='off',
         x_underflow='off', dual_atoms=False, relative_rates='off', role_pool='off',
         prune_roles='off', path_pairs='off', vi_order='off', link_modes='off', quant_roles='off',
-        zero_guard='off'):
+        zero_guard='off', port_share='off'):
     """Fit only training traces, reserving chronological windows for validation."""
     if min(steps, iterations, residual_steps) < 0 or width < 1 or max_depth < 8:
         raise ValueError("Invalid search budget")
@@ -149,6 +149,8 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
     validate_rails(data.names, x_rails, x_span)
     from .role_pool import independent_winners, pool_roles, validate_pool
     validate_pool(role_pool, symmetries)
+    from .port_share import balances, share_atoms, validate_share
+    validate_share(port_share, role_pool, symmetries)
     from .vi_order import validate_vi, vi_atoms
     validate_vi(vi_order, role_pool, symmetries)
     from .link_modes import validate_link, link_atoms
@@ -251,6 +253,12 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
 
     if role_pool != 'off':
         mappings = [permute(data.names, spec, n) for spec in symmetries]
+        if port_share != 'off':
+            laws = balances(env, data.group, train, [m for m, _ in mappings])
+            with np.errstate(over='raise', invalid='raise'):
+                extras = [(bits(e), e) for e in share_atoms(laws, port_share)
+                          if depth(e) <= max_depth]
+            atoms.extend(extras)
         if vi_order != 'off':
             with np.errstate(over='raise', invalid='raise'):
                 atoms.extend((bits(e), e) for e in vi_atoms(
@@ -456,4 +464,7 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
     if prune_roles != 'off':
         model, report['pruning'] = prune(model, data, symmetries, prune_roles)
         model['search']['prune_roles'] = prune_roles
+    if port_share != 'off':
+        model['search']['port_share'] = port_share
+        report['port_share'] = dict(mode=port_share, balances=laws, atoms=len(extras))
     return model, report

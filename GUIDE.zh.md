@@ -2,6 +2,21 @@
 
 本版本只处理 PortSwitch-SR。目标是让不同换流器共用一套符号回归程序。拓扑差异由输入列、门极配置和对称置换描述，各自得到一组显式表达式。论文中的历史模型和本仓库中新训练的模型需要分别评价。
 
+## 第 31 轮 · 由支路历史推导端口方向
+
+[方向与舍入](https://xu-zhou-scu.github.io/PortSwitch-SR/#ports31) · [推导、错误与计时](docs/run31.md) · [Windows dev26](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev26)
+
+研究命令在源码仓库根目录执行。桌面版保留原有八个模型。下例中的文件只含开发工况。第二条命令需要完整训练标签和配置对应的搜索环境。
+
+~~~bash
+python -m examples.derive_ports development.npz examples/share31_npc.json directions.json
+python -m portswitch_sr sweep development.npz --plan examples/share31_npc.json --workers 3 --out runs/share31
+~~~
+
+- 第一条只读取 NPZ 中的 X、names、group。X 在 NPZ 中表示输入矩阵。使用有限浮点数，names 为唯一的 Unicode 列名，group 每行标明所在工况。至少提供连续两拍的支路电压 vce、支路电流 ice、端口电流 io 与直流电压 udc 或分裂母线 Udcp、Udcn，列后缀为 _prev 和 _prev2。各列应同步且保持量纲和极性。拟合前请保留全精度。新输出文件中含 B、E、C、L，W 按列向量列表存放。pairs 的三元组为两个从零开始的器件列索引 a、b 及正除数 r，电压为 (v[a] − v[b])/r。电压列顺序见 voltage。两种表决仅作方向诊断。数字 0 表示弃权。
+- 第二条比较原搜索与加入支路分量的联合导通搜索。新选项 port_share 默认 off，level 加入单拍比较，motion 另加相邻两拍的变化。需要 role_pool 为 compact 并声明器件与端口置换。该命令生成两组拟合和整组外折结果。本轮额外的拟合组复核按报告条件独立进行，不能拿外折标签选规则。
+- 四种配置分别为 share31_npc、share31_tnpc、share31_anpc、share31_vsc。先核对输入和配置文件中的通道及极性，NPC 和 TNPC 使用 PySR。程序根据历史量选择电压参考点。关联不足时停止推导，不以零代替。未通过的新增候选不用于桌面推断。
+
 ## 第 30 轮 · 以共享计算图选择完整模型
 
 [下载 Windows dev26](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev26) · [桌面操作](desktop/README.md) · [图与计时对照](docs/run30.md) · [切换回放条件](https://xu-zhou-scu.github.io/PortSwitch-SR/#npc30)

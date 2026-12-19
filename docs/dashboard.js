@@ -473,8 +473,8 @@
     region.setAttribute('aria-live', 'polite');
     const note = el('p', '');
     const shortcuts = el('div', 'scenario-links');
-    for (const [caption, term] of [['共享图筛选', '共享图筛选 · 原精度'], ['半束宽', '半束宽 · 原精度'],
-                                   ['新种子复训', '新种子复训 · 原精度']]) {
+    for (const [caption, term] of [['拟合组筛选', '拟合组筛选 · 原精度'], ['支路分量', '支路分量 · 原精度'],
+                                   ['支路分量 · 半精度', '支路分量 · 半精度']]) {
       const id = scenarios.findIndex(s => s?.name?.includes(term));
       if (id < 0) continue;
       const button = el('button', '', caption);
@@ -835,6 +835,51 @@
   }
 
 
+  function setupPorts(data) {
+    const panel = find('ports31');
+    if (!panel) return;
+    panel.hidden = !data.ports31;
+    const controls = ['case', 'lag', 'format', 'vote'].map(k => find('law-' + k));
+    const rank = find('law-rank'), lines = find('law-equations'), detail = find('law-detail');
+    const band = find('law-band'), legend = find('law-legend');
+    function draw() {
+      const [name, lag, fmt, vote] = controls.map(v => v.value);
+      const model = data.ports31?.[name], key = fmt + lag;
+      rank.textContent = '';
+      lines.replaceChildren();
+      band.replaceChildren();
+      legend.replaceChildren();
+      detail.textContent = '记录不完整，待核验。';
+      const full = model?.duals?.[key], weak = model?.ties?.[key];
+      const reference = model?.[vote]?.['nominal' + lag];
+      if (!model || !Array.isArray(model.ranks) || model.ranks.length !== 2 ||
+          !model.ranks.every(validCount) || !model.equations?.length ||
+          !validCount(model.items) || !model.items || ![full,weak,reference].every(r => r &&
+              [r.pos,r.neg,r.abstain,r.reversed,r.mapped_errors,r.lost,r.gained].every(validCount) &&
+              r.pos+r.neg+r.abstain === model.items && r.reversed <= r.pos+r.neg &&
+              r.gained <= r.pos+r.neg && r.lost <= r.abstain) || weak.abstain > full.abstain) return;
+      const row = vote === 'duals' ? full : weak;
+      if (reference.abstain + row.lost !== row.abstain + row.gained) return;
+      rank.textContent = '电压秩 ' + model.ranks[0] + '　电流秩 ' + model.ranks[1] + '　支路空间正交';
+      for (const equation of model.equations) lines.append(el('strong', '', equation));
+      for (const [label, count, color] of [['正向',row.pos,'#007566'],['反向',row.neg,'#2865ac'],['弃权',row.abstain,'#a6b8ca']]) {
+        const part = el('span');
+        part.style.width = (100*count/model.items)+'%';
+        part.style.backgroundColor = color;
+        band.append(part);
+        const item = el('span', '', label+' ');
+        item.append(el('strong', '', samples(count)));
+        item.style.borderColor = color;
+        legend.append(item);
+      }
+      const extra = full.abstain-weak.abstain;
+      detail.textContent = samples(model.items)+' 个端口时刻。相对原精度方向翻转 '+samples(row.reversed)+
+        ' 次，镜像或相序映射不符 '+samples(row.mapped_errors)+' 次。并列不投票比全票少弃权 '+samples(extra)+' 次。';
+    }
+    controls.forEach(control => control.onchange = draw);
+    draw();
+  }
+
   function setupLoop(data) {
     const panel = find('loop');
     if (!panel) return;
@@ -979,6 +1024,7 @@
 
 
   function render(data) {
+    setupPorts(data);
     setupNpc(data);
     setupCycles(data);
     setupLoop(data);
