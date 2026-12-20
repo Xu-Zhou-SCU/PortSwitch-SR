@@ -54,10 +54,28 @@
     <noscript>请开启 JavaScript 以查看模型核验结果与项目进度。</noscript>
     <div id="notice" role="status"></div>
     <aside class="desktop">
-      <div><strong>PortSwitch-SR 桌面版</strong><span>Windows x64 · dev27 · 新增可选对偶内核 · 无需安装 Python</span></div>
+      <div><strong>PortSwitch-SR 桌面版</strong><span>Windows x64 · dev28 · 导出状态栏适配小窗口 · 无需安装 Python</span></div>
       <a href="./symmetry.html">dev15 拓扑对偶与耗时 →</a>
-      <a href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev27" target="_blank" rel="noopener noreferrer">下载与校验 ↗</a>
+      <a href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev28" target="_blank" rel="noopener noreferrer">下载与校验 ↗</a>
     </aside>
+
+    <section class="panel" id="guard34" aria-labelledby="g34-title">
+      <div class="head">
+        <h2 id="g34-title">对称支路如何减少半精度误判？</h2>
+        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run34.md">第 34 轮记录 ↗</a>
+      </div>
+      <p class="key">镜像支路共用伏安关系，结合电流和电压平衡缩小观测区间。仅在区间内的导通判断一致时采纳修正。若导通不变，保留原电流路径。</p>
+      <div class="lab-tools">
+        <label>拓扑 <select id="g34-case"><option>NPC</option><option>TNPC</option><option>ANPC</option><option value="VSC">储能 VSC</option></select></label>
+        <label>种子 <select id="g34-seed"><optgroup label="第 34 轮"><option>3671</option><option>3889</option><option>4093</option></optgroup><optgroup label="第 32 轮"><option>2389</option><option>2591</option><option>2797</option></optgroup></select></label>
+        <label>回放 <select id="g34-mode"><option value="one_step">单步</option><option value="feedback">状态递推</option></select></label>
+      </div>
+      <div aria-live="polite">
+        <p id="g34-caption" class="key"></p>
+        <div id="g34-list"></div>
+      </div>
+      <p class="key">半宽和四分之一宽只用于敏感性分析，无法覆盖完整舍入范围。开发实验尚未部署。0 项为零错，1 至 9 项在容差内，10 项起超限。<a class="study" href="#stress">查看各精度和工况 ↓</a></p>
+    </section>
 
     <section class="panel" id="dual33" aria-labelledby="dual33-title" hidden>
       <div class="head">
@@ -73,7 +91,7 @@
         <div id="dual33-result"></div>
         <div id="dual33-bars"></div>
       </div>
-      <p class="key">在 Windows dev27 中选择上面的内置规则，点击「导出三版规则」，打开额外生成的 dual/model.c。三版原有输出均保留。TNPC 的论文对照使用拟合门限，NPC 为手工推导。<a class="study" href="#frozen">查看历史留出与迁移 ↓</a></p>
+      <p class="key">在 Windows dev28 中选择上面的内置规则，点击「导出三版规则」，打开额外生成的 dual/model.c。三版原有输出均保留。TNPC 的论文对照使用拟合门限，NPC 为手工推导。<a class="study" href="#frozen">查看历史留出与迁移 ↓</a></p>
     </section>
 
     <section class="panel" id="roles32" aria-labelledby="contrast-title" hidden>
@@ -173,7 +191,7 @@
       <div id="loop-cards" class="op-grid" aria-live="polite"></div>
       <div class="visits" id="loop-visits"></div>
       <p class="key" id="loop-note"></p>
-      <p class="key">六个器件在同一次试算中同步更新。整组状态不再变化时提前结束，否则最多四次，再执行原来的终态判据。这里统计每一采样步内部的试算次数，不能直接按比例折算耗时。下载 dev27，选用储能 VSC 并导出，循环内核在 loop/model.c。<a class="study" href="#bench">查看单步实测 ↓</a></p>
+      <p class="key">六个器件在同一次试算中同步更新。整组状态不再变化时提前结束，否则最多四次，再执行原来的终态判据。这里统计每一采样步内部的试算次数，不能直接按比例折算耗时。下载 dev28，选用储能 VSC 并导出，循环内核在 loop/model.c。<a class="study" href="#bench">查看单步实测 ↓</a></p>
     </section>
 
     <section class="panel" id="duality" aria-labelledby="duality-title" hidden>
@@ -350,8 +368,8 @@
       <div class="head">
         <h2 id="round-title">本轮开发集 · X 错误</h2>
         <span id="round-label"></span>
-        <label class="seed-control">种子 <select id="round-seed"><option>3011</option><option>3251</option><option>3491</option></select></label>
-        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run33.md" target="_blank" rel="noopener noreferrer">方法与限制 ↗</a>
+        <label class="seed-control">种子 <select id="round-seed"><option>3671</option><option>3889</option><option>4093</option></select></label>
+        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run34.md" target="_blank" rel="noopener noreferrer">方法与限制 ↗</a>
       </div>
       <div id="comparison"></div>
       <div class="key" id="comparison-note"></div>
@@ -366,7 +384,7 @@
       </details>
       <details id="round-history" hidden>
         <summary>历轮 X 错误与零错通道保护</summary>
-        <p>每列为一次整组交叉验证。选择错误数查看对应轮次的工况和器件。最右列统计本轮对照零错且拟合组筛选后仍零错的工况与器件组合。切换种子只改变第 33 轮。第 28 至 32 轮的种子分别列出。早期各轮采用各自的种子，跨轮数值不可直接配对。</p>
+        <p>每列为一次整组交叉验证。选择错误数查看对应轮次的工况和器件。最右列统计本轮对照零错且拟合组筛选后仍零错的工况与器件组合。切换种子只改变第 34 轮。第 28 至 33 轮的种子分别列出。早期各轮采用各自的种子，跨轮数值不可直接配对。</p>
         <table aria-label="各轮每个种子的 X 错误数"></table>
       </details>
     </section>

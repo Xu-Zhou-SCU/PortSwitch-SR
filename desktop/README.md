@@ -1,8 +1,16 @@
 # PortSwitch-SR 桌面版
 
-[下载 Windows x64 研究预览 dev27](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev27) · [实测与限制](../docs/run33.md) · [逐器件进展](https://xu-zhou-scu.github.io/PortSwitch-SR/#round)
+[下载 Windows x64 研究预览 dev28](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev28) · [实测与限制](../docs/run34.md) · [逐器件进展](https://xu-zhou-scu.github.io/PortSwitch-SR/#round)
 
 下载 `PortSwitch-SR-Windows-x64.exe`，双击运行，无需安装 Python、Julia 或编译器。程序未做代码签名。可在 PowerShell 运行 `Get-FileHash .\PortSwitch-SR-Windows-x64.exe -Algorithm SHA256`，与同一版本的 `SHA256SUMS.txt` 核对。原始研究轨迹不随程序分发。
+
+## dev28 查看完整导出提示
+
+点击「导出三版规则」后，底部显示各版算子数，以及适用的 `dual/model.c`、`loop/model.c` 或 `roles.html`。点击「打开上次结果」可直接进入刚生成的目录。为让提示在窄窗口中也能完整显示，导出成功时省去了末尾的子目录名。每次仍写入新目录。
+
+在本次 Windows 环境中，八份模型在 1120 × 774 和 930 × 650 两种窗口下均能完整显示该提示。八个模型、默认评估和规则导出内容都保留。跨种子导通复用仅用于命令行开发实验，半精度区间诊断尚未用于桌面推断。
+
+[第 34 轮验证范围](../docs/run34.md) · [下载上一版 dev27](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev27)
 
 ## dev27 导出对偶化简内核
 

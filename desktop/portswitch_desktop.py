@@ -712,9 +712,9 @@ class Desktop:
             self.controls()
         self.root.after(40, self.poll)
 
-    def finish(self, path, note):
+    def finish(self, path, note, *, show_name=True):
         self.last = path
-        self.status.config(text=note+'   ·   '+path.name, fg=TEAL)
+        self.status.config(text=note+'   ·   '+path.name if show_name else note, fg=TEAL)
 
     def demo(self):
         base = self.base
@@ -856,13 +856,14 @@ class Desktop:
 
         def done(result):
             path, counts = result
-            text = '算子数　原版 {original} → 精简 {compact} → 共享 {factored}'.format(**counts)
+            text = '算子　原版 {original} → 精简 {compact} → 共享 {factored}'.format(**counts)
             if (path/'dual/model.c').is_file():
                 metrics = json.loads((path/'dual/complexity.json').read_bytes())
-                text += '　→ 对偶 ' + str(metrics['after']) + '（dual/model.c）'
+                text += ' → 对偶 ' + str(metrics['after']) + '　dual/model.c'
             if (path/'loop/model.c').is_file():
-                text += '　另有 loop/model.c'
-            self.finish(path, text + ('　查看 roles.html 对偶报告' if bundle else '　详见 operations.json'))
+                text += '　loop/model.c'
+            text += '　对偶报告 roles.html' if bundle else '　详见 operations.json'
+            self.finish(path, text, show_name=False)
 
         self.start('正在生成源码与规则表…', work, done)
 

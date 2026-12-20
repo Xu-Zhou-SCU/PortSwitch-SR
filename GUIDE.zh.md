@@ -2,6 +2,24 @@
 
 本版本只处理 PortSwitch-SR。目标是让不同换流器共用一套符号回归程序。拓扑差异由输入列、门极配置和对称置换描述，各自得到一组显式表达式。论文中的历史模型和本仓库中新训练的模型需要分别评价。
 
+## 第 34 轮 · 保留电流路径的导通复用
+
+[Windows dev28](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev28) · [六种子区间对照](https://xu-zhou-scu.github.io/PortSwitch-SR/#guard34) · [实验范围](docs/run34.md)
+
+Windows 版修复了小窗口下导出提示末尾被截断的问题。仍可双击运行，完成导出后点击「打开上次结果」。本轮训练实验在命令行运行，未替换软件中的八个模型。
+
+以下示例从仓库根目录执行。第一步需要分组开发轨迹，NPC 和 TNPC 的基础搜索需要 PySR。数据、分组、方法、种子和折编号均须与本次训练清单一致。每次指定新目录。
+
+~~~bash
+python -m portswitch_sr sweep development.npz --plan examples/orbits34_npc.json --workers 3 --out runs/orbits
+python -m examples.conduction development.npz runs/orbits runs/seed_transfer --seed 3671 --fold 0
+python -m examples.conduction development.npz runs/orbits runs/budget_transfer --seed 3671 --fold 0 --quick
+~~~
+
+第二步比较同一外折的不同种子。第三步把同一种子在较小搜索预算下得到的导通子式作为候选。两者均从完整搜索结果开始，保留接收方的电流路径和中间量定义。命令行使用 Python 参考回放，长轨迹可能用时数分钟。
+
+输出中的 `model.json` 是单折候选。`report.json` 列出参与拟合和排除的组、被跳过的供体、通过单步预筛后的候选、六种精度及两种回放的拟合组明细。`selected` 是从零开始的候选编号，空值表示保留原式。评估外折前应先冻结全部选择，再逐种子汇总。该命令不会读取独立留出文件。
+
 ## 第 33 轮 · 对偶化简与支路搜索
 
 [Windows dev27](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev27) · [实测对照](https://xu-zhou-scu.github.io/PortSwitch-SR/#dual33) · [方法与限制](docs/run33.md)

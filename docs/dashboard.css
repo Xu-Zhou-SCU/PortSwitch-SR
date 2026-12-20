@@ -623,3 +623,23 @@ footer { padding-block: 24px 36px; justify-content: space-between; gap: 8px; col
   #dual33 .lab-tools label { justify-content: space-between; }
   #dual33 .lab-tools select { max-width: 73%; }
 }
+
+#guard34 .lab-tools label { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+#g34-list { display: grid; gap: 13px; padding: 17px 20px; background: #f5f8fb; border-radius: 10px; }
+.g34-heading, .g34-nums { display: flex; flex-wrap: wrap; gap: 5px 16px; align-items: baseline; }
+.g34-heading { justify-content: space-between; font-weight: 600; font-size: 15px; }
+.g34-track { display: flex; background: #dde6ef; height: 9px; border-radius: 3px; overflow: hidden; margin: 6px 0; }
+.g34-track .false-on { background: #2467b7; }
+.g34-track .false-off { background: #c56a26; }
+.g34-nums { color: #475569; font-size: 13px; font-variant-numeric: tabular-nums; }
+.g34-nums span:nth-child(1) { color: #1c589c; }
+.g34-nums span:nth-child(2) { color: #9e4811; }
+.g34-heading .zero { color: #00685b; }
+.g34-heading .within { color: #825209; }
+.g34-heading .failed { color: #b62e37; }
+@media (max-width: 560px) {
+  #guard34 .lab-tools { display: grid; grid-template-columns: minmax(0, 1fr); }
+  #guard34 .lab-tools label { justify-content: space-between; }
+  #guard34 .lab-tools select { max-width: 70%; }
+  #g34-list { padding: 14px; }
+}

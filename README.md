@@ -4,9 +4,11 @@
 
 Discover explicit converter switching rules from recorded port responses. This research preview provides a shared Python trainer, a PySR backend, four newly fitted models and portable scalar kernels. The same search code handles different numbers of gates and switch groups. Each fit learns its own expressions.
 
-## [Download the Windows x64 application](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev27)
+## [Download the Windows x64 application](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev28)
 
 Open the standalone executable and click **运行内置示例** for an offline demonstration. The Chinese-language desktop app includes four standard rulesets, four experimental alternatives, CSV and NPZ input, Boolean fitting, per-device replay and four-language export. See the [desktop guide](desktop/README.md) for input formats and build instructions.
+
+**[Preview dev28 and Run 34](docs/run34.md)** fix clipped export messages in small Windows application windows. The eight bundled models are unchanged. New [development tools](examples/conduction.py) let a branch borrow a conduction condition while retaining its own current path. [Explore the six-seed replay](https://xu-zhou-scu.github.io/PortSwitch-SR/#guard34) to see which half-precision errors persist. The narrower interval is a sensitivity test. It still leaves 11 NPC errors and 17 storage VSC errors per replay. [Previous Windows version](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev27)
 
 **[Preview dev27 and Run 33](docs/run33.md)** add an optional C99 export for TNPC, NPC and NPC-890. Click **导出三版规则** and open `dual/model.c`. The shared graphs lost 5 to 8 operators. All switch outputs matched in 96 paired replays. [Compare the timings](https://xu-zhou-scu.github.io/PortSwitch-SR/#dual33) before using this export. All three kernels ran slightly slower here. The eight bundled models and defaults stay unchanged. A separate development experiment reduced half-precision NPC conduction errors from 81 to 18 for one seed. This still exceeds tolerance. [Previous download](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev26)
 
