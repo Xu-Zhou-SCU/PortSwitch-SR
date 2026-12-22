@@ -96,7 +96,38 @@ class ReleaseMarginTests(unittest.TestCase):
         expected, _ = protect(p, np.where(proposed, 1, p), {(0, 1): [1, 1, 1, 0]})
         trial = midpoint_model(model, rules)
         np.testing.assert_array_equal(predict(trial, x), expected)
+        np.testing.assert_array_equal(predict(midpoint_model(model, rules, fold=True), x), expected)
         np.testing.assert_array_equal(expected[:, :2], [[0, 0], [0, 1], [1, 0], [0, 0]])
         self.assertEqual(model['rules'], [0., 0., 2., 1.])
         with self.assertRaises(ValueError):
             midpoint_model(model, rules*2)
+
+    def test_difference_threshold_includes_rounded_equality(self):
+        from examples.paired_current import delta_limit
+        unit = 2.**-24
+        for gain in (1., 2e-6, 3.11, 1.e-310):
+            for d in (0., unit, .25, 65504., 131008.):
+                limit = d * gain
+                for t in (limit, np.nextafter(limit, np.inf)):
+                    bound = delta_limit(gain, t)
+                    self.assertLessEqual(bound * gain, t)
+                    if bound < 131008.:
+                        self.assertGreater((bound + unit) * gain, t)
+        for gain, limit in [(0., 1.), (-1., 0.), (1., -1.), (1., np.nan), (np.inf, 0.)]:
+            with self.assertRaises(ValueError):
+                delta_limit(gain, limit)
+
+    def test_folded_pair_matches_on_state_and_signed_zero_grid(self):
+        from itertools import product
+        from examples.paired_current import midpoint_model
+        from portswitch_sr.physics import predict
+        names = ['a', 'b', 's1_prev', 's2_prev', 's3_prev', 's4_prev', 'ice1_prev',
+                 'ice2_prev', 'vce3_prev', 'vce4_prev', 'G3', 'G4']
+        model = dict(inputs=names, channels=['S1', 'S2', 'S3', 'S4'], rules=['a', 'b', 1., 2.])
+        rules = [dict(gain=1., limit=.5, roles=[dict(target=i, plus=2, minus=3)
+                                                  for i in (0, 1)])]
+        i = [-2.**-24, -0., 0., 2.**-24]
+        v = [-65504., -.5, 0., 2.**-24, .5, 65504.]
+        x = np.array(list(product(*([range(2)]*4), range(3), range(3), i, i, v, v, [0], [0])))
+        np.testing.assert_array_equal(predict(midpoint_model(model, rules), x),
+                                      predict(midpoint_model(model, rules, fold=True), x))

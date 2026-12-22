@@ -1,8 +1,16 @@
 # PortSwitch-SR 桌面版
 
-[下载 Windows x64 研究预览 dev29](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev29) · [实测与限制](../docs/run35.md) · [逐器件进展](https://xu-zhou-scu.github.io/PortSwitch-SR/#round)
+[下载 Windows x64 研究预览 dev30](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev30) · [实测与限制](../docs/run36.md) · [逐器件进展](https://xu-zhou-scu.github.io/PortSwitch-SR/#round)
 
 下载 `PortSwitch-SR-Windows-x64.exe`，双击运行，无需安装 Python、Julia 或编译器。程序未做代码签名。可在 PowerShell 运行 `Get-FileHash .\PortSwitch-SR-Windows-x64.exe -Algorithm SHA256`，与同一版本的 `SHA256SUMS.txt` 核对。原始研究轨迹不随程序分发。
+
+## dev30 使用 NPC 端点复训规则
+
+1. 选择 **NPC** 或 **NPC-890**，点击「导出三版规则」。
+2. 点击「打开上次结果」。新目录 `endpoints` 中的 `model.c` 为 C99 内核，`complexity.json` 记录输入顺序、通道和算子数。两个候选分别使用 893 和 854 个算子。
+3. 需要在程序中回放时，导入 `endpoints/model.json` 后选择对应的评估轨迹。自行核对步长、精度和控制条件。通用模型导入时不会自动识别内置模型的适用范围。
+
+两份规则都只适用于原控制、原精度、10 μs 的研究回放。浮点边界上可能出现差异。八套内置模型的选择、评估和原有导出保持不变。新的半精度实验没有写入桌面推断。[保留的 dev29](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev29)
 
 ## dev29 核对端口量和支路量的正负零
 

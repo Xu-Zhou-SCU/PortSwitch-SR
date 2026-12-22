@@ -89,6 +89,35 @@ def fit_model(data, folder):
     return model
 
 
+def export_endpoints(root, model, folder, bundle, before):
+    """Offer a separate refit only for an unchanged bundled parent."""
+    if bundle not in BUNDLES:
+        return
+    path = root/'endpoints'/(bundle+'.json')
+    if not path.is_file() or model != bundled(bundle):
+        return
+    candidate = load_model(path)
+    if (candidate['inputs'] != model['inputs'] or candidate['channels'] != model['channels']
+            or candidate['search'] != dict(model['search'], x_envelope='extremes')):
+        raise ValueError('端点复训模型与内置规则不匹配。')
+    from portswitch_sr.compact import factored_kernel
+    graph, code, _ = factored_kernel(simplify(candidate))
+    after = sum(node[0] not in ('input', 'literal') for node in _graph(graph)[0])
+    if after >= before:
+        raise ValueError('端点复训模型未缩小。')
+    out = folder/'endpoints'
+    out.mkdir()
+    write_json(out/'model.json', graph)
+    with (out/'model.c').open('x', encoding='ascii', newline='\n') as stream:
+        stream.write(code)
+    write_json(out/'complexity.json', dict(before=before, after=after, parent=bundle,
+               dt_us=BUNDLES[bundle], inputs=graph['inputs'], channels=graph['channels'],
+               transfer_supported=False, formal_acceptance=False))
+    with (out/'SCOPE.txt').open('x', encoding='utf8') as note:
+        note.write(f'{bundle} 端点复训实验，仅限原控制、原精度、{BUNDLES[bundle]} μs。'
+                   '浮点临界点可能改变输出。请在独立轨迹中核验。'+DISCLAIMER+'\n')
+
+
 def export_sources(model, folder, *, bundle=None):
     target = export(model, folder/'export')
     compact = compact_export(model, folder/'compact')
@@ -126,6 +155,7 @@ def export_sources(model, folder, *, bundle=None):
             with (extra/'SCOPE.txt').open('x', encoding='utf8') as note:
                 note.write(experiment_note(bundle)+DISCLAIMER+'\n')
         root = Path(sys._MEIPASS) if getattr(sys, 'frozen', False) else Path(__file__).resolve().parent
+        export_endpoints(root, model, folder, bundle, factored['after'])
         roles = json.loads((root/'role_maps.json').read_bytes())[EXPERIMENTS.get(bundle, bundle)]
         write_report(folder, load_model(folder/'factored/model.json'), roles, bundle)
         if bundle in EXPERIMENTS:
@@ -890,6 +920,9 @@ class Desktop:
                 text += ' → 对偶 ' + str(metrics['after']) + '　dual/model.c'
             if (path/'loop/model.c').is_file():
                 text += '　loop/model.c'
+            if (path/'endpoints/model.c').is_file():
+                metrics = json.loads((path/'endpoints/complexity.json').read_bytes())
+                text = f"共享 {counts['factored']}　端点复训 {metrics['after']}　endpoints/model.c"
             text += '　对偶报告 roles.html' if bundle else '　详见 operations.json'
             self.finish(path, text, show_name=False)
 
@@ -919,7 +952,7 @@ class Desktop:
             '请保留原始精度及正零和负零，转换时不要把 -0 改成 0。部分模型会读取符号位。'
             'evaluation.json 中的 signed_zeros 按电压、电流历史列统计正负零。提示仅供核对，不会改写数据或调整误差。\n\n'
             '桌面拟合使用 PortSwitch-SR 布尔规则搜索，不需要 Julia。'
-            '导出保留原版 export、精简版 compact 和布尔共享版 factored。通过四阶段等价核验时额外生成 loop/model.c。内置模型另有离线对偶报告 roles.html。若布尔对偶化简后算子数减少，还会生成 dual/model.c。对称核验使用训练轨迹，需包含电气量、端口、母线及完整历史。内置模型仅限对应步长与原控制条件，'
+            '导出保留原版 export、精简版 compact 和布尔共享版 factored。NPC 与 NPC-890 另附端点复训实验 endpoints/model.c，可导入同目录 model.json 评估。仅限原控制、原精度、10 μs。通过四阶段等价核验时额外生成 loop/model.c。内置模型另有离线对偶报告 roles.html。若布尔对偶化简后算子数减少，还会生成 dual/model.c。对称核验使用训练轨迹，需包含电气量、端口、母线及完整历史。内置模型仅限对应步长与原控制条件，'
             '不支持迁移。NPC 从 10 μs 改到 5 μs、VSC 同步长改变门极均曾出现大量误判。\n\n'
             'NPC-890 为实验备选。'+experiment_note('NPC-890')+'\n\n'
             'ANPC-26、ANPC-39 和 ANPC-41 均为实验模型，X 等于本拍门极，仅限原控制。\n\n'

@@ -106,6 +106,34 @@ class EnvelopeTests(unittest.TestCase):
         self.assertEqual(evaluate(add, self.env)[0], 0)
         self.assertEqual(evaluate(veto, self.env)[0], 1)
 
+    def test_extremes_keep_both_votes_on_unseen_disagreement(self):
+        for prior in (0, 1):
+            base, _ = self.learn('both', prior)
+            trial, history = self.learn('extremes', prior)
+            self.assertEqual(history[0]['original_votes'], 9)
+            self.assertEqual(history[0]['supports'], 1)
+            self.assertEqual(history[0]['votes'], 2)
+            for delta in (-8., -1., 0., 1., 8.):
+                env = dict(self.env, io_prev2=self.io - delta)
+                np.testing.assert_array_equal(evaluate(base, env), evaluate(trial, env))
+
+    def test_support_and_orientation_are_separate(self):
+        from portswitch_sr.envelope import _endpoints
+        anchors = [(1, 0), (1, 0), (1, 0), (1, 2), (-1, 0), (-1, 0), (-1, 0)]
+        self.assertEqual(_endpoints(range(7), anchors), [0, 2, 3, 4, 6])
+        self.assertEqual(_endpoints([], []), [])
+
+    def test_interior_support_is_kept(self):
+        # Thresholds from three distinct ON supports have two bends.
+        self.env['io_prev'] = np.tile([2., -5., 1.5, -5., 2., -5., 2., -5.], 2)
+        d = np.tile([1., 0., 0., 0., -1., 0., 1., 0.], 2)
+        self.env['io_prev2'] = self.env['io_prev'] - d
+        rule, log = self.learn('extremes')
+        self.assertEqual(log[0]['supports'], 3)
+        self.assertLess(log[0]['votes'], log[0]['original_votes'])
+        env = dict(self.env, io_prev=np.full(16, 1.25), io_prev2=np.full(16, 1.25))
+        np.testing.assert_array_equal(evaluate(rule, env), np.zeros(16))
+
     def test_edge_adds_only_on_unanimity(self):
         self.env.update(G1_prev=np.zeros(16), ice2_prev=np.zeros(16),
                         u1_prev=np.ones(16), u2_prev=np.ones(16))

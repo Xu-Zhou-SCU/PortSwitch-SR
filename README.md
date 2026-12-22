@@ -4,9 +4,11 @@
 
 Discover explicit converter switching rules from recorded port responses. This research preview provides a shared Python trainer, a PySR backend, four newly fitted models and portable scalar kernels. The same search code handles different numbers of gates and switch groups. Each fit learns its own expressions.
 
-## [Download the Windows x64 application](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev29)
+## [Download the Windows x64 application](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev30)
 
 Open the standalone executable and click **运行内置示例** for an offline demonstration. The Chinese-language desktop app includes four standard rulesets, four experimental alternatives, CSV and NPZ input, Boolean fitting, per-device replay and four-language export. See the [desktop guide](desktop/README.md) for input formats and build instructions.
+
+**[Preview dev30 and Run 36](docs/run36.md)** add two optional NPC exports. Select **NPC** or **NPC-890**, click **导出三版规则** and open `endpoints/model.c`. Refitting with extreme slopes at each shared support reduced the two graphs from 1,062 to 893 and from 890 to 854 operators. All 72 paired replays matched their original outputs. The smallest graph did not run fastest. Keep the original 10 μs control and input precision. [Half-precision experiments](https://xu-zhou-scu.github.io/PortSwitch-SR/#support36) on NPC and storage VSC remain separate from the desktop models. [Previous Windows build](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev29)
 
 **[Preview dev29 and Run 35](docs/run35.md)** add signed-zero counts to the desktop evaluation report. Keep voltage and current histories at their original precision and preserve the sign of zero during conversion. The eight bundled models are unchanged. In a separate [nine-seed NPC experiment](https://xu-zhou-scu.github.io/PortSwitch-SR/#pair35), conditioning the branch laws on the previous state and rejecting new simultaneous conduction reduced half-precision errors from 18 to 7 per complete grouped replay. The [two-voltage diagnostic](examples/paired_current.py) is a separate, simpler experiment. Neither correction runs by default. [Previous Windows version](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev28)
 

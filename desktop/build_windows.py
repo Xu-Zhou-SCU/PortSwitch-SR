@@ -39,6 +39,7 @@ def main():
            '--add-data', str(notices)+':.', '--add-data', str(here/'models17')+':models17',
            '--add-data', str(here/'vsc_calibration.json')+':.',
            '--add-data', str(here/'models26')+':models26',
+           '--add-data', str(here/'endpoints')+':endpoints',
            '--add-data', str(here/'models24')+':models24',
            '--add-data', str(here/'models23')+':models23',
            '--add-data', str(here/'models22')+':models22',

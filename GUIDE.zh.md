@@ -2,6 +2,14 @@
 
 本版本只处理 PortSwitch-SR。目标是让不同换流器共用一套符号回归程序。拓扑差异由输入列、门极配置和对称置换描述，各自得到一组显式表达式。论文中的历史模型和本仓库中新训练的模型需要分别评价。
 
+## 第 36 轮 · 斜率端点和电流守恒
+
+[下载 Windows dev30](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev30) · [开发回放对比](https://xu-zhou-scu.github.io/PortSwitch-SR/#support36) · [方法和复现步骤](docs/run36.md)
+
+选择 NPC 或 NPC-890，导出后使用 `endpoints/model.c`，或导入同目录的 `model.json` 评估。两份端点复训模型各有 893 和 854 个共享算子。原控制、原精度、10 μs 历史留出各错 3 项，5 μs 仍错 5,307 项。默认模型不变。
+
+完整训练时可用 `x_envelope=extremes`，以每个拟合支撑点、每个极性的两端斜率代替内部比较。研究半精度输入时可单独检查双向支路电流反演和储能 VSC 跨相投影，两种修正只经过开发回放核验。
+
 ## 第 35 轮 · 无门极支路的互斥与负零
 
 [下载 Windows dev29](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev29) · [交互比较](https://xu-zhou-scu.github.io/PortSwitch-SR/#pair35) · [证据和复现步骤](docs/run35.md)

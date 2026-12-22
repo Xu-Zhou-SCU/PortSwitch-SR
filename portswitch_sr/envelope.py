@@ -10,7 +10,7 @@ from .refine import _contexts, _cut
 def validate_settings(order, envelope, support):
     if type(order) is not int or order not in (0, 1, 2):
         raise ValueError("x_series_order must be 0, 1 or 2")
-    if envelope not in ('off', 'edge', 'hold', 'both', 'midpoint'):
+    if envelope not in ('off', 'edge', 'hold', 'both', 'midpoint', 'extremes'):
         raise ValueError('Unknown x_envelope mode')
     if type(support) is not int or support < 2:
         raise ValueError("x_event_support must be an integer >= 2")
@@ -23,7 +23,22 @@ def _all(nodes):
     return nodes[0]
 
 
-def _cuts(env, x, delta, mask, y, train, valid, span, support, midpoint):
+def _endpoints(bank, anchors):
+    """Retain extreme slopes for each orientation and fitted ON support.
+
+    For a fixed supporting point (x0, d0), the signed excess is affine
+    in slope k: sign * ((x-x0) + k*(d-d0)). Its minimum and maximum occur
+    at the endpoints. This is a search option. Rounded comparisons near
+    equality may differ, so evaluate both models on complete trajectories.
+    """
+    ends = {}
+    for index, key in enumerate(anchors):
+        first, _ = ends.get(key, (index, index))
+        ends[key] = (first, index)
+    return [bank[i] for i in sorted({i for pair in ends.values() for i in pair})]
+
+
+def _cuts(env, x, delta, mask, y, train, valid, span, support, midpoint, *, anchors=None):
     fit, check = train & mask, valid & mask
     if min(int((fit & y).sum()), int((fit & ~y).sum())) < support or not check.any():
         return []
@@ -50,6 +65,10 @@ def _cuts(env, x, delta, mask, y, train, valid, span, support, midpoint):
                 signal = op('sub', 0, signal)
             cut = op('gt', signal, bound) if midpoint else op('not', op('gt', bound, signal))
             bank.append(cut)
+            if anchors is not None:
+                # Rows identify equal support only within this fit. Export
+                # the two original predicates, never a row or group index.
+                anchors.append((sign, int(np.argmin(score[on]))))
     return bank
 
 
@@ -83,9 +102,13 @@ def envelope_x(expr, channel, env, y, train, valid, *, mode, support, span, rail
             continue
         seen.add(key)
         for signal in signals:
-            bank = _cuts(env, signal, delta, mask, y, train, valid, span, support, mode == 'midpoint')
+            anchors = [] if mode == 'extremes' else None
+            bank = _cuts(env, signal, delta, mask, y, train, valid, span, support,
+                         mode == 'midpoint', anchors=anchors)
             if not bank:
                 continue
+            if anchors is not None:
+                bank = _endpoints(bank, anchors)
             # Edge evidence can add a missing path. A hold also permits a
             # unanimous veto. Disagreement leaves the original decision intact.
             retain = expr
@@ -102,6 +125,8 @@ def envelope_x(expr, channel, env, y, train, valid, *, mode, support, span, rail
                               fit_on=int((train & mask & y).sum()), fit_off=int((train & mask & ~y).sum()),
                               fit_gain=int((train & old & ~new).sum()),
                               validation_gain=int((valid & old & ~new).sum())))
+            if anchors is not None:
+                edits[-1].update(original_votes=len(anchors), supports=len(set(anchors)))
             expr = rule
             break
     return expr, edits

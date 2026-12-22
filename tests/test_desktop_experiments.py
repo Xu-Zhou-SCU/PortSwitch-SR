@@ -80,3 +80,32 @@ class DesktopExperimentTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.app.evaluate_bundle("NPC-890", trace, folder / "mixed")
             self.assertFalse((folder / "mixed").exists())
+
+    def test_endpoint_refit_keeps_original_bundle_separate(self):
+        app = self.app
+        from examples.choose_shared import shared
+        from portswitch_sr.export import _graph
+        with TemporaryDirectory() as tmp:
+            for name, before, after in [('NPC', 1062, 893), ('NPC-890', 890, 854)]:
+                out = Path(tmp)/name
+                out.mkdir()
+                root = Path(app.__file__).resolve().parent
+                source = app.bundled(name)
+                changed = dict(source, rules=[0]*len(source['channels']))
+                app.export_endpoints(root, changed, out, name, before)
+                extra = out/'endpoints'
+                self.assertFalse(extra.exists())
+                app.export_endpoints(root, source, out, name, before)
+                record = json.loads((extra/'complexity.json').read_bytes())
+                graph = app.load_model(extra/'model.json')
+                self.assertEqual(graph['search']['x_envelope'], 'extremes')
+                self.assertEqual(source['search']['x_envelope'], 'both')
+                self.assertEqual((record['before'], record['after']), (before, after))
+                self.assertEqual(sum(n[0] not in ('input', 'literal') for n in _graph(graph)[0]), after)
+                self.assertFalse(record['formal_acceptance'])
+                self.assertFalse(record['transfer_supported'])
+                self.assertEqual(record['inputs'], source['inputs'])
+                self.assertEqual(record['channels'], source['channels'])
+                self.assertIn('10 μs', (extra/'SCOPE.txt').read_text('utf8'))
+                trial = app.load_model(root/'endpoints'/(name+'.json'))
+                self.assertEqual((extra/'model.c').read_text('ascii'), shared(trial)[1])

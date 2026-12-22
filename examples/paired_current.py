@@ -114,11 +114,33 @@ def holds(names, x, width, rules, *, margin=True):
 
 
 
-def midpoint_model(model, rules):
+def delta_limit(gain, limit):
+    """Largest binary16 difference grid point with gain * delta <= limit.
+
+    Binary16 differences have a common spacing of 2**-24. The entire
+    signed range fits exactly in binary64. Binary search evaluates the
+    same rounded product as replay, including equality at the boundary.
+    """
+    gain, limit = float(gain), float(limit)
+    if not (0 < gain < np.inf and 0 <= limit < np.inf):
+        raise ValueError("Expected positive gain and nonnegative finite limit")
+    unit = 2.**-24
+    low, high = 0, 2 * 65504 * (1 << 24) + 1
+    while high - low > 1:
+        mid = (low + high) // 2
+        if gain * (mid * unit) > limit:
+            high = mid
+        else:
+            low = mid
+    return low * unit
+
+
+def midpoint_model(model, rules, *, fold=False):
     """Make a diagnostic copy for signed binary16 replay, with no input margin.
 
     Members must be binary. Keep the existing state whenever a proposed
     continuation would turn on both branches. Require disjoint pairs.
+    Folding requires binary target histories and ternary neighbour states.
     """
     from portswitch_sr.physics import op
 
@@ -131,17 +153,30 @@ def midpoint_model(model, rules):
             raise ValueError("Expected disjoint pairs")
         used.update(ids)
         tests = []
+        if fold:
+            threshold = delta_limit(pair['gain'], pair['limit'])
         for e in (a, b):
             j, p, n = (e[key]+1 for key in ('target', 'plus', 'minus'))
             if not 1 <= j <= len(outputs) or f'G{j}' in model['inputs']:
                 raise ValueError("Expected ungated target")
             current = f'ice{j}_prev'
             negative_zero = op('gt', op('signbit', current), op('neg', current))
-            off = op('not', op('or', f's{p}_prev', f's{n}_prev'))
-            active = op('and', f's{j}_prev', off)
             delta = op('sub', f'vce{n}_prev', f'vce{p}_prev')
-            high = op('gt', op('mul', pair['gain'], delta), pair['limit'])
+            if fold:
+                neighbours_on = op('add', f's{p}_prev', f's{n}_prev')
+                active = op('gt', f's{j}_prev', neighbours_on)
+                high = op('gt', delta, threshold)
+            else:
+                off = op('not', op('or', f's{p}_prev', f's{n}_prev'))
+                active = op('and', f's{j}_prev', off)
+                high = op('gt', op('mul', pair['gain'], delta), pair['limit'])
             tests.append(op('and', negative_zero, op('and', active, high)))
+        if fold:
+            proposed = [op('or', outputs[j], test) for j, test in zip(ids, tests)]
+            conflict = op('and', *proposed)
+            for j, value in zip(ids, proposed):
+                outputs[j] = op('where', conflict, outputs[j], value)
+            continue
         for k, j in enumerate(ids):
             other = op('or', model['rules'][ids[1-k]], tests[1-k])
             outputs[j] = op('or', outputs[j], op('and', tests[k], op('not', other)))
@@ -157,6 +192,8 @@ def main():
     from portswitch_sr.physics import Trace
 
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--fold', action='store_true',
+                        help='Precompute the signed binary16 difference threshold')
     for key in ('model', 'fit_groups', 'plan', 'output'):
         parser.add_argument(key, type=Path)
     args = parser.parse_args()
@@ -168,9 +205,15 @@ def main():
     rules = fit_current(data, plan['common']['symmetries'])
     if not rules:
         raise ValueError("Insufficient support for a pair")
-    compact_export(midpoint_model(model, rules), args.output, factor=True)
+    if args.fold:
+        for rule in rules:
+            for e in rule['roles']:
+                k = data.names.index(f"s{e['target']+1}_prev")
+                if not np.isin(data.X[:, k], [0, 1]).all():
+                    raise ValueError("Expected binary ungated histories")
+    compact_export(midpoint_model(model, rules, fold=args.fold), args.output, factor=True)
     with (args.output/'experiment.json').open('x', encoding='utf8') as f:
-        json.dump(dict(signed_binary16_only=True, margin=False,
+        json.dump(dict(signed_binary16_only=True, margin=False, folded=args.fold,
                        formal_acceptance=False, pairs=rules), f, indent=2)
 
 
