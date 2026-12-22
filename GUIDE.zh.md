@@ -2,6 +2,14 @@
 
 本版本只处理 PortSwitch-SR。目标是让不同换流器共用一套符号回归程序。拓扑差异由输入列、门极配置和对称置换描述，各自得到一组显式表达式。论文中的历史模型和本仓库中新训练的模型需要分别评价。
 
+## 第 35 轮 · 无门极支路的互斥与负零
+
+[下载 Windows dev29](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev29) · [交互比较](https://xu-zhou-scu.github.io/PortSwitch-SR/#pair35) · [证据和复现步骤](docs/run35.md)
+
+双击程序并评估后，可核对每个电压、电流历史列中的正负零。TNPC 固定规则在完整开发记录上以半精度输入时有 25 项导通错误。仅把负零改成正零后，每种回放各错 20,065 项。请使用原精度输入并保留正负零。
+
+NPC 的研究实验用上拍状态区分导通和关断的伏安关系，并在每折拟合组寻找不能同时导通的互换支路。全宽区间下，九个种子的单步与递推各从 18 错降为 7 错，新增均为 0。复验使用同一批开发记录。这个结果不能用来判定新激励，桌面版保留原有八份模型。
+
 ## 第 34 轮 · 保留电流路径的导通复用
 
 [Windows dev28](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev28) · [六种子区间对照](https://xu-zhou-scu.github.io/PortSwitch-SR/#guard34) · [实验范围](docs/run34.md)

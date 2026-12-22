@@ -473,8 +473,8 @@
     region.setAttribute('aria-live', 'polite');
     const note = el('p', '');
     const shortcuts = el('div', 'scenario-links');
-    for (const [caption, term] of [['拟合组筛选', '拟合组筛选 · 原精度'], ['跨种子导通', '跨种子导通 · 原精度'],
-                                   ['跨预算导通 · 半精度', '跨预算导通 · 半精度']]) {
+    for (const [caption, term] of [['拟合组筛选', '拟合组筛选 · 原精度'], ['NPC 支路互斥', 'NPC 支路互斥 · 全宽'],
+                                   ['邻支路电压差', '邻支路电压差 · 直接补偿 · 保留舍入裕度']]) {
       const id = scenarios.findIndex(s => s?.name?.includes(term));
       if (id < 0) continue;
       const button = el('button', '', caption);
@@ -536,7 +536,7 @@
     if (!items.length) return;
     panel.hidden = false;
     panel.append(el('h3', '', '冻结后复核 · 历史数据'));
-    panel.append(el('p', '', '第 34 轮先列复训候选与默认规则的逐点比较。原精度、半精度和迁移分别判定。后续保留历轮记录。可用空格分隔多个关键词。重复使用的历史留出不能替代独立激励。'));
+    panel.append(el('p', '', '第 35 轮先列储能 VSC 复训候选与默认规则的逐点比较。原精度、半精度和迁移分别判定。后续保留历轮记录。可用空格分隔多个关键词。重复使用的历史留出不能替代独立激励。'));
     const filter = el('input');
     filter.type = 'search';
     filter.placeholder = '筛选模型、精度或版本';
@@ -835,33 +835,36 @@
   }
 
 
-  function setupGuard34(data) {
-    const panel = find('guard34');
+  function setupIntervals(data, pair) {
+    const prefix = pair ? 'p35-' : 'g34-';
+    const panel = find(pair ? 'pair35' : 'guard34');
     if (!panel) return;
-    const form = ['case', 'seed', 'mode'].map(id => find('g34-' + id));
-    const list = find('g34-list'), caption = find('g34-caption');
-    const names = ['原半精度', '直接回填中点', '完整区间', '半宽试验', '四分之一宽试验'];
+    const form = (pair ? ['seed', 'mode', 'width'] : ['case', 'seed', 'mode']).map(id => find(prefix + id));
+    const list = find(prefix + 'list'), caption = find(prefix + 'caption');
+    const names = pair ? ['原半精度', '原区间', '上拍状态与互斥', '上拍状态与门极稳定'] : ['原半精度', '直接回填中点', '完整区间', '半宽试验', '四分之一宽试验'];
     function draw() {
       list.replaceChildren();
       caption.textContent = '记录不完整，待核验。';
-      const [c, seed, mode] = form.map(s => s.value);
-      const states = data.guard34?.[c]?.[seed];
+      const values = form.map(s => s.value);
+      const [c, seed, mode, width] = pair ? ['NPC', ...values] : values;
+      const states = pair ? data.pair35?.[seed] : data.guard34?.[c]?.[seed];
       if (!states) return;
       for (const id of ['one_step', 'feedback']) {
         const r = states[id];
-        if (!Array.isArray(r) || r.length !== names.length ||
+        if (!Array.isArray(r) || r.length !== (pair ? 7 : names.length) ||
             r.some(a => !Array.isArray(a) || a.length !== 6 || !a.every(validCount))) return;
         const [a, b, fixed, added, n] = r[0];
         if (!n || fixed || added || n !== data.guardLabels?.[c] ||
             r.some(([on, off, ok, bad, labels, s]) => labels !== n || on + off > s || s > n ||
               ok > a + b || bad > n - a - b || on + off !== a + b - ok + bad)) return;
       }
-      const rows = states[mode];
-      if (!rows) return;
+      const source = states[mode];
+      if (!source) return;
+      const rows = pair ? (width === 'full' ? source.slice(0, 4) : [source[0], ...source.slice(4)]) : source;
       const max = Math.max(1, ...rows.map(([a, b]) => a + b));
       caption.textContent = '种子 ' + seed + ' · 合并全部开发外折及器件，共 ' + samples(rows[0][4]) + ' 项判断。修复和新增均相对原半精度。';
       rows.forEach(([on, off, fixed, added, n, s], i) => {
-        const box = el('div', 'g34-line');
+        const box = el('div', pair ? 'p35-line' : 'g34-line');
         const errors = on + off;
         const heading = el('div', 'g34-heading');
         const label = ['零错', '容差内', '超限'][errors === 0 ? 0 : errors < 10 ? 1 : 2];
@@ -1161,7 +1164,8 @@
 
 
   function render(data) {
-    setupGuard34(data);
+    setupIntervals(data, true);
+    setupIntervals(data, false);
     setupDual33(data);
     setupContrasts(data);
     setupPorts(data);

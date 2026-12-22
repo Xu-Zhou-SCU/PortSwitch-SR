@@ -152,6 +152,37 @@ def check_schema(model, data):
         raise ValueError('模型与轨迹的输入列、输出通道或顺序不一致，请核对同一格式的文件。')
 
 
+def signed_zero_report(model, data):
+    """Count measured history entries as supplied, without inferring lost signs."""
+    nodes, _ = _graph(model)
+    uses_signbit = any(node[0] == 'signbit' for node in nodes)
+    counts = {}
+    for j, field in enumerate(data.names):
+        if not re.fullmatch(r'(?:ice\d+|io\d*|vce\d+|Udcp\d+|Udcn\d+|udc)_prev\d*', field):
+            continue
+        x = data.X[:, j]
+        zeros = x == 0.0
+        negative = int(np.count_nonzero(zeros & np.signbit(x)))
+        positive = int(np.count_nonzero(zeros)) - negative
+        counts[field] = dict(positive_zero=positive, negative_zero=negative)
+    observed = any(r['positive_zero'] or r['negative_zero'] for r in counts.values())
+    return dict(uses_signbit=uses_signbit, check_signs=uses_signbit and observed, by_column=counts)
+
+
+def evaluation_notice(report):
+    """Keep all applicable cautions visible in the status area."""
+    notes = []
+    if report['same_source']:
+        notes.append('与训练文件重叠，仅供回放')
+    if report['bundled_model'] and not report['step_checked']:
+        notes.append('时间戳缺失，步长未核')
+    if report.get('gate_conflicts'):
+        notes.append('请核对门极和 IGBT 标签')
+    if report['signed_zeros']['check_signs']:
+        notes.append('请核对电压、电流的正负零')
+    return '。'.join(notes) if notes else '双模式评估完成'
+
+
 def gate_conflicts(data):
     """Report inconsistent IGBT labels without changing the measured targets."""
     conflicts = {}
@@ -178,6 +209,10 @@ def evaluate(model, data, folder, *, demo=False, same_source=False, bundle=None,
     results = {}
     model = simplify(model)
     report['graph'] = 'compact'
+    report['signed_zeros'] = signed_zero_report(model, data)
+    if report['signed_zeros']['check_signs']:
+        report['note'] += ('模型使用符号位，电压或电流历史中有零值。请核对原始录波及转换文件是否保留正零和负零。'
+                           '仅凭零值计数无法判断符号是否丢失。')
     for mode, infer in [('one_step', lambda: predict(model, data.X)),
                         ('feedback', lambda: recursive_predictions(model, data))]:
         p = infer()
@@ -818,14 +853,7 @@ class Desktop:
         def done(result):
             folder, report = result
             self.show(report)
-            note = '双模式评估完成'
-            if same:
-                note = '评估与训练文件重叠，仅供回放'
-            elif bundle and not report['step_checked']:
-                note = '结果已保存，时间戳缺失，步长未核'
-            if report.get('gate_conflicts'):
-                note += '，请核对门极和 IGBT 标签'
-            self.finish(folder, note)
+            self.finish(folder, evaluation_notice(report), show_name=False)
 
         self.show(None)
         self.start('正在逐器件评估，递推时仅回送状态…', work, done)
@@ -888,6 +916,8 @@ class Desktop:
             'NPZ 需要 X、names、channels、group、y，可另带 time。'
             '内置模型的当拍及历史门极只接受 0、1。'
             'y 使用 −1 二极管、0 关断、+1 受控导通。评估必须匹配已载入模型的全部列与顺序。\n\n'
+            '请保留原始精度及正零和负零，转换时不要把 -0 改成 0。部分模型会读取符号位。'
+            'evaluation.json 中的 signed_zeros 按电压、电流历史列统计正负零。提示仅供核对，不会改写数据或调整误差。\n\n'
             '桌面拟合使用 PortSwitch-SR 布尔规则搜索，不需要 Julia。'
             '导出保留原版 export、精简版 compact 和布尔共享版 factored。通过四阶段等价核验时额外生成 loop/model.c。内置模型另有离线对偶报告 roles.html。若布尔对偶化简后算子数减少，还会生成 dual/model.c。对称核验使用训练轨迹，需包含电气量、端口、母线及完整历史。内置模型仅限对应步长与原控制条件，'
             '不支持迁移。NPC 从 10 μs 改到 5 μs、VSC 同步长改变门极均曾出现大量误判。\n\n'

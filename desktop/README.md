@@ -1,8 +1,16 @@
 # PortSwitch-SR 桌面版
 
-[下载 Windows x64 研究预览 dev28](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev28) · [实测与限制](../docs/run34.md) · [逐器件进展](https://xu-zhou-scu.github.io/PortSwitch-SR/#round)
+[下载 Windows x64 研究预览 dev29](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev29) · [实测与限制](../docs/run35.md) · [逐器件进展](https://xu-zhou-scu.github.io/PortSwitch-SR/#round)
 
 下载 `PortSwitch-SR-Windows-x64.exe`，双击运行，无需安装 Python、Julia 或编译器。程序未做代码签名。可在 PowerShell 运行 `Get-FileHash .\PortSwitch-SR-Windows-x64.exe -Algorithm SHA256`，与同一版本的 `SHA256SUMS.txt` 核对。原始研究轨迹不随程序分发。
+
+## dev29 核对端口量和支路量的正负零
+
+如果评估后看到「请核对电压、电流的正负零」，请先保留原始精度，核对转换前后各列的正零、负零数量。CSV 需保留 `-0` 的负号。导出或表格软件重新保存可能抹去该符号。零值本身不能证明发生过丢失。
+
+点击「打开上次结果」，查看 `evaluation.json` 中的 `signed_zeros`。其中 `uses_signbit` 表明精简模型是否读取符号位，`by_column` 逐列列出 `positive_zero` 和 `negative_zero`。当模型使用符号位且任一电气历史列出现零时，`check_signs` 为真。程序不会推测丢失的符号，也不会修改输入或验收计数。
+
+旧控制与历史步长的研究重放仍要求原精度。半精度开发试验和实际导出说明见[第 35 轮](../docs/run35.md)。[下载上一版 dev28](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev28)
 
 ## dev28 查看完整导出提示
 
