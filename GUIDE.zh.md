@@ -4,7 +4,9 @@
 
 ## 第 37 轮 · 桌面重新拟合和 X、S 计数
 
-[下载 Windows dev31](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev31) · [桌面操作与命令行](desktop/README.md) · [切换拟合方式、数据、精度和回放](https://xu-zhou-scu.github.io/PortSwitch-SR/#fit37) · [试验记录](docs/run37.md)
+[下载 Windows dev32](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev32) · [桌面操作与命令行](desktop/README.md) · [查看四种拓扑错误次数](https://xu-zhou-scu.github.io/PortSwitch-SR/#fit37) · [试验记录](docs/run37.md)
+
+dev32 将单步和递推的 X、S 错误次数并排列出。X 错误等于误导通加漏导通，S 错误还包含导通路径判错的次数。两列不能相加。网页的「显示」可以切回准确率。模型和搜索设置沿用 dev31。
 
 选择训练轨迹，下方选「端口拟合」及对应拓扑，点「拟合模型」。选另一份评估轨迹，运行单步与递推评估。端口拟合可以独立运行。需复现原内置模型的训练配置时选择「研究拟合」。其中标为 PySR 的两项要求已完成本地环境配置。结果目录中的 accuracy.csv 分模式列出 X、S 的正确数、错误数和准确率。
 

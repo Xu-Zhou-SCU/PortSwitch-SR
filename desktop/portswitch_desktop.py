@@ -192,10 +192,22 @@ def fit_profile(data, folder, name, kind, python=None):
     return model
 
 
-def rates(total):
+def validate_counts(total):
     n = total['labels']
     if n <= 0 or not 0 <= total['x_errors'] <= total['s_errors'] <= n:
         raise ValueError('完整评估集计数不合法。')
+    return n
+
+
+def error_counts(total):
+    if total is None:
+        return 'X  —', 'S  —', '判断数  —'
+    n = validate_counts(total)
+    return f"X  {total['x_errors']:,} 次", f"S  {total['s_errors']:,} 次", f"共 {n:,} 次判断"
+
+
+def rates(total):
+    n = validate_counts(total)
     return {key: (n-total[key+'_errors'])/n for key in ('x', 's')}
 
 
@@ -756,13 +768,12 @@ class Desktop:
         main.pack(side='left', fill='both', expand=True)
         row = tk.Frame(main, bg=PAPER)
         row.pack(fill='x', pady=(1, 10))
-        label(row, '通断误差 X', 20, bold=True).pack(side='left')
+        label(row, '错误次数', 20, bold=True).pack(side='left')
         self.scope = label(row, '等待完整评估', 13, color=MUTED)
         self.scope.pack(side='right')
         cards = tk.Frame(main, bg=PAPER)
         cards.pack(fill='x')
         self.cards = {}
-        self.accuracy = {}
         for j, (key, title_text) in enumerate(MODES.items()):
             cards.columnconfigure(j, weight=1, uniform='card')
             box = tk.Frame(cards, bg=PANEL, padx=16, pady=11)
@@ -772,14 +783,20 @@ class Desktop:
             label(top, title_text, 15, bold=True).pack(side='left')
             badge = label(top, '待核', 13, bold=True)
             badge.pack(side='right')
-            number = label(box, '—', 29, bold=True)
-            number.pack(fill='x', pady=1)
+            label(top, 'X 判定  ', 13, color=MUTED).pack(side='right')
+            numbers = tk.Frame(box, bg=PANEL)
+            numbers.pack(fill='x', pady=4)
+            x_count = label(numbers, '', 22, bold=True)
+            s_count = label(numbers, '', 22, bold=True)
+            for i, value in enumerate((x_count, s_count)):
+                numbers.columnconfigure(i, weight=1, uniform='metric')
+                value.grid(row=0, column=i, sticky='ew')
             info = label(box, '误开  —     漏开  —', 13, color=MUTED)
             info.pack(fill='x')
-            self.accuracy[key] = label(box, 'X  —     S  —', 12, color=TEAL, bold=True)
-            self.accuracy[key].pack(fill='x', pady=(3, 0))
-            self.cards[key] = (badge, number, info)
-        label(main, '按完整评估集分别统计    0 次零错   ·   1–9 次容差   ·   10 次及以上超限   ·   缺测待核',
+            total = label(box, '', 12, color=MUTED)
+            total.pack(fill='x', pady=(3, 0))
+            self.cards[key] = (badge, x_count, s_count, info, total)
+        label(main, '按完整评估集的 X 错误次数判定    0 次零错   ·   1–9 次容差   ·   10 次及以上超限   ·   缺测待核',
               13, color=MUTED).pack(fill='x', pady=(8, 11))
         table = tk.Frame(main, bg=PANEL, padx=13, pady=11)
         table.pack(fill='both', expand=True)
@@ -790,7 +807,7 @@ class Desktop:
         self.groups.pack(side='right')
         self.groups.bind('<<ComboboxSelected>>', lambda event: self.show_rows())
         label(tools, '筛选表格   ', 12, color=MUTED).pack(side='right')
-        label(table, 'X 记录开关通断差异，S 还区分二极管与受控导通。', 12, color=MUTED).pack(
+        label(table, 'X 记录通断错误。S 包含 X 错误和导通路径错误，两列不能相加。', 12, color=MUTED).pack(
             side='bottom', fill='x', pady=(8, 0))
         style = ttk.Style(root)
         style.theme_use('clam')
@@ -804,7 +821,7 @@ class Desktop:
         style.map('Data.Treeview', background=[('selected', TEAL)], foreground=[('selected', 'white')])
         style.configure('TProgressbar', thickness=3, troughcolor=PAPER, background='#279F8E',
                         lightcolor='#279F8E', darkcolor='#279F8E', borderwidth=0)
-        columns = ('模式', '器件', '标签数', '误开', '漏开', 'X 错误', 'S 错误')
+        columns = ('模式', '器件', '判断数', '误开', '漏开', 'X 错误', 'S 错误')
         self.table = ttk.Treeview(table, columns=columns, show='headings',
                                   style='Data.Treeview', height=5, selectmode='browse')
         for field, width in zip(columns, (86, 55, 80, 60, 60, 68, 68)):
@@ -866,14 +883,15 @@ class Desktop:
                 scope = '与训练文件重叠'
             self.scope.config(text=f"{scope}    {report['groups']} 组  ·  {report['rows']:,} 步")
         palette = {'zero': TEAL, 'tolerance': '#976000', 'over_limit': '#B03B30', 'pending': MUTED}
-        for key, (badge, number, info) in self.cards.items():
+        for key, (badge, x_count, s_count, info, total) in self.cards.items():
             result = report[key] if report else None
             level = result['x_status'] if result else 'pending'
             badge.config(text=LEVELS[level], fg=palette[level])
-            number.config(text=f"{result['x_errors']:,}" if result else '—')
-            a = rates(result) if result else None
-            self.accuracy[key].config(text=f"X  {percent(a['x'])}    S  {percent(a['s'])}"
-                                      if a else 'X  —     S  —')
+            x_text, s_text, judgments = error_counts(result)
+            size = max(12, min(22, 190 // len(s_text)))
+            x_count.config(text=x_text, font=font(size, True))
+            s_count.config(text=s_text, font=font(size, True))
+            total.config(text=judgments)
             info.config(text=(f"误开  {result['false_on']:,}      漏开  {result['false_off']:,}"
                               if result else '误开  —      漏开  —'))
         if report:
@@ -1119,7 +1137,7 @@ class Desktop:
             'evaluation.json 中的 signed_zeros 按电压、电流历史列统计正负零。提示仅供核对，不会改写数据或调整误差。\n\n'
             '训练轨迹下方选择搜索方式。端口拟合和研究拟合需匹配拓扑、列序与时间戳。'
             '标为 PySR 的选项需指定已配置 PySR 和 Julia 的可信 Python，其余方式可独立运行。'
-            '拟合后须用留出录波评估，accuracy.csv 保存 X 和 S 准确率。\n\n'
+            '拟合后须用留出录波评估，accuracy.csv 保存 X 和 S 的错误次数及准确率。\n\n'
             '导出保留原版 export、精简版 compact 和布尔共享版 factored。NPC 与 NPC-890 另附端点复训实验 endpoints/model.c，可导入同目录 model.json 评估。仅限原控制、原精度、10 μs。通过四阶段等价核验时额外生成 loop/model.c。内置模型另有离线对偶报告 roles.html。若布尔对偶化简后算子数减少，还会生成 dual/model.c。对称核验使用训练轨迹，需包含电气量、端口、母线及完整历史。内置模型仅限对应步长与原控制条件，'
             '不支持迁移。NPC 从 10 μs 改到 5 μs、VSC 同步长改变门极均曾出现大量误判。\n\n'
             'NPC-890 为实验备选。'+experiment_note('NPC-890')+'\n\n'
@@ -1165,6 +1183,9 @@ def gui_test(folder):
                 return
         elif len(actions) == 1:
             actions.append('evaluate')
+            for key, (_, x_count, s_count, _, total) in app.cards.items():
+                if (x_count['text'], s_count['text'], total['text']) != error_counts(app.report[key]):
+                    errors.append('Incorrect error counts for '+key)
             app.buttons['export'].invoke()
             root.after(20, poll)
             return

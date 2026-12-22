@@ -88,6 +88,16 @@ class DesktopProfiles(unittest.TestCase):
             with self.assertRaises(ValueError):
                 app.evaluate(model, t, p)
 
+    def test_display_counts_distinguish_pending_zero_and_path_errors(self):
+        counts = self.app.error_counts
+        self.assertEqual(counts(None), ('X  —', 'S  —', '判断数  —'))
+        self.assertEqual(counts(dict(labels=24000, x_errors=0, s_errors=9)),
+                         ('X  0 次', 'S  9 次', '共 24,000 次判断'))
+        self.assertEqual(counts(dict(labels=10**10, x_errors=1, s_errors=1001)),
+                         ('X  1 次', 'S  1,001 次', '共 10,000,000,000 次判断'))
+        with self.assertRaises(ValueError):
+            counts(dict(labels=10, x_errors=2, s_errors=1))
+
     def test_rates_keep_x_separate(self):
         self.assertEqual(self.app.rates(dict(labels=10, x_errors=1, s_errors=2)),
                          {"x": .9, "s": .8})

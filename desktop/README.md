@@ -1,15 +1,15 @@
 # PortSwitch-SR 桌面版
 
-[下载 Windows x64 研究预览 dev31](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev31) · [实测与限制](../docs/run37.md) · [X 与 S 准确率](https://xu-zhou-scu.github.io/PortSwitch-SR/#fit37)
+[下载 Windows x64 研究预览 dev32](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev32) · [实测与限制](../docs/run37.md) · [X 与 S 错误次数](https://xu-zhou-scu.github.io/PortSwitch-SR/#fit37)
 
 下载 PortSwitch-SR-Windows-x64.exe，双击运行。程序未做代码签名。可在 PowerShell 运行 Get-FileHash .\PortSwitch-SR-Windows-x64.exe -Algorithm SHA256，与同一版本的 SHA256SUMS.txt 核对。原始研究轨迹不随程序分发。
 
-## dev31 从自己的录波拟合
+## 从自己的录波拟合
 
 1. 点击「选择训练轨迹」。使用与[单元](../examples/prepare_cells.py)或[储能 VSC](../examples/prepare_vsc.py)输入列名、顺序、单位和时序相同的 NPZ。按拓扑拟合必须带时间戳，门极为 0 或 1。TNPC、NPC、ANPC、储能 VSC 分别为 5、10、50、50 μs。原控制与初值条件仍需自行核对。
 2. 在训练轨迹下方的下拉框选择拟合方式和拓扑，再点「拟合模型」。从零拟合只读取训练轨迹、配置和输入结构。窗口顶部的下拉框可直接载入内置规则，操作会切换当前模型。
 3. 点击「打开上次结果」，查看当前搜索的 model.json、archive.json 和按拓扑拟合的 training.json。训练文件摘要覆盖解析后的输入数组、时间、标签、分组和列序。原精度及零的符号需要保留。
-4. 另选一份评估轨迹，运行单步与递推评估。结果卡片显示 X 错误数及 X、S 准确率。打开该次结果，accuracy.csv 的准确率字段取值范围为 0 至 1。按完整集的 X 误导通与漏导通总数判定。导入相同训练数组时提示重叠，部分重复工况仍需自行排除。
+4. 另选一份评估轨迹，运行单步与递推评估。两张卡片各自显示 X、S 错误次数及判断总数。X 按完整评估集的误导通与漏导通总数判定。S 包含 X，两者之差为仅导通路径判错的次数。打开该次结果，accuracy.csv 同时保留错误次数和 0 至 1 的准确率。导入相同训练数组时提示重叠，部分重复工况仍需自行排除。
 
 | 拟合方式 | 运行要求 | 适用范围 |
 |---|---|---|

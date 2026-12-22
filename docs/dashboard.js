@@ -1170,6 +1170,7 @@
     const pick = id => find('fit37-' + id);
     function update() {
       const method = pick('method').value, part = pick('part').value;
+      const showRates = pick('metric').value === 'accuracy';
       const key = [part, pick('fmt').value, pick('mode').value].join('_');
       const cases = Object.keys(reference);
       const rows = cases.map(name => data.fit37?.[method]?.[key]?.[name]);
@@ -1192,10 +1193,11 @@
         const name = el('strong', '', title);
         name.append(el('small', '', samples(n) + ' 次判断' + (sum ? '' : ' · ' + samples(ops) + ' 算子')));
         node.append(name);
-        for (const [kind, err] of [['X', on+off], ['S', s]]) {
-          const value = el('span', '', kind + '  ' + accuracy(n, err));
-          const extra = kind === 'X' && !sum ? ' · ' + (err === 0 ? '零错' : err < 10 ? '容差内' : '超限') : '';
-          value.append(el('small', '', samples(err) + ' 错' + extra));
+        const x = on + off;
+        const status = sum ? '各拓扑合计' : x === 0 ? '零错' : x < 10 ? '容差内' : '超限';
+        for (const [kind, err, detail] of [['X', x, status], ['S', s, '仅路径错 ' + samples(s - x) + ' 次']]) {
+          const value = el('span', '', kind + (showRates ? '  ' + accuracy(n, err) : ' 错 ' + samples(err) + ' 次'));
+          value.append(el('small', '', detail));
           node.append(value);
         }
         node.append(el('span', '', '误导通 ' + samples(on) + '　漏导通 ' + samples(off)));
@@ -1204,10 +1206,11 @@
       rows.forEach((r, i) => line(cases[i] === 'VSC' ? '储能 VSC' : cases[i], r, false));
       line('合计', rows.reduce((a, r) => a.map((v, i) => v + r[i]), [0,0,0,0,0]), true);
       const scope = part === 'holdout' ? '历史留出已重复使用，尚缺独立新激励。' : '在拟合数据上回放，不能代表新工况表现。';
-      caption.textContent = scope + '按器件判断数加权，逐拓扑判定 X。算子按共享图计算。' +
+      caption.textContent = scope + (showRates ? '合计准确率按判断数加权。' : '') +
+        '每种拓扑分别判定 X，1–9 次在容差内，10 次起超限。算子按共享图计算。' +
         (method === 'paper' ? '论文规则采用同接口重写。' : '') + '递推仍使用录波电气量。';
     }
-    for (const id of ['method','part','mode','fmt']) pick(id).onchange = update;
+    for (const id of ['method','part','mode','fmt','metric']) pick(id).onchange = update;
     update();
   }
 
