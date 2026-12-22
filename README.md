@@ -4,7 +4,7 @@
 
 Discover explicit converter switching rules from recorded port responses. This research preview provides a shared Python trainer, a PySR backend, four newly fitted models and portable scalar kernels. The same search code handles different numbers of gates and switch groups. Each fit learns its own expressions.
 
-**[Run 38 · Paired error analysis](docs/run38.md)** matched each switch and time step on the historical replay. The port fits and local reference implementations shared eight of the nine X errors. A diode decay test caused the remaining TNPC error. Disabling it introduced two missed conduction events per seed on grouped development folds. The desktop rules remain unchanged. [Explore the counts](https://xu-zhou-scu.github.io/PortSwitch-SR/#audit38) · [Compare two models](examples/error_overlap.py)
+**[Run 38 · Paired error analysis](docs/run38.md)** matched each switch and time step on the historical replay. The local hand-derived rules shared all nine X errors with the port fits. Using GateTreeV2 for TNPC reproduces the archived score table and reduces the overlap to eight. A diode decay test caused the remaining TNPC error. Disabling it introduced two missed conduction events per seed on grouped development folds. The desktop rules remain unchanged. [Explore the counts](https://xu-zhou-scu.github.io/PortSwitch-SR/#audit38) · [Compare two models](examples/error_overlap.py)
 
 ## [Download the Windows x64 application](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev32)
 

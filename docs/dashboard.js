@@ -1216,6 +1216,7 @@
 
   function renderOverlap(data) {
     const mode = find('audit38-mode');
+    const control = find('audit38-ref');
     const area = find('audit38-list');
     const note = find('audit38-summary');
     function update() {
@@ -1225,8 +1226,11 @@
       let both = 0, added = 0, missed = 0, total = 0;
       const cards = [];
       for (const c of Object.keys(reference)) {
-        const pair = data.audit38?.[mode.value]?.[c];
-        const a = data.fit37?.paper?.[key]?.[c], b = data.fit37?.ports?.[key]?.[c];
+        const manual = c === 'TNPC' && control.value === 'manual';
+        const record = data.tnpcManual38?.[mode.value];
+        const pair = manual ? record?.shared : data.audit38?.[mode.value]?.[c];
+        const a = manual ? record?.counts : data.fit37?.paper?.[key]?.[c];
+        const b = data.fit37?.ports?.[key]?.[c];
         const n = data.fit37?.sizes?.holdout?.[c];
         if (!Array.isArray(pair) || pair.length !== 2 || !pair.every(validCount) ||
             ![a,b].every(r => Array.isArray(r) && r.length === 5 && r.every(validCount) &&
@@ -1252,7 +1256,7 @@
       note.textContent = samples(total) + ' 次判断中，端口拟合错 ' + samples(both+added) + ' 次。双方都错 ' +
         samples(both) + ' 次，仅端口拟合错 ' + samples(added) + ' 次，仅对照错 ' + samples(missed) + ' 次。';
     }
-    mode.onchange = update;
+    mode.onchange = control.onchange = update;
     update();
   }
 

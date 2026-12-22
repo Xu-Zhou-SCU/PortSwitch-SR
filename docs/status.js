@@ -1,8 +1,9 @@
 window.PORTSWITCH_STATUS = {
-  "updated": "2026-12-22T21:21:44.270479+08:00",
+  "updated": "2026-12-22T21:29:53.821815+08:00",
   "repo": "https://github.com/Xu-Zhou-SCU/PortSwitch-SR",
-  "summary": "第 38 轮 · 逐点复核第 37 轮端口拟合的 9 次通断错误。8 次与对照相同，1 次由 TNPC 的二极管续流判据引入。",
+  "summary": "第 38 轮 · 端口拟合的 9 次通断错误，手工规则复现在同一位置也都判错。将 TNPC 对照换成带拟合阈值的 GateTreeV2 后，共同错误为 8 次。",
   "audit38": {"one_step": {"TNPC": [0, 0], "NPC": [2, 1], "ANPC": [0, 0], "VSC": [5, 0]}, "feedback": {"TNPC": [0, 0], "NPC": [2, 1], "ANPC": [0, 0], "VSC": [5, 0]}},
+  "tnpcManual38": {"one_step": {"counts": [240000, 6709, 497, 8212, 29], "shared": [1, 0]}, "feedback": {"counts": [240000, 6709, 497, 8212, 29], "shared": [1, 0]}},
   "models": {
     "TNPC": {
       "train": 120000,
