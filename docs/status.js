@@ -1,7 +1,8 @@
 window.PORTSWITCH_STATUS = {
-  "updated": "2026-12-22T16:28:42.025798+08:00",
+  "updated": "2026-12-22T21:21:44.270479+08:00",
   "repo": "https://github.com/Xu-Zhou-SCU/PortSwitch-SR",
-  "summary": "第 37 轮 · Windows dev31 可用训练轨迹重新拟合。四种拓扑的端口拟合在原条件历史留出上每种回放各有 9 / 779,958 次通断错误。",
+  "summary": "第 38 轮 · 逐点复核第 37 轮端口拟合的 9 次通断错误。8 次与对照相同，1 次由 TNPC 的二极管续流判据引入。",
+  "audit38": {"one_step": {"TNPC": [0, 0], "NPC": [2, 1], "ANPC": [0, 0], "VSC": [5, 0]}, "feedback": {"TNPC": [0, 0], "NPC": [2, 1], "ANPC": [0, 0], "VSC": [5, 0]}},
   "models": {
     "TNPC": {
       "train": 120000,

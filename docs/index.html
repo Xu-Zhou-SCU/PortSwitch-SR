@@ -59,6 +59,23 @@
       <a href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev32" target="_blank" rel="noopener noreferrer">下载与校验 ↗</a>
     </aside>
 
+    <section class="panel" id="audit38" aria-labelledby="audit38-title">
+      <div class="head">
+        <h2 id="audit38-title">端口拟合判错时，文献对照也会错吗？</h2>
+        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run38.md">第 38 轮诊断 ↗</a>
+      </div>
+      <p class="key">按同一工况、同一时刻和同一器件核对 X。TNPC 对照为带拟合阈值的 GateTreeV2，其余三种为手工同步规则复现。下表沿用第 37 轮原精度历史留出。</p>
+      <div class="lab-tools">
+        <label>回放 <select id="audit38-mode"><option value="one_step">单步</option><option value="feedback">状态递推</option></select></label>
+        <a href="#fit37" class="study">查看各拓扑 X、S 总数 ↓</a>
+      </div>
+      <div aria-live="polite">
+        <p class="key" id="audit38-summary">读取中…</p>
+        <div id="audit38-list"></div>
+      </div>
+      <p class="key">TNPC 的 S1 本应关断。电流与电压衰减判据把原本正确的关断改成了二极管续流。单独关闭该判据能修复这一点，但在整组交叉验证中每个种子会新增两次漏导通。保留 dev32 原规则。</p>
+    </section>
+
     <section class="panel" id="fit37" aria-labelledby="fit37-title">
       <div class="head">
         <h2 id="fit37-title">重新拟合一次，X 和 S 各错几次？</h2>

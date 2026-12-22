@@ -1214,7 +1214,50 @@
     update();
   }
 
+  function renderOverlap(data) {
+    const mode = find('audit38-mode');
+    const area = find('audit38-list');
+    const note = find('audit38-summary');
+    function update() {
+      area.replaceChildren();
+      note.textContent = '对照或拟合结果缺测，待核验。';
+      const key = 'holdout_nominal_' + mode.value;
+      let both = 0, added = 0, missed = 0, total = 0;
+      const cards = [];
+      for (const c of Object.keys(reference)) {
+        const pair = data.audit38?.[mode.value]?.[c];
+        const a = data.fit37?.paper?.[key]?.[c], b = data.fit37?.ports?.[key]?.[c];
+        const n = data.fit37?.sizes?.holdout?.[c];
+        if (!Array.isArray(pair) || pair.length !== 2 || !pair.every(validCount) ||
+            ![a,b].every(r => Array.isArray(r) && r.length === 5 && r.every(validCount) &&
+              r[0] === n && n > 0 && r[1]+r[2] <= r[3] && r[3] <= n &&
+              r[1] >= pair[0] && r[2] >= pair[1])) return;
+        const common = pair[0]+pair[1], trial = b[1]+b[2], baseline = a[1]+a[2];
+        if (trial+baseline-common > n) return;
+        const card = el('div', 'audit38-case');
+        card.append(el('strong', '', c === 'VSC' ? '储能 VSC' : c));
+        for (const [label, count] of [['端口拟合错', trial], ['对照错', baseline],
+             ['共同误导通', pair[0]], ['共同漏导通', pair[1]], ['仅端口拟合错', trial-common]]) {
+          const line = el('span', label === '仅端口拟合错' && count ? 'added' : '', label);
+          line.append(el('b', '', samples(count) + ' 次'));
+          card.append(line);
+        }
+        cards.push(card);
+        both += common;
+        added += trial-common;
+        missed += baseline-common;
+        total += n;
+      }
+      area.append(...cards);
+      note.textContent = samples(total) + ' 次判断中，端口拟合错 ' + samples(both+added) + ' 次。双方都错 ' +
+        samples(both) + ' 次，仅端口拟合错 ' + samples(added) + ' 次，仅对照错 ' + samples(missed) + ' 次。';
+    }
+    mode.onchange = update;
+    update();
+  }
+
   function render(data) {
+    renderOverlap(data);
     renderFits(data);
     setupIntervals(data, false, true);
     setupIntervals(data, true);
