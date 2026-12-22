@@ -1166,7 +1166,53 @@
   }
 
 
+  function renderFits(data) {
+    const pick = id => find('fit37-' + id);
+    function update() {
+      const method = pick('method').value, part = pick('part').value;
+      const key = [part, pick('fmt').value, pick('mode').value].join('_');
+      const cases = Object.keys(reference);
+      const rows = cases.map(name => data.fit37?.[method]?.[key]?.[name]);
+      const container = pick('rows');
+      const caption = pick('caption');
+      container.replaceChildren();
+      const complete = rows.every((r, j) => Array.isArray(r) && r.length === 5
+        && r.every(validCount) && r[0] > 0 && r[0] === data.fit37?.sizes?.[part]?.[cases[j]]
+        && r[1] + r[2] <= r[3] && r[3] <= r[0] && r[4] > 0);
+      if (!complete) {
+        caption.textContent = '缺测或计数不完整，待核验。';
+        return;
+      }
+      function accuracy(n, count) {
+        const display = (100 * (n-count) / n).toFixed(6);
+        return count && display === '100.000000' ? '<100%' : display + '%';
+      }
+      function line(title, [n, on, off, s, ops], sum) {
+        const node = el('div', 'fit37-line');
+        const name = el('strong', '', title);
+        name.append(el('small', '', samples(n) + ' 次判断' + (sum ? '' : ' · ' + samples(ops) + ' 算子')));
+        node.append(name);
+        for (const [kind, err] of [['X', on+off], ['S', s]]) {
+          const value = el('span', '', kind + '  ' + accuracy(n, err));
+          const extra = kind === 'X' && !sum ? ' · ' + (err === 0 ? '零错' : err < 10 ? '容差内' : '超限') : '';
+          value.append(el('small', '', samples(err) + ' 错' + extra));
+          node.append(value);
+        }
+        node.append(el('span', '', '误导通 ' + samples(on) + '　漏导通 ' + samples(off)));
+        container.append(node);
+      }
+      rows.forEach((r, i) => line(cases[i] === 'VSC' ? '储能 VSC' : cases[i], r, false));
+      line('合计', rows.reduce((a, r) => a.map((v, i) => v + r[i]), [0,0,0,0,0]), true);
+      const scope = part === 'holdout' ? '历史留出已重复使用，尚缺独立新激励。' : '在拟合数据上回放，不能代表新工况表现。';
+      caption.textContent = scope + '按器件判断数加权，逐拓扑判定 X。算子按共享图计算。' +
+        (method === 'paper' ? '论文规则采用同接口重写。' : '') + '递推仍使用录波电气量。';
+    }
+    for (const id of ['method','part','mode','fmt']) pick(id).onchange = update;
+    update();
+  }
+
   function render(data) {
+    renderFits(data);
     setupIntervals(data, false, true);
     setupIntervals(data, true);
     setupIntervals(data, false);

@@ -7,6 +7,7 @@ from pathlib import Path
 import platform
 import subprocess
 import sys
+import zipfile
 
 
 def main():
@@ -25,15 +26,24 @@ def main():
     base = Path(sys.base_prefix)
     sources = [('PortSwitch-SR', src/'LICENSE'), ('Python', base/'LICENSE.txt')]
     sources.extend(('Tcl/Tk', p) for p in sorted((base/'tcl').glob('*/license.terms')))
-    for name in ('numpy', 'pyinstaller'):
+    for name in ('numpy', 'pyinstaller', 'scipy'):
         dist = metadata.distribution(name)
         for f in dist.files:
-            if '.dist-info/licenses/' in str(f):
+            if '.dist-info/licenses/' in str(f) or (name == 'scipy' and 'LICENSE' in f.name):
                 sources.append((name+' '+dist.version+' '+str(f), Path(dist.locate_file(f))))
     with notices.open('x', encoding='utf8') as handle:
         for label, p in sources:
             handle.write(label+'\n\n'+p.read_text(encoding='utf-8-sig')+'\n\n')
+    trainer = out/'trainer.zip'
+    with zipfile.ZipFile(trainer, 'x', zipfile.ZIP_DEFLATED) as z:
+        for path in sorted((src/'portswitch_sr').glob('*.py')):
+            z.write(path, 'portswitch_sr/'+path.name)
+    configs = []
+    for name in ('tnpc', 'npc', 'anpc', 'vsc'):
+        for prefix in ('series_current', 'support36'):
+            configs.extend(['--add-data', str(src/'examples'/f'{prefix}_{name}.json')+':examples'])
     cmd = [sys.executable, '-m', 'PyInstaller', '--onefile', '--windowed',
+           '--add-data', str(trainer)+':.', *configs, '--exclude-module', 'pysr',
            '--noupx', '--name', stem, '--paths', str(src), '--distpath', str(out),
            '--specpath', str(out), '--workpath', str(out/'build'),
            '--add-data', str(notices)+':.', '--add-data', str(here/'models17')+':models17',

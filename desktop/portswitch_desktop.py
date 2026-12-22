@@ -89,6 +89,120 @@ def fit_model(data, folder):
     return model
 
 
+def fit_options(name, kind):
+    """Only read search settings. No fitted expressions or evaluation input."""
+    if name not in BUNDLES or name in EXPERIMENTS or kind not in ('ports', 'research'):
+        raise ValueError('请选择四种标准拓扑之一和有效的拟合方式。')
+    root = Path(sys._MEIPASS) if getattr(sys, 'frozen', False) else Path(__file__).resolve().parents[1]
+    prefix, method = ('support36', 'share') if kind == 'ports' else ('series_current', 'joint')
+    plan = json.loads((root/'examples'/f'{prefix}_{name.lower()}.json').read_bytes())
+    options = {**plan['common'], **plan['methods'][method], 'seed': 97}
+    if kind == 'ports':
+        options['iterations'] = 0
+    return options
+
+
+def trace_digest(data):
+    """Bind the actual training arrays, including signed zeros and column order."""
+    h = hashlib.sha256()
+    for a in (data.X, data.names, data.channels, data.group, data.y, data.time):
+        if a is None:
+            h.update(b'none')
+            continue
+        a = np.ascontiguousarray(a)
+        h.update(json.dumps([a.dtype.str, a.shape]).encode('ascii'))
+        h.update(a.tobytes())
+    return h.hexdigest()
+
+
+def fit_external(data, options, folder, python):
+    """Run only the supplied trainer with a user-selected local PySR runtime."""
+    if not python or not Path(python).is_absolute() or not Path(python).is_file():
+        raise ValueError('此配置需要指定已安装 PySR 的可信 Python 解释器绝对路径。')
+    frozen = getattr(sys, 'frozen', False)
+    package = Path(sys._MEIPASS)/'trainer.zip' if frozen else Path(__file__).resolve().parents[1]
+    if not package.exists():
+        raise FileNotFoundError('缺少随附的搜索引擎。')
+    # Use the caller's installed numerical runtime. Keep the unpacked desktop
+    # libraries out of DLL resolution in the child process.
+    worker = """
+import sys, os, json
+if sys.platform == 'win32':
+    import ctypes
+    ctypes.windll.kernel32.SetDllDirectoryW(None)
+sys.path.insert(0, sys.argv[1])
+from pathlib import Path
+from portswitch_sr.physics import Trace
+from portswitch_sr.search import fit
+from portswitch_sr import __version__
+if __version__ != sys.argv[2]:
+    raise RuntimeError('Trainer version mismatch')
+options = json.loads(Path('settings.json').read_bytes())
+model, archive = fit(Trace.read('train.npz'), verbose=True, **options)
+for key, value in [('model', model), ('archive', archive)]:
+    with open(key + '.json', 'x', encoding='utf8') as f:
+        json.dump(value, f, allow_nan=False)
+"""
+    env = dict(os.environ, PYTHON_JULIAPKG_OFFLINE='yes', JULIA_PKG_OFFLINE='true',
+               JULIA_NUM_THREADS='1', PYTHON_JULIACALL_THREADS='1',
+               OPENBLAS_NUM_THREADS='1', MKL_NUM_THREADS='1', OMP_NUM_THREADS='1')
+    if frozen:
+        env['PATH'] = os.pathsep.join(p for p in env.get('PATH', '').split(os.pathsep)
+                                      if not p.lower().startswith(str(sys._MEIPASS).lower()))
+    with tempfile.TemporaryDirectory() as work:
+        scratch = Path(work)
+        np.savez(scratch/'train.npz', X=data.X, names=data.names, channels=data.channels,
+                 y=np.where(data.y == 2, 1, -data.y), group=data.group, time=data.time)
+        write_json(scratch/'settings.json', options)
+        with (folder/'search.log').open('xb') as log:
+            rc = subprocess.run([str(python), '-I', '-B', '-u', '-X', 'utf8', '-c',
+                                 worker, str(package), __version__], cwd=work, env=env,
+                                stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
+                                creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0)).returncode
+        if rc:
+            raise RuntimeError(f'研究拟合未完成，请检查 PySR 和 Julia 环境。详见 {folder / "search.log"}')
+        return load_model(scratch/'model.json'), json.loads((scratch/'archive.json').read_bytes())
+
+
+def fit_profile(data, folder, name, kind, python=None):
+    options = fit_options(name, kind)
+    check_schema(bundled(name), data)
+    if not check_step(data, name):
+        raise ValueError('按拓扑拟合需要保留时间戳。')
+    digest = trace_digest(data)
+    if options['iterations']:
+        model, archive = fit_external(data, options, folder, python)
+    else:
+        if python is not None:
+            raise ValueError('此配置在程序内运行，无需外部 Python。')
+        model, archive = fit(data, **options)
+    check_schema(model, data)
+    _graph(model)
+    applied = json.loads(json.dumps(model['search']))
+    if any(applied.get(k) != v for k, v in options.items()):
+        raise ValueError('拟合记录与指定配置不一致。')
+    profile = dict(name=name, kind=kind, version=__version__, step_us=BUNDLES[name],
+                   training_sha256=digest, formal_acceptance=False)
+    model['fit_profile'] = profile
+    write_json(folder/'archive.json', archive)
+    write_json(folder/'model.json', model)
+    write_json(folder/'training.json', dict(**profile, options=options, rows=len(data.X),
+               groups=len(np.unique(data.group)), model_sha256=hashlib.sha256(
+                   (folder/'model.json').read_bytes()).hexdigest()))
+    return model
+
+
+def rates(total):
+    n = total['labels']
+    if n <= 0 or not 0 <= total['x_errors'] <= total['s_errors'] <= n:
+        raise ValueError('完整评估集计数不合法。')
+    return {key: (n-total[key+'_errors'])/n for key in ('x', 's')}
+
+
+def percent(value):
+    return '<100%' if value < 1 and round(100*value, 6) == 100 else f'{value:.6%}'
+
+
 def export_endpoints(root, model, folder, bundle, before):
     """Offer a separate refit only for an unchanged bundled parent."""
     if bundle not in BUNDLES:
@@ -227,11 +341,22 @@ def gate_conflicts(data):
 
 def evaluate(model, data, folder, *, demo=False, same_source=False, bundle=None, time_ok=False):
     check_schema(model, data)
+    profile = model.get('fit_profile')
+    if profile is not None:
+        name = profile['name']
+        fit_options(name, profile['kind'])
+        check_schema(bundled(name), data)
+        if not check_step(data, name) or profile['step_us'] != BUNDLES[name]:
+            raise ValueError('请提供与拟合模型标称步长一致的时间戳。')
+        time_ok = True
+        same_source = same_source or profile['training_sha256'] == trace_digest(data)
     report = dict(version=__version__, scope='synthetic_demo' if demo else 'supplied_traces',
                   same_source=bool(same_source), formal_acceptance=False, note=experiment_note(bundle)+DISCLAIMER,
                   bundled_model=bundle, step_checked=time_ok, nominal_step_us=BUNDLES.get(bundle),
                   rows=len(data.X), channels=data.channels, groups=len(np.unique(data.group)))
-    if bundle:
+    if profile is not None:
+        report.update(fit_profile=profile, nominal_step_us=BUNDLES[name])
+    if bundle or profile is not None:
         conflicts = gate_conflicts(data)
         if conflicts:
             report['gate_conflicts'] = conflicts
@@ -259,6 +384,16 @@ def evaluate(model, data, folder, *, demo=False, same_source=False, bundle=None,
             total['by_group'][group] = detail
         report[mode] = total
         results[mode] = p
+    with (folder/'accuracy.csv').open('x', newline='', encoding='utf-8-sig') as stream:
+        writer = csv.writer(stream)
+        writer.writerow(['mode', 'labels', 'false_on', 'false_off', 'x_errors', 's_errors',
+                         'x_correct', 's_correct', 'x_accuracy', 's_accuracy', 'x_status'])
+        for mode in MODES:
+            r = report[mode]
+            a = rates(r)
+            writer.writerow([mode, r['labels'], r['false_on'], r['false_off'], r['x_errors'],
+                             r['s_errors'], r['labels']-r['x_errors'], r['labels']-r['s_errors'],
+                             a['x'], a['s'], r['x_status']])
     with (folder/'by_channel.csv').open('x', newline='', encoding='utf-8-sig') as stream:
         fields = ['mode', 'channel', 'labels', 'false_on', 'false_off', 'x_errors', 's_errors']
         writer = csv.DictWriter(stream, fields)
@@ -582,6 +717,17 @@ class Desktop:
         self.button(menu, 'train', '选择训练轨迹', lambda: self.pick('train')).pack(fill='x')
         self.training = label(menu, '支持 CSV 或 NPZ', 12, color=MUTED)
         self.training.pack(fill='x', pady=(3, 7))
+        self.fit_modes = [('generic', None)] + [
+            (kind, name) for kind in ('ports', 'research')
+            for name in BUNDLES if name not in EXPERIMENTS]
+        choices = ['通用布尔搜索']
+        for kind, name in self.fit_modes[1:]:
+            title_text = '端口拟合' if kind == 'ports' else '研究拟合'
+            suffix = '  ·  PySR' if fit_options(name, kind)['iterations'] else ''
+            choices.append(f'{title_text}  ·  {name}{suffix}')
+        self.fit_choice = ttk.Combobox(menu, state='readonly', values=choices, font=font(13))
+        self.fit_choice.current(0)
+        self.fit_choice.pack(fill='x', pady=(0, 6))
         pair = tk.Frame(menu, bg=PANEL)
         pair.pack(fill='x')
         self.button(pair, 'fit', '拟合模型', self.fit, 'primary').pack(
@@ -616,6 +762,7 @@ class Desktop:
         cards = tk.Frame(main, bg=PAPER)
         cards.pack(fill='x')
         self.cards = {}
+        self.accuracy = {}
         for j, (key, title_text) in enumerate(MODES.items()):
             cards.columnconfigure(j, weight=1, uniform='card')
             box = tk.Frame(cards, bg=PANEL, padx=16, pady=11)
@@ -629,6 +776,8 @@ class Desktop:
             number.pack(fill='x', pady=1)
             info = label(box, '误开  —     漏开  —', 13, color=MUTED)
             info.pack(fill='x')
+            self.accuracy[key] = label(box, 'X  —     S  —', 12, color=TEAL, bold=True)
+            self.accuracy[key].pack(fill='x', pady=(3, 0))
             self.cards[key] = (badge, number, info)
         label(main, '按完整评估集分别统计    0 次零错   ·   1–9 次容差   ·   10 次及以上超限   ·   缺测待核',
               13, color=MUTED).pack(fill='x', pady=(8, 11))
@@ -690,6 +839,7 @@ class Desktop:
         required = {'fit': bool(self.train), 'evaluate': bool(self.model and self.test),
                     'export': bool(self.model), 'roles': bool(self.model and self.train), 'open': self.last is not None}
         self.dropdown.configure(state='disabled' if self.busy else 'readonly')
+        self.fit_choice.configure(state='disabled' if self.busy else 'readonly')
         for key, button in self.buttons.items():
             enabled = not self.busy and required.get(key, True)
             button.config(state='normal' if enabled else 'disabled',
@@ -721,6 +871,9 @@ class Desktop:
             level = result['x_status'] if result else 'pending'
             badge.config(text=LEVELS[level], fg=palette[level])
             number.config(text=f"{result['x_errors']:,}" if result else '—')
+            a = rates(result) if result else None
+            self.accuracy[key].config(text=f"X  {percent(a['x'])}    S  {percent(a['s'])}"
+                                      if a else 'X  —     S  —')
             info.config(text=(f"误开  {result['false_on']:,}      漏开  {result['false_off']:,}"
                               if result else '误开  —      漏开  —'))
         if report:
@@ -823,21 +976,34 @@ class Desktop:
 
     def fit(self):
         selection, base = self.train, self.base
+        kind, name = self.fit_modes[self.fit_choice.current()]
+        python = None
+        if name and fit_options(name, kind)['iterations']:
+            python = filedialog.askopenfilename(parent=self.root,
+                        title='选择已配置 PySR 和 Julia 的可信 Python 解释器',
+                        filetypes=[('Python', 'python.exe'), ('全部文件', '*')])
+            if not python:
+                return
+            if not messagebox.askokcancel('研究拟合', f'将使用以下程序读取训练数据并执行本地搜索。\n'
+                                          f'{python}\n请仅运行可信的解释器。', parent=self.root):
+                return
 
         def work():
             data = load_trace(selection)
             folder = create_run(base, 'fit')
+            if name:
+                return folder, fit_profile(data, folder, name, kind, python)
             return folder, fit_model(data, folder)
 
         def done(result):
             folder, self.model = result
             self.origin, self.builtin = selection, None
             self.dropdown.set('选用内置模型')
-            self.current.config(text=f"已拟合   ·   {len(self.model['channels'])} 路开关")
+            self.current.config(text='已拟合  ·  '+self.fit_choice.get())
             self.finish(folder, '已保存模型与拟合记录，请选择评估轨迹')
 
         self.show(None)
-        self.start('正在拟合通用布尔规则，数据较大时请稍候…', work, done)
+        self.start('正在运行'+self.fit_choice.get()+'，数据较大时请稍候…', work, done)
 
     def import_model(self, name=None):
         if name is None:
@@ -951,7 +1117,9 @@ class Desktop:
             'y 使用 −1 二极管、0 关断、+1 受控导通。评估必须匹配已载入模型的全部列与顺序。\n\n'
             '请保留原始精度及正零和负零，转换时不要把 -0 改成 0。部分模型会读取符号位。'
             'evaluation.json 中的 signed_zeros 按电压、电流历史列统计正负零。提示仅供核对，不会改写数据或调整误差。\n\n'
-            '桌面拟合使用 PortSwitch-SR 布尔规则搜索，不需要 Julia。'
+            '训练轨迹下方选择搜索方式。端口拟合和研究拟合需匹配拓扑、列序与时间戳。'
+            '标为 PySR 的选项需指定已配置 PySR 和 Julia 的可信 Python，其余方式可独立运行。'
+            '拟合后须用留出录波评估，accuracy.csv 保存 X 和 S 准确率。\n\n'
             '导出保留原版 export、精简版 compact 和布尔共享版 factored。NPC 与 NPC-890 另附端点复训实验 endpoints/model.c，可导入同目录 model.json 评估。仅限原控制、原精度、10 μs。通过四阶段等价核验时额外生成 loop/model.c。内置模型另有离线对偶报告 roles.html。若布尔对偶化简后算子数减少，还会生成 dual/model.c。对称核验使用训练轨迹，需包含电气量、端口、母线及完整历史。内置模型仅限对应步长与原控制条件，'
             '不支持迁移。NPC 从 10 μs 改到 5 μs、VSC 同步长改变门极均曾出现大量误判。\n\n'
             'NPC-890 为实验备选。'+experiment_note('NPC-890')+'\n\n'
@@ -1073,8 +1241,28 @@ def main():
     options.add_argument('--evaluate-bundled', nargs=3, metavar=('NAME', 'TRACE', 'NEW_FOLDER'))
     options.add_argument('--symmetry-bundled', nargs=3, metavar=('NAME', 'TRAIN', 'NEW_FOLDER'))
     options.add_argument('--refine-mirror', nargs=3, metavar=('NAME', 'TRAIN', 'NEW_FOLDER'))
+    options.add_argument('--fit-ports', nargs=3, metavar=('NAME', 'TRAIN', 'NEW_FOLDER'))
+    options.add_argument('--fit-research', nargs=3, metavar=('NAME', 'TRAIN', 'NEW_FOLDER'))
+    options.add_argument('--evaluate-fit', nargs=3, metavar=('MODEL', 'TRACE', 'NEW_FOLDER'))
+    parser.add_argument('--python', type=Path, help='Trusted Python for the PySR research profiles')
     args = parser.parse_args()
-    if args.self_test:
+    if args.python and not args.fit_research:
+        parser.error('--python is only used with --fit-research')
+    if args.fit_ports or args.fit_research:
+        name, train, output = args.fit_ports or args.fit_research
+        kind = 'ports' if args.fit_ports else 'research'
+        data = load_trace([train])
+        folder = Path(output)
+        folder.mkdir(parents=True, exist_ok=False)
+        fit_profile(data, folder, name.upper(), kind, args.python)
+    elif args.evaluate_fit:
+        model, trace, output = args.evaluate_fit
+        rule = load_model(Path(model))
+        data = load_trace([trace])
+        folder = Path(output)
+        folder.mkdir(parents=True, exist_ok=False)
+        evaluate(rule, data, folder)
+    elif args.self_test:
         self_test(args.self_test)
     elif args.gui_test:
         gui_test(args.gui_test)

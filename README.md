@@ -4,7 +4,9 @@
 
 Discover explicit converter switching rules from recorded port responses. This research preview provides a shared Python trainer, a PySR backend, four newly fitted models and portable scalar kernels. The same search code handles different numbers of gates and switch groups. Each fit learns its own expressions.
 
-## [Download the Windows x64 application](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev30)
+## [Download the Windows x64 application](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev31)
+
+**[Preview dev31 and Run 37](docs/run37.md)** add two fitting paths alongside the original Boolean search. For a standalone refit, choose a timestamped training trace, select **端口拟合** and its matching schema, then click **拟合模型**. Choose a separate evaluation file to see exact X and S counts and rates. The **研究拟合** profiles marked PySR require a trusted, locally configured Python and Julia environment. The other profiles run offline in the executable. [Compare the four circuits](https://xu-zhou-scu.github.io/PortSwitch-SR/#fit37) · [Previous Windows preview](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev30)
 
 Open the standalone executable and click **运行内置示例** for an offline demonstration. The Chinese-language desktop app includes four standard rulesets, four experimental alternatives, CSV and NPZ input, Boolean fitting, per-device replay and four-language export. See the [desktop guide](desktop/README.md) for input formats and build instructions.
 

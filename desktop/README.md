@@ -1,8 +1,31 @@
 # PortSwitch-SR 桌面版
 
-[下载 Windows x64 研究预览 dev30](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev30) · [实测与限制](../docs/run36.md) · [逐器件进展](https://xu-zhou-scu.github.io/PortSwitch-SR/#round)
+[下载 Windows x64 研究预览 dev31](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev31) · [实测与限制](../docs/run37.md) · [X 与 S 准确率](https://xu-zhou-scu.github.io/PortSwitch-SR/#fit37)
 
-下载 `PortSwitch-SR-Windows-x64.exe`，双击运行，无需安装 Python、Julia 或编译器。程序未做代码签名。可在 PowerShell 运行 `Get-FileHash .\PortSwitch-SR-Windows-x64.exe -Algorithm SHA256`，与同一版本的 `SHA256SUMS.txt` 核对。原始研究轨迹不随程序分发。
+下载 PortSwitch-SR-Windows-x64.exe，双击运行。程序未做代码签名。可在 PowerShell 运行 Get-FileHash .\PortSwitch-SR-Windows-x64.exe -Algorithm SHA256，与同一版本的 SHA256SUMS.txt 核对。原始研究轨迹不随程序分发。
+
+## dev31 从自己的录波拟合
+
+1. 点击「选择训练轨迹」。使用与[单元](../examples/prepare_cells.py)或[储能 VSC](../examples/prepare_vsc.py)输入列名、顺序、单位和时序相同的 NPZ。按拓扑拟合必须带时间戳，门极为 0 或 1。TNPC、NPC、ANPC、储能 VSC 分别为 5、10、50、50 μs。原控制与初值条件仍需自行核对。
+2. 在训练轨迹下方的下拉框选择拟合方式和拓扑，再点「拟合模型」。从零拟合只读取训练轨迹、配置和输入结构。窗口顶部的下拉框可直接载入内置规则，操作会切换当前模型。
+3. 点击「打开上次结果」，查看当前搜索的 model.json、archive.json 和按拓扑拟合的 training.json。训练文件摘要覆盖解析后的输入数组、时间、标签、分组和列序。原精度及零的符号需要保留。
+4. 另选一份评估轨迹，运行单步与递推评估。结果卡片显示 X 错误数及 X、S 准确率。打开该次结果，accuracy.csv 的准确率字段取值范围为 0 至 1。按完整集的 X 误导通与漏导通总数判定。导入相同训练数组时提示重叠，部分重复工况仍需自行排除。
+
+| 拟合方式 | 运行要求 | 适用范围 |
+|---|---|---|
+| 通用布尔搜索 | 可独立运行，原来的默认选项 | 兼容原有示例与自定义数据 |
+| 端口拟合 | 四种拓扑均可独立运行，含耦合校准 | 角色置换、端点斜率和布尔搜索 |
+| 研究拟合 | ANPC、VSC 可独立运行。TNPC、NPC 需另选可信 Python | 第 17 轮 joint 配置，种子 97 |
+
+PySR 模式会执行所选的解释器。仅使用自己信任的环境。请预先安装与本仓库相符的搜索及耦合依赖，确认 PySR 1.5.10 和 Julia 已能离线拟合。程序以隔离模式调用该环境，用自带训练代码临时写入本机训练数组，结束时清理临时目录。不会自动安装依赖。失败时查看本次目录的 search.log。每次新建输出目录。
+
+~~~powershell
+.\PortSwitch-SR-Windows-x64.exe --fit-ports NPC train.npz outputs\ports
+.\PortSwitch-SR-Windows-x64.exe --evaluate-fit outputs\ports\model.json test.npz outputs\eval
+.\PortSwitch-SR-Windows-x64.exe --fit-research NPC train.npz outputs\research --python (Resolve-Path .\.venv\Scripts\python.exe).Path
+~~~
+
+端口拟合仅为可选实验。TNPC 在开发录波原精度新增两次误导通。独立激励与闭环验证仍缺。[保留的 dev30](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev30)
 
 ## dev30 使用 NPC 端点复训规则
 
@@ -154,7 +177,7 @@ NPZ 的输入、时间戳和标签须为实数。缺少时间戳时不核验步�
 
 NPC-890 为第 29 轮种子 641 的完整复训模型，经第 30 轮冻结后复核。四个默认候选使用第 17 轮的种子 97。ANPC-41、ANPC-39 和 ANPC-26 分别使用第 22、23、24 轮的种子 97。单步和离散状态递推的 X 计数相同。误导通和漏导通按完整评估集相加，0 次为零错，1–9 次为容差内，10 次起超限。缺测需另核。TNPC 修复旧模型 15 次误判，同时新增 3 次。**内置模型不支持迁移验收**。NPC 换至 5 μs 时错 5,307 次。储能 VSC 更换门极序列仍错 838 次。独立激励和闭环 EMT 验证仍缺。
 
-桌面拟合使用通用布尔规则搜索，参数为 iterations=0、steps=4、width=6、tune=False。完整并行搜索需使用[研究配置](../docs/run17.md)，包括 PySR 及耦合端口校准。四个默认模型和四个实验备选可在桌面版直接运行。数值循环消解是单独的开发实验。
+桌面的通用布尔搜索采用 iterations=0、steps=4、width=6、tune=False。多种子并行搜索可用[研究配置](../docs/run17.md)，包括 PySR 及耦合端口校准。四个默认模型和四个实验备选可在桌面版直接运行。数值循环消解是单独的开发实验。
 
 ## 自动化与构建
 
@@ -172,6 +195,6 @@ PortSwitch-SR-Windows-x64.exe --symmetry-bundled VSC train.npz role-check
 
 ~~~powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install numpy==2.4.4 pyinstaller==6.22.3
+.\.venv\Scripts\python.exe -m pip install numpy==2.4.4 scipy==1.17.1 pyinstaller==6.22.3
 .\.venv\Scripts\python.exe desktop/build_windows.py dist/windows-preview
 ~~~

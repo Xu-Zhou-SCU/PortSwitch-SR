@@ -2,6 +2,12 @@
 
 本版本只处理 PortSwitch-SR。目标是让不同换流器共用一套符号回归程序。拓扑差异由输入列、门极配置和对称置换描述，各自得到一组显式表达式。论文中的历史模型和本仓库中新训练的模型需要分别评价。
 
+## 第 37 轮 · 桌面重新拟合和 X、S 计数
+
+[下载 Windows dev31](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev31) · [桌面操作与命令行](desktop/README.md) · [切换拟合方式、数据、精度和回放](https://xu-zhou-scu.github.io/PortSwitch-SR/#fit37) · [试验记录](docs/run37.md)
+
+选择训练轨迹，下方选「端口拟合」及对应拓扑，点「拟合模型」。选另一份评估轨迹，运行单步与递推评估。端口拟合可以独立运行。需复现原内置模型的训练配置时选择「研究拟合」。其中标为 PySR 的两项要求已完成本地环境配置。结果目录中的 accuracy.csv 分模式列出 X、S 的正确数、错误数和准确率。
+
 ## 第 36 轮 · 斜率端点和电流守恒
 
 [下载 Windows dev30](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev30) · [开发回放对比](https://xu-zhou-scu.github.io/PortSwitch-SR/#support36) · [方法和复现步骤](docs/run36.md)
