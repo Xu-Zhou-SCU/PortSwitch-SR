@@ -1,8 +1,19 @@
 # PortSwitch-SR 桌面版
 
-[下载 Windows x64 研究预览 dev33](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev33) · [实测与限制](../docs/run39.md) · [X 与 S 错误次数](https://xu-zhou-scu.github.io/PortSwitch-SR/#bus39)
+[下载 Windows x64 研究预览 dev34](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev34) · [实测与限制](../docs/run40.md) · [X 与 S 错误次数](https://xu-zhou-scu.github.io/PortSwitch-SR/#series40) · [上版 dev33](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev33)
 
 下载 PortSwitch-SR-Windows-x64.exe，双击运行。程序未做代码签名。可在 PowerShell 运行 Get-FileHash .\PortSwitch-SR-Windows-x64.exe -Algorithm SHA256，与同一版本的 SHA256SUMS.txt 核对。原始研究轨迹不随程序分发。
+
+## 对偶试验
+
+选择“对偶试验 · TNPC”，使用自己的训练轨迹重新拟合，或在命令行按下面的方式运行。两个输出目录都应使用新名称。程序可独立运行。
+
+```powershell
+.\PortSwitch-SR-Windows-x64.exe --fit-series TNPC train.npz series-fit
+.\PortSwitch-SR-Windows-x64.exe --evaluate-fit series-fit/model.json test.npz series-eval
+```
+
+**适用范围**　TNPC 在整组开发复验中少错 1,998 次 S，但在历史留出新增 8 次 S 错误，X 均未变化。原步长的历史条件建议沿用“母线试验 · TNPC”。对偶试验在母线试验基础上搜索反向串联的电流路径，保留所有通断公式。提供 TNPC、NPC、ANPC 三种双轨配置。目前只在 TNPC 找到符合条件的器件对，其他配置保留原路径。储能 VSC 使用端口拟合。窗口上方载入的内置模型与本次实验分开保存。
 
 ## 从自己的录波拟合
 

@@ -2,6 +2,12 @@
 
 本版本只处理 PortSwitch-SR。目标是让不同换流器共用一套符号回归程序。拓扑差异由输入列、门极配置和对称置换描述，各自得到一组显式表达式。论文中的历史模型和本仓库中新训练的模型需要分别评价。
 
+## 第 40 轮 · 对偶支路的电流方向
+
+[下载 Windows dev34](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev34) · [逐项计数](https://xu-zhou-scu.github.io/PortSwitch-SR/#series40) · [手工判据和错因](docs/run40.md)
+
+在训练轨迹下方选择“对偶试验 · TNPC”，点击“拟合模型”。它在母线试验的基础上搜索共用的电流方向。整组交叉验证中，S3 和 S4 的 999 次成对路径互换全部消除，S 从错 2,000 次降为错 2 次。剩下两次为同一拍的 X 误导通，手工规则也误判。历史留出的 TNPC 在 4 拍电流过零时新增 8 次 S 路径错误，X 仍是零错。该方法增加 26 个共享算子，仅用于研究。原步长的历史工况建议沿用“母线试验 · TNPC”。原来的默认选择和内置模型不变。独立激励与闭环验证尚待完成。
+
 ## 第 39 轮 · 母线试验
 
 [下载 Windows dev33](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev33) · [查看完整错误次数](https://xu-zhou-scu.github.io/PortSwitch-SR/#bus39) · [本轮实验](docs/run39.md)

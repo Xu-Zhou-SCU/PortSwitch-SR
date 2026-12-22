@@ -4,7 +4,9 @@
 
 Discover explicit converter switching rules from recorded port responses. This research preview provides a shared Python trainer, a PySR backend, four newly fitted models and portable scalar kernels. The same search code handles different numbers of gates and switch groups. Each fit learns its own expressions.
 
-## [Download the Windows x64 application](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev33)
+## [Download the Windows x64 application](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev34)
+
+**[Preview dev34 · Run 40](docs/run40.md)** adds an offline **对偶试验 · TNPC** fit. It shares a current direction between two opposing series branches. In grouped development validation, TNPC state errors fell from 2,000 to 2 per replay. Both remaining errors were false turn-ons shared with the local hand-derived rules. Switching errors were unchanged. **Historical TNPC state errors increased from 0 to 8** on four current reversals. Keep the dev33 bus fit for that operating range. The new expression costs 26 more shared operators, so the experiment is optional. The bundled models and existing fit modes are unchanged. [Compare counts](https://xu-zhou-scu.github.io/PortSwitch-SR/#series40) · [CSV by seed](docs/run40.csv) · [Previous executable](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev33)
 
 **[Preview dev33 · Run 39](docs/run39.md)** adds an optional offline fit. Select **母线试验 · TNPC** below the training trace to estimate the end of diode conduction from the two DC rail voltages and current history. TNPC recorded zero X and S errors on the original-precision historical holdout, with two X errors remaining in grouped development validation. Across the four original holdouts, X fell from nine to eight errors per replay. Independent excitation and closed-loop validation remain open. The original port fit and bundled models are unchanged. [Explore the counts](https://xu-zhou-scu.github.io/PortSwitch-SR/#bus39) · [Counts by seed](docs/run39.csv) · [Previous preview](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev32)
 

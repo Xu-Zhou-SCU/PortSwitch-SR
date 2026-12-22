@@ -330,7 +330,8 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
             report[f'{data.channels[j]}.igbt']['carrier_contrast'] = carrier
     if path_pairs != 'off':
         changes, pairs = pair_paths(data, jobs, chosen, symmetries, path_pairs,
-                                    steps, width, max_depth)
+                                    steps, width, max_depth, train=train, valid=valid,
+                                    rails=x_rails, support=x_support)
         report['path_pairs'] = dict(mode=path_pairs, pairs=pairs)
         for (j, task), expr in changes.items():
             chosen[j, task] = expr

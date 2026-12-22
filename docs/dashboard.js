@@ -1315,7 +1315,64 @@
     update();
   }
 
+  function renderSeries(data) {
+    const pick = name => find('series40-' + name);
+    const part = pick('part'), ref = pick('ref'), mode = pick('mode'), fmt = pick('fmt');
+    const area = pick('list'), summary = pick('summary');
+    function update() {
+      area.replaceChildren();
+      summary.textContent = '计数缺测或无法配对，待核验。';
+      ref.disabled = part.value === 'cv';
+      if (ref.disabled) ref.value = 'base';
+      const transfer = part.value === 'transfer';
+      const names = transfer ? ['NPC', 'VSC'] : Object.keys(reference);
+      pick('note').textContent = transfer ? 'NPC 改为 5 μs，储能 VSC 更换门极序列。另两种拓扑缺测。'
+        : ref.disabled ? '交叉验证属于开发实验。不同种子分列在 CSV 中。其余拓扑没有满足条件的器件对，保留原表达式。'
+        : ref.value === 'paper' ? 'TNPC 的论文评分复现为 GateTreeV2。其他拓扑采用本地手工同步规则。'
+        : '判定 X 时逐拓扑检查完整回放，1 至 9 次为容差内。独立激励和闭环验证仍待完成。';
+      const key = [part.value, fmt.value, mode.value, ref.value].join('_');
+      const cards = [];
+      let n = 0, total = 0, counts = 0, repaired = 0, newErrors = 0;
+      for (const name of names) {
+        const row = data.series40?.[key]?.[name];
+        const prior = data.bus39?.[[part.value, fmt.value, mode.value, 'base'].join('_')]?.[name];
+        if (!Array.isArray(prior) || prior.length !== 7 || !prior.every(validCount) ||
+            !Array.isArray(row) || row.length !== 11 || !row.every(validCount)) return;
+        const [size, on, off, x0, fix, reg, s0, s, sf, sa, changes] = row;
+        const x = on + off;
+        if (!size || size !== prior[0] || s0 > size || x0 > s0 || x > s || s > size ||
+            fix > x0 || sf > s0 || x0 + reg > size || s0 + sa > size ||
+            x0 - fix + reg !== x || s0 - sf + sa !== s || changes < sf + sa || changes > size ||
+            (ref.value === 'base' && (x0 !== prior[1] + prior[2] || s0 !== prior[3]))) return;
+        const card = el('div', 'series40-row');
+        const col = (label, value) => {
+          const item = el('div');
+          item.append(el('small', '', label), el('strong', '', value));
+          card.append(item);
+        };
+        col(samples(size) + ' 次判断', name === 'VSC' ? '储能 VSC' : name);
+        col('本轮 X · ' + (x === 0 ? '零错' : x < 10 ? '容差内' : '超限'), samples(x));
+        col('误导通 / 漏导通', samples(on) + ' / ' + samples(off));
+        col('对照 S → 本轮 S', samples(s0) + ' → ' + samples(s));
+        col('S 修复 / 新增', samples(sf) + ' / ' + samples(sa));
+        cards.push(card);
+        n += size;
+        counts += x;
+        total += s;
+        repaired += sf;
+        newErrors += sa;
+      }
+      area.append(...cards);
+      summary.textContent = samples(n) + ' 次器件判断，X 错 ' + samples(counts) + ' 次，S 错 ' +
+        samples(total) + ' 次。与所选对照逐点比较，S 修复 ' + samples(repaired) + ' 次，新增 ' +
+        samples(newErrors) + ' 次。';
+    }
+    part.onchange = ref.onchange = mode.onchange = fmt.onchange = update;
+    update();
+  }
+
   function render(data) {
+    renderSeries(data);
     renderBus(data);
     renderOverlap(data);
     renderFits(data);

@@ -12,6 +12,7 @@ runs/
 *.log
 *.csv
 !docs/run39.csv
+!docs/run40.csv
 !examples/*.csv
 !models/**/rules.csv
 .env*

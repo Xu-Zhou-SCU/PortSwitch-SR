@@ -11,8 +11,8 @@ from .physics import cost, depth, evaluate, op
 
 
 def validate_paths(mode, symmetries):
-    if mode not in ('off', 'individual', 'paired'):
-        raise ValueError('Expected path_pairs to be off, individual or paired')
+    if mode not in ('off', 'individual', 'paired', 'series', 'series_rails'):
+        raise ValueError('Unknown path_pairs mode')
     if mode != 'off' and not symmetries:
         raise ValueError('path_pairs requires declared role maps')
 
@@ -76,7 +76,8 @@ def _splits(values, target):
             yield float(mid if a <= mid < b else a)
 
 
-def pair_paths(data, jobs, chosen, symmetries, mode, steps, width, max_depth):
+def pair_paths(data, jobs, chosen, symmetries, mode, steps, width, max_depth, *,
+               train=None, valid=None, rails=None, support=1):
     """Return path replacements and an audit trail. Never edit an on expression."""
     from .search import candidate_set, pack, permute, transform
 
@@ -84,6 +85,11 @@ def pair_paths(data, jobs, chosen, symmetries, mode, steps, width, max_depth):
     changes, records = {}, []
     if mode == 'off':
         return changes, records
+    if mode in ('series', 'series_rails'):
+        from .series_path import series_paths
+        if train is None or valid is None:
+            raise ValueError('Series paths require training and validation masks')
+        return series_paths(data, chosen, symmetries, train, valid, rails, mode, support, max_depth)
     env = dict(zip(data.names, data.X.T))
     n = len(data.X)
     controls = [op('pos', k) for k in env if re.fullmatch(r'G\d+(?:_prev)?', k)]

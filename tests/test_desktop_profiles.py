@@ -28,9 +28,13 @@ class DesktopProfiles(unittest.TestCase):
             research = self.app.fit_options(name, "research")
             if len(portable.get("x_rails") or []) == 2:
                 self.assertEqual(self.app.fit_options(name, "bus"), dict(portable, x_decay="bus_guard"))
+                self.assertEqual(self.app.fit_options(name, "series"),
+                                 dict(portable, x_decay="bus_guard", path_pairs="series_rails"))
             else:
                 with self.assertRaises(ValueError):
                     self.app.fit_options(name, "bus")
+                with self.assertRaises(ValueError):
+                    self.app.fit_options(name, "series")
             self.assertEqual(portable["iterations"], 0)
             self.assertEqual(portable["x_envelope"], "extremes")
             self.assertEqual(portable["role_pool"], "compact")
