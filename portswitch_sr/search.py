@@ -391,7 +391,7 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
         refine = True
         expressions, extra = commutation_x(
             expressions, env, data.y > 0, train, valid, band=x_band, decay=x_decay,
-            boundary=x_boundary, rails=x_rails, support=x_support,
+            boundary=x_boundary, rails=x_rails, support=x_support, groups=data.group, time=data.time,
             eps_i=parameters.get('eps_i', 0.), max_depth=max_depth)
         for edits, additions in zip(history, extra):
             edits.extend(additions)

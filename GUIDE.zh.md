@@ -2,6 +2,12 @@
 
 本版本只处理 PortSwitch-SR。目标是让不同换流器共用一套符号回归程序。拓扑差异由输入列、门极配置和对称置换描述，各自得到一组显式表达式。论文中的历史模型和本仓库中新训练的模型需要分别评价。
 
+## 第 39 轮 · 母线试验
+
+[下载 Windows dev33](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev33) · [查看完整错误次数](https://xu-zhou-scu.github.io/PortSwitch-SR/#bus39) · [本轮实验](docs/run39.md)
+
+在训练轨迹下方选择“母线试验 · TNPC”。本轮用两拍母线电压估计二极管续流的结束时刻。原始步长与精度下，TNPC 历史留出 X 和 S 都为零错，整组交叉验证仍有 2 次 X 错误。原端口拟合与内置模型都保留。新激励和闭环验证尚未完成。
+
 ## 第 37 轮 · 桌面重新拟合和 X、S 计数
 
 [下载 Windows dev32](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev32) · [桌面操作与命令行](desktop/README.md) · [查看四种拓扑错误次数](https://xu-zhou-scu.github.io/PortSwitch-SR/#fit37) · [试验记录](docs/run37.md)

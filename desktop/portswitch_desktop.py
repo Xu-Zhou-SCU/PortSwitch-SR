@@ -91,14 +91,18 @@ def fit_model(data, folder):
 
 def fit_options(name, kind):
     """Only read search settings. No fitted expressions or evaluation input."""
-    if name not in BUNDLES or name in EXPERIMENTS or kind not in ('ports', 'research'):
+    if name not in BUNDLES or name in EXPERIMENTS or kind not in ('ports', 'research', 'bus'):
         raise ValueError('请选择四种标准拓扑之一和有效的拟合方式。')
     root = Path(sys._MEIPASS) if getattr(sys, 'frozen', False) else Path(__file__).resolve().parents[1]
-    prefix, method = ('support36', 'share') if kind == 'ports' else ('series_current', 'joint')
+    prefix, method = ('series_current', 'joint') if kind == 'research' else ('support36', 'share')
     plan = json.loads((root/'examples'/f'{prefix}_{name.lower()}.json').read_bytes())
     options = {**plan['common'], **plan['methods'][method], 'seed': 97}
-    if kind == 'ports':
+    if kind in ('ports', 'bus'):
         options['iterations'] = 0
+    if kind == 'bus':
+        if len(options.get('x_rails') or []) != 2:
+            raise ValueError('母线试验需要两路直流母线电压。')
+        options['x_decay'] = 'bus_guard'
     return options
 
 
@@ -732,9 +736,11 @@ class Desktop:
         self.fit_modes = [('generic', None)] + [
             (kind, name) for kind in ('ports', 'research')
             for name in BUNDLES if name not in EXPERIMENTS]
+        self.fit_modes.extend(('bus', name) for name in BUNDLES if name not in EXPERIMENTS
+                              and len(fit_options(name, 'ports').get('x_rails') or []) == 2)
         choices = ['通用布尔搜索']
         for kind, name in self.fit_modes[1:]:
-            title_text = '端口拟合' if kind == 'ports' else '研究拟合'
+            title_text = {'ports': '端口拟合', 'research': '研究拟合', 'bus': '母线试验'}[kind]
             suffix = '  ·  PySR' if fit_options(name, kind)['iterations'] else ''
             choices.append(f'{title_text}  ·  {name}{suffix}')
         self.fit_choice = ttk.Combobox(menu, state='readonly', values=choices, font=font(13))
@@ -1135,7 +1141,8 @@ class Desktop:
             'y 使用 −1 二极管、0 关断、+1 受控导通。评估必须匹配已载入模型的全部列与顺序。\n\n'
             '请保留原始精度及正零和负零，转换时不要把 -0 改成 0。部分模型会读取符号位。'
             'evaluation.json 中的 signed_zeros 按电压、电流历史列统计正负零。提示仅供核对，不会改写数据或调整误差。\n\n'
-            '训练轨迹下方选择搜索方式。端口拟合和研究拟合需匹配拓扑、列序与时间戳。'
+            '训练轨迹下方选择搜索方式。端口拟合、研究拟合和母线试验需匹配拓扑、列序与时间戳。'
+            '母线试验使用两拍直流电压修正续流，证据不足时沿用端口拟合。'
             '标为 PySR 的选项需指定已配置 PySR 和 Julia 的可信 Python，其余方式可独立运行。'
             '拟合后须用留出录波评估，accuracy.csv 保存 X 和 S 的错误次数及准确率。\n\n'
             '导出保留原版 export、精简版 compact 和布尔共享版 factored。NPC 与 NPC-890 另附端点复训实验 endpoints/model.c，可导入同目录 model.json 评估。仅限原控制、原精度、10 μs。通过四阶段等价核验时额外生成 loop/model.c。内置模型另有离线对偶报告 roles.html。若布尔对偶化简后算子数减少，还会生成 dual/model.c。对称核验使用训练轨迹，需包含电气量、端口、母线及完整历史。内置模型仅限对应步长与原控制条件，'
@@ -1263,15 +1270,16 @@ def main():
     options.add_argument('--symmetry-bundled', nargs=3, metavar=('NAME', 'TRAIN', 'NEW_FOLDER'))
     options.add_argument('--refine-mirror', nargs=3, metavar=('NAME', 'TRAIN', 'NEW_FOLDER'))
     options.add_argument('--fit-ports', nargs=3, metavar=('NAME', 'TRAIN', 'NEW_FOLDER'))
+    options.add_argument('--fit-bus', nargs=3, metavar=('NAME', 'TRAIN', 'NEW_FOLDER'))
     options.add_argument('--fit-research', nargs=3, metavar=('NAME', 'TRAIN', 'NEW_FOLDER'))
     options.add_argument('--evaluate-fit', nargs=3, metavar=('MODEL', 'TRACE', 'NEW_FOLDER'))
     parser.add_argument('--python', type=Path, help='Trusted Python for the PySR research profiles')
     args = parser.parse_args()
     if args.python and not args.fit_research:
         parser.error('--python is only used with --fit-research')
-    if args.fit_ports or args.fit_research:
-        name, train, output = args.fit_ports or args.fit_research
-        kind = 'ports' if args.fit_ports else 'research'
+    if args.fit_ports or args.fit_research or args.fit_bus:
+        name, train, output = args.fit_ports or args.fit_research or args.fit_bus
+        kind = 'ports' if args.fit_ports else 'research' if args.fit_research else 'bus'
         data = load_trace([train])
         folder = Path(output)
         folder.mkdir(parents=True, exist_ok=False)

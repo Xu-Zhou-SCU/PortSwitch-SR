@@ -11,6 +11,7 @@ runs/
 *.pkl
 *.log
 *.csv
+!docs/run39.csv
 !examples/*.csv
 !models/**/rules.csv
 .env*

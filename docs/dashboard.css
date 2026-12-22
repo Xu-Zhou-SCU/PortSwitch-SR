@@ -667,3 +667,13 @@ footer { padding-block: 24px 36px; justify-content: space-between; gap: 8px; col
   :is(#guard34, #pair35, #support36) .lab-tools select { max-width: 70%; }
   :is(#g34-list, #p35-list, #s36-list) { padding: 14px; }
 }
+
+#bus39 .lab-tools { flex-wrap: wrap; }
+#bus39-summary { color: #075e55; font-weight: 600; font-size: 16px; }
+#bus39-list { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; margin: 0 20px 10px; }
+.bus39-case { background: #f3f7f8; border-radius: 8px; padding: 14px; font-variant-numeric: tabular-nums; }
+.bus39-case strong { display: block; margin-bottom: 8px; }
+.bus39-case span { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; line-height: 1.85; }
+.bus39-case .added { color: #a53b18; font-weight: 600; }
+@media (max-width: 880px) { #bus39-list { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 480px) { #bus39-list { grid-template-columns: minmax(0,1fr); margin: 0 12px; } }

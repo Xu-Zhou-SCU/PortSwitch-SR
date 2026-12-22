@@ -12,8 +12,8 @@ from .refine import _cut
 def validate_commutation(band, decay, boundary):
     if band not in ('off', 'drop', 'raw'):
         raise ValueError("x_band must be off, drop or raw")
-    if decay not in ('off', 'geometric', 'arithmetic', 'harmonic', 'agreement'):
-        raise ValueError("x_decay must be off, geometric, arithmetic, harmonic or agreement")
+    if decay not in ('off', 'geometric', 'arithmetic', 'harmonic', 'agreement', 'bus', 'bus_guard'):
+        raise ValueError("Unknown x_decay mode")
     if type(boundary) is not bool:
         raise ValueError("x_boundary must be a boolean")
 
@@ -93,7 +93,8 @@ def _bands(env, y, train, valid, gates, active, disabled, port, rails, mode, sup
             kind='band', mode=mode, port=port, intervals=decisions)
 
 
-def _decay(env, y, train, valid, held, disabled, mode, support, eps, voltage=False):
+def _decay(env, y, train, valid, held, disabled, mode, support, eps, voltage=False,
+           current_domains=None):
     """Use one dimensionless intercept across undriven reverse paths."""
     domains, on, off = {}, [], []
     n_on = n_off = 0
@@ -156,6 +157,8 @@ def _decay(env, y, train, valid, held, disabled, mode, support, eps, voltage=Fal
                         dict(kind='decay', mode=mode, voltage=voltage, lower=lo, upper=hi, threshold=threshold,
                              pooled_fit_on=len(on), pooled_fit_off=len(off),
                              pooled_check_on=n_on, pooled_check_off=n_off))
+    if current_domains is not None:
+        current_domains.update(domains)
     return proposals
 
 
@@ -182,7 +185,7 @@ def _boundaries(env, j, held, active, disabled, port, eps):
 
 
 def commutation_x(expressions, env, y, train, valid, *, band, decay, boundary,
-                  rails, support, eps_i, max_depth):
+                  rails, support, eps_i, max_depth, groups=None, time=None):
     """Apply optional local tests after selection, before the state projection."""
     validate_commutation(band, decay, boundary)
     out = list(expressions)
@@ -195,13 +198,22 @@ def commutation_x(expressions, env, y, train, valid, *, band, decay, boundary,
     ports = [k for k in env if re.fullmatch(r'io\d*_prev', k)]
     port = ports[0] if len(ports) == 1 else None
     disabled = [_not(op('pos', f'G{j+1}')) if f'G{j+1}' in env else 1 for j in range(len(out))]
-    pooled = (_decay(env, y, train, valid, held, disabled, decay, support, eps_i)
+    base = 'agreement' if decay in ('bus', 'bus_guard') else decay
+    current_domains = {}
+    pooled = (_decay(env, y, train, valid, held, disabled, base, support, eps_i,
+                     current_domains=current_domains)
               if decay != 'off' else {})
-    if decay == 'agreement' and pooled:
-        second = _decay(env, y, train, valid, held, disabled, decay, support, eps_i, voltage=True)
+    if base == 'agreement' and pooled:
+        second = _decay(env, y, train, valid, held, disabled, base, support, eps_i, voltage=True)
         pooled = {j: (_both(a, second[j][0]), _both(b, second[j][1]),
                       dict(log, voltage_test=second[j][2]))
                   for j, (a, b, log) in pooled.items() if j in second}
+        if decay != base and pooled:
+            from .bus_decay import bus_proposals
+            domains = {j: current_domains[j] for j in pooled}
+            threshold = next(iter(pooled.values()))[2]['threshold']
+            pooled = bus_proposals(domains, env, y, train, valid, rails, groups, time,
+                                   support, decay, threshold) or pooled
     for j, original in enumerate(expressions):
         proposals = []
         if band != 'off' and rails and port:

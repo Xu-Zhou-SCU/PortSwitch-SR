@@ -1260,7 +1260,63 @@
     update();
   }
 
+  function renderBus(data) {
+    const part = find('bus39-part'), mode = find('bus39-mode'), fmt = find('bus39-fmt');
+    const control = find('bus39-ref'), area = find('bus39-list');
+    const summary = find('bus39-summary'), note = find('bus39-note');
+    function update() {
+      area.replaceChildren();
+      summary.textContent = '计数缺测或无法核对，待核验。';
+      const cv = part.value === 'cv', transfer = part.value === 'transfer';
+      control.disabled = cv;
+      if (cv) control.value = 'base';
+      note.textContent = transfer ? '仅核验了 NPC 改为 5 μs 和储能 VSC 更换门极序列。TNPC 与 ANPC 缺测。'
+        : cv ? '合并同一种子的全部外折。论文评分复现未参与外折训练。'
+        : control.value === 'paper' ? 'TNPC 对照为带拟合阈值的 GateTreeV2，其余采用手工同步规则。'
+        : '误导通与漏导通按器件计次。每个拓扑分别判定，1 至 9 次为容差内。';
+      const key = [part.value, fmt.value, mode.value, control.value].join('_');
+      const cards = [];
+      let total = 0, fp = 0, fn = 0, state = 0, fixed = 0, added = 0;
+      for (const c of transfer ? ['NPC', 'VSC'] : Object.keys(reference)) {
+        const row = data.bus39?.[key]?.[c];
+        if (!Array.isArray(row) || row.length !== 7 || !row.every(validCount)) return;
+        const [n, on, off, s, prior, fix, reg] = row, x = on + off;
+        const expected = transfer ? (c === 'NPC' ? 719982 : 899910)
+          : data.fit37?.sizes?.[cv ? 'development' : part.value]?.[c];
+        if (n !== expected || n === 0 || x > s || s > n || prior + reg > n ||
+            fix > prior || prior - fix + reg !== x) return;
+        const card = el('div', 'bus39-case');
+        const title = c === 'VSC' ? '储能 VSC' : c;
+        card.append(el('strong', '', title + ' · ' + (x === 0 ? '零错' : x < 10 ? '容差内' : '超限')));
+        const line = (label, value, warn = false) => {
+          const item = el('span', warn ? 'added' : '', label);
+          item.append(el('b', '', value));
+          card.append(item);
+        };
+        line('器件判断', samples(n));
+        line('对照 X → 本轮 X', samples(prior) + ' → ' + samples(x), x >= 10);
+        line('误导通 / 漏导通', samples(on) + ' / ' + samples(off));
+        line('修复 / 新增', samples(fix) + ' / ' + samples(reg), reg > 0);
+        line('本轮 S', samples(s));
+        cards.push(card);
+        total += n;
+        fp += on;
+        fn += off;
+        state += s;
+        fixed += fix;
+        added += reg;
+      }
+      area.append(...cards);
+      summary.textContent = samples(total) + ' 次判断中，X 错 ' + samples(fp+fn) + ' 次（误导通 ' +
+        samples(fp) + '，漏导通 ' + samples(fn) + '），S 错 ' + samples(state) +
+        ' 次。相对对照修复 X ' + samples(fixed) + ' 次，新增 ' + samples(added) + ' 次。';
+    }
+    part.onchange = mode.onchange = fmt.onchange = control.onchange = update;
+    update();
+  }
+
   function render(data) {
+    renderBus(data);
     renderOverlap(data);
     renderFits(data);
     setupIntervals(data, false, true);

@@ -1,6 +1,6 @@
 # PortSwitch-SR 桌面版
 
-[下载 Windows x64 研究预览 dev32](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev32) · [实测与限制](../docs/run37.md) · [X 与 S 错误次数](https://xu-zhou-scu.github.io/PortSwitch-SR/#fit37)
+[下载 Windows x64 研究预览 dev33](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev33) · [实测与限制](../docs/run39.md) · [X 与 S 错误次数](https://xu-zhou-scu.github.io/PortSwitch-SR/#bus39)
 
 下载 PortSwitch-SR-Windows-x64.exe，双击运行。程序未做代码签名。可在 PowerShell 运行 Get-FileHash .\PortSwitch-SR-Windows-x64.exe -Algorithm SHA256，与同一版本的 SHA256SUMS.txt 核对。原始研究轨迹不随程序分发。
 
@@ -15,7 +15,10 @@
 |---|---|---|
 | 通用布尔搜索 | 可独立运行，原来的默认选项 | 兼容原有示例与自定义数据 |
 | 端口拟合 | 四种拓扑均可独立运行，含耦合校准 | 角色置换、端点斜率和布尔搜索 |
+| 母线试验 | TNPC、NPC、ANPC 需有两路直流母线电压，可独立运行 | 续流预测可选项。只有 TNPC 的实测表达式改变 |
 | 研究拟合 | ANPC、VSC 可独立运行。TNPC、NPC 需另选可信 Python | 第 17 轮 joint 配置，种子 97 |
+
+在训练轨迹下方选择“母线试验 · TNPC”，点击“拟合模型”。也可运行 `PortSwitch-SR-Windows-x64.exe --fit-bus TNPC train.npz fit39`。若 archive.json 的 x_refinement 内有 bus_guard，表示训练选用了母线判据。无合格证据时使用原端口判据。TNPC 历史原精度留出零错，整组交叉验证仍有 2 次 X 错误。保留原始时间戳、精度与控制条件。
 
 PySR 模式会执行所选的解释器。仅使用自己信任的环境。请预先安装与本仓库相符的搜索及耦合依赖，确认 PySR 1.5.10 和 Julia 已能离线拟合。程序以隔离模式调用该环境，用自带训练代码临时写入本机训练数组，结束时清理临时目录。不会自动安装依赖。失败时查看本次目录的 search.log。每次新建输出目录。
 

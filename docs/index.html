@@ -54,10 +54,30 @@
     <noscript>请开启 JavaScript 以查看模型核验结果与项目进度。</noscript>
     <div id="notice" role="status"></div>
     <aside class="desktop">
-      <div><strong>PortSwitch-SR 桌面版</strong><span>Windows x64 · dev32 · 端口拟合可独立运行 · 标为 PySR 的研究拟合需要外部环境</span></div>
+      <div><strong>PortSwitch-SR 桌面版</strong><span>Windows x64 · dev33 · 端口拟合与母线试验可独立运行 · 标为 PySR 的研究拟合需要外部环境</span></div>
       <a href="./symmetry.html">dev15 拓扑对偶与耗时 →</a>
-      <a href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev32" target="_blank" rel="noopener noreferrer">下载与校验 ↗</a>
+      <a href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev33" target="_blank" rel="noopener noreferrer">下载与校验 ↗</a>
     </aside>
+
+    <section class="panel" id="bus39" aria-labelledby="bus39-title">
+      <div class="head">
+        <h2 id="bus39-title">母线电压能否帮助判断续流结束？</h2>
+        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run39.md">第 39 轮实验 ↗</a>
+      </div>
+      <p class="key">TNPC 的两条镜像支路共用母线电压和电流变化率。原精度下，S1 在应关断的那一拍恢复关断。其余三种拓扑的计算图不变。种子 97，S 包含 X。历史回放尚未覆盖独立新激励和闭环。</p>
+      <div class="lab-tools">
+        <label>数据 <select id="bus39-part"><option value="holdout">历史留出</option><option value="cv">整组交叉验证</option><option value="development">完整训练集回放</option><option value="transfer">迁移测试</option></select></label>
+        <label>回放 <select id="bus39-mode"><option value="one_step">单步</option><option value="feedback">状态递推</option></select></label>
+        <label>精度 <select id="bus39-fmt"><option value="nominal">原精度</option><option value="fp16">半精度</option><option value="fp32">单精度</option><option value="sig4">四位有效数字</option><option value="current32">电流单精度</option><option value="voltage32">电压单精度</option></select></label>
+        <label>对照 <select id="bus39-ref"><option value="base">第 37 轮端口拟合</option><option value="paper">论文评分复现</option></select></label>
+        <a class="study" href="run39.csv" download>各种子明细 CSV ↓</a>
+      </div>
+      <div aria-live="polite">
+        <p class="key" id="bus39-summary">读取中…</p>
+        <div id="bus39-list"></div>
+      </div>
+      <p class="key" id="bus39-note"></p>
+    </section>
 
     <section class="panel" id="audit38" aria-labelledby="audit38-title">
       <div class="head">
