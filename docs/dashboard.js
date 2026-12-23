@@ -1317,6 +1317,7 @@
 
   function renderSeries(data, id) {
     const pick = name => find(id + '-' + name);
+    const complement = id === 'complement42';
     const slew = id === 'slew41';
     const part = pick('part'), ref = pick('ref'), mode = pick('mode'), fmt = pick('fmt');
     const area = pick('list'), summary = pick('summary');
@@ -1326,10 +1327,11 @@
       const cv = part.value === 'cv';
       ref.disabled = !slew && cv;
       ref.querySelector('option[value="paper"]').disabled = cv;
-      if (cv && (ref.disabled || ref.value === 'paper')) ref.value = slew ? 'dual' : 'base';
+      if (cv && (ref.disabled || ref.value === 'paper')) ref.value = complement ? 'slew' : slew ? 'dual' : 'base';
       const transfer = part.value === 'transfer';
       const names = transfer ? ['NPC', 'VSC'] : Object.keys(reference);
       pick('note').textContent = transfer ? 'NPC 改为 5 μs，储能 VSC 更换门极序列。另两种拓扑缺测。'
+        : cv && complement ? '开发数据整组交叉验证。ANPC 三个种子的原精度 S 均从 33 次降至 2 次。储能 VSC 沿用上轮模型。'
         : cv ? '交叉验证属于开发实验。不同种子分列在 CSV 中。其余拓扑没有满足条件的器件对，保留原表达式。'
         : ref.value === 'paper' ? 'TNPC 的论文评分复现为 GateTreeV2。其他拓扑采用本地手工同步规则。'
         : '判定 X 时逐拓扑检查完整回放，1 至 9 次为容差内。独立激励和闭环验证仍待完成。';
@@ -1339,7 +1341,8 @@
       for (const name of names) {
         const row = data[id]?.[key]?.[name];
         const prior = data.bus39?.[[part.value, fmt.value, mode.value, 'base'].join('_')]?.[name];
-        const last = data.series40?.[[part.value, fmt.value, mode.value, 'base'].join('_')]?.[name];
+        const last = complement ? data.slew41?.[[part.value, fmt.value, mode.value, 'dual'].join('_')]?.[name]
+          : data.series40?.[[part.value, fmt.value, mode.value, 'base'].join('_')]?.[name];
         if (!Array.isArray(prior) || prior.length !== 7 || !prior.every(validCount) ||
             !Array.isArray(row) || row.length !== 11 || !row.every(validCount)) return;
         const [size, on, off, x0, fix, reg, s0, s, sf, sa, changes] = row;
@@ -1348,7 +1351,7 @@
             fix > x0 || sf > s0 || x0 + reg > size || s0 + sa > size ||
             x0 - fix + reg !== x || s0 - sf + sa !== s || changes < sf + sa || changes > size ||
             (ref.value === 'base' && (x0 !== prior[1] + prior[2] || s0 !== prior[3]))) return;
-        if (ref.value === 'dual' && (!Array.isArray(last) || last.length !== 11 ||
+        if ((ref.value === 'dual' || ref.value === 'slew') && (!Array.isArray(last) || last.length !== 11 ||
             !last.every(validCount) || last[0] !== size || last[1] + last[2] !== x0 || last[7] !== s0)) return;
         const card = el('div', 'series40-row');
         const col = (label, value) => {
@@ -1378,6 +1381,7 @@
   }
 
   function render(data) {
+    renderSeries(data, 'complement42');
     renderSeries(data, 'slew41');
     renderSeries(data, 'series40');
     renderBus(data);

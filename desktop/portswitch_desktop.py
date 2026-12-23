@@ -91,7 +91,7 @@ def fit_model(data, folder):
 
 def fit_options(name, kind):
     """Only read search settings. No fitted expressions or evaluation input."""
-    if name not in BUNDLES or name in EXPERIMENTS or kind not in ('ports', 'research', 'bus', 'series', 'slew'):
+    if name not in BUNDLES or name in EXPERIMENTS or kind not in ('ports', 'research', 'bus', 'series', 'slew', 'complement'):
         raise ValueError('请选择四种标准拓扑之一和有效的拟合方式。')
     root = Path(sys._MEIPASS) if getattr(sys, 'frozen', False) else Path(__file__).resolve().parents[1]
     prefix, method = ('series_current', 'joint') if kind == 'research' else ('support36', 'share')
@@ -99,14 +99,16 @@ def fit_options(name, kind):
     options = {**plan['common'], **plan['methods'][method], 'seed': 97}
     if kind != 'research':
         options['iterations'] = 0
-    if kind in ('bus', 'series', 'slew'):
+    if kind in ('bus', 'series', 'slew', 'complement'):
         if len(options.get('x_rails') or []) != 2:
-            raise ValueError('母线、对偶与端口增量试验需要两路直流母线电压。')
+            raise ValueError('母线、对偶、端口增量与互补门极试验需要两路直流母线电压。')
         options['x_decay'] = 'bus_guard'
     if kind == 'series':
         options['path_pairs'] = 'series_rails'
     if kind == 'slew':
         options['path_pairs'] = 'series_port'
+    if kind == 'complement':
+        options['path_pairs'] = 'held_port'
     return options
 
 
@@ -742,11 +744,11 @@ class Desktop:
             for name in BUNDLES if name not in EXPERIMENTS]
         dual_rail = [name for name in BUNDLES if name not in EXPERIMENTS
                      and len(fit_options(name, 'ports').get('x_rails') or []) == 2]
-        self.fit_modes.extend((kind, name) for kind in ('bus', 'series', 'slew') for name in dual_rail)
+        self.fit_modes.extend((kind, name) for kind in ('bus', 'series', 'slew', 'complement') for name in dual_rail)
         choices = ['通用布尔搜索']
         for kind, name in self.fit_modes[1:]:
             title_text = {'ports': '端口拟合', 'research': '研究拟合',
-                          'bus': '母线试验', 'series': '对偶试验', 'slew': '端口增量'}[kind]
+                          'bus': '母线试验', 'series': '对偶试验', 'slew': '端口增量', 'complement': '互补门极'}[kind]
             suffix = '  ·  PySR' if fit_options(name, kind)['iterations'] else ''
             choices.append(f'{title_text}  ·  {name}{suffix}')
         self.fit_choice = ttk.Combobox(menu, state='readonly', values=choices, font=font(13))
@@ -1150,7 +1152,7 @@ class Desktop:
             '训练轨迹下方选择搜索方式。端口拟合、研究拟合和母线试验需匹配拓扑、列序与时间戳。'
             '母线试验使用两拍直流电压修正续流，证据不足时沿用端口拟合。'
             '对偶试验为共用门极指令的反向串联器件搜索电流路径。'
-            '端口增量试验按训练电流的典型变化量判断能否外推。'
+            '端口增量试验按训练电流的典型变化量判断能否外推。互补门极试验将开启沿与保持段分开，用镜像端口电流区分通路。'
             '标为 PySR 的选项需指定已配置 PySR 和 Julia 的可信 Python，其余方式可独立运行。'
             '拟合后须用留出录波评估，accuracy.csv 保存 X 和 S 的错误次数及准确率。\n\n'
             '导出保留原版 export、精简版 compact 和布尔共享版 factored。NPC 与 NPC-890 另附端点复训实验 endpoints/model.c，可导入同目录 model.json 评估。仅限原控制、原精度、10 μs。通过四阶段等价核验时额外生成 loop/model.c。内置模型另有离线对偶报告 roles.html。若布尔对偶化简后算子数减少，还会生成 dual/model.c。对称核验使用训练轨迹，需包含电气量、端口、母线及完整历史。内置模型仅限对应步长与原控制条件，'
@@ -1279,6 +1281,7 @@ def main():
     options.add_argument('--refine-mirror', nargs=3, metavar=('NAME', 'TRAIN', 'NEW_FOLDER'))
     options.add_argument('--fit-ports', nargs=3, metavar=('NAME', 'TRAIN', 'NEW_FOLDER'))
     options.add_argument('--fit-bus', nargs=3, metavar=('NAME', 'TRAIN', 'NEW_FOLDER'))
+    options.add_argument('--fit-complement', nargs=3, metavar=('NAME', 'TRAIN', 'NEW_FOLDER'))
     options.add_argument('--fit-slew', nargs=3, metavar=('NAME', 'TRAIN', 'NEW_FOLDER'))
     options.add_argument('--fit-series', nargs=3, metavar=('NAME', 'TRAIN', 'NEW_FOLDER'))
     options.add_argument('--fit-research', nargs=3, metavar=('NAME', 'TRAIN', 'NEW_FOLDER'))
@@ -1287,7 +1290,7 @@ def main():
     args = parser.parse_args()
     if args.python and not args.fit_research:
         parser.error('--python is only used with --fit-research')
-    profiles = {kind: getattr(args, 'fit_'+kind) for kind in ('ports', 'research', 'bus', 'series', 'slew')}
+    profiles = {kind: getattr(args, 'fit_'+kind) for kind in ('ports', 'research', 'bus', 'series', 'slew', 'complement')}
     selected = [key for key, value in profiles.items() if value]
     if selected:
         kind, = selected

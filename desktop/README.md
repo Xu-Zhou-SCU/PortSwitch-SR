@@ -1,8 +1,19 @@
 # PortSwitch-SR 桌面版
 
-[下载 Windows x64 研究预览 dev35](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev35) · [实测与限制](../docs/run41.md) · [X 与 S 错误次数](https://xu-zhou-scu.github.io/PortSwitch-SR/#slew41) · [上版 dev34](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev34)
+[下载 Windows x64 研究预览 dev36](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev36) · [实测与限制](../docs/run42.md) · [X 与 S 错误次数](https://xu-zhou-scu.github.io/PortSwitch-SR/#complement42) · [上版 dev35](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev35)
 
 下载 PortSwitch-SR-Windows-x64.exe，双击运行。程序未做代码签名。可在 PowerShell 运行 Get-FileHash .\PortSwitch-SR-Windows-x64.exe -Algorithm SHA256，与同一版本的 SHA256SUMS.txt 核对。原始研究轨迹不随程序分发。
+
+## 互补门极试验
+
+选择“互补门极 · ANPC”，载入训练轨迹后点击“拟合模型”，再另选评估轨迹。该模式可离线运行。命令行使用新的输出目录。
+
+```powershell
+.\PortSwitch-SR-Windows-x64.exe --fit-complement ANPC train.npz complement-fit
+.\PortSwitch-SR-Windows-x64.exe --evaluate-fit complement-fit/model.json test.npz complement-eval
+```
+
+查看训练结果 archive.json 中的 path_pairs。当前数据只在 ANPC 识别出符合条件的互补器件对。TNPC 保留上一轮的反向串联判据，NPC 保留原路径。储能 VSC 使用“端口拟合”。该实验不会替换内置模型。
 
 ## 端口增量试验
 

@@ -2,6 +2,12 @@
 
 本版本只处理 PortSwitch-SR。目标是让不同换流器共用一套符号回归程序。拓扑差异由输入列、门极配置和对称置换描述，各自得到一组显式表达式。论文中的历史模型和本仓库中新训练的模型需要分别评价。
 
+## 第 42 轮 · 互补门极与导通路径
+
+[下载 Windows dev36](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev36) · [查看错误次数](https://xu-zhou-scu.github.io/PortSwitch-SR/#complement42) · [手工对照与适用范围](docs/run42.md)
+
+在桌面版选择“互补门极 · ANPC”，用自己的训练轨迹拟合，另选轨迹评估。程序从已声明的对称关系中寻找互补器件对，在门极刚开启时和持续使能时分别判断路径。ANPC 原精度历史留出 X 零错，S 从 9 次降至 1 次。修复的 8 次都是手工规则判对而旧公式误判的情况。四种拓扑原精度历史 X 共错 8 次，S 单步错 18 次、递推错 20 次。已有模式和内置模型保留。历史数据用于回归检查，新激励与闭环尚待验证。
+
 ## 第 41 轮 · 端口电流增量
 
 [下载 Windows dev35](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev35) · [查看错误次数](https://xu-zhou-scu.github.io/PortSwitch-SR/#slew41) · [电流过零与历史回放](docs/run41.md)

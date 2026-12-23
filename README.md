@@ -4,7 +4,9 @@
 
 Discover explicit converter switching rules from recorded port responses. This research preview provides a shared Python trainer, a PySR backend, four newly fitted models and portable scalar kernels. The same search code handles different numbers of gates and switch groups. Each fit learns its own expressions.
 
-## [Download the Windows x64 application](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev35)
+## [Download the Windows x64 application](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev36)
+
+**[Preview dev36 · Run 42](docs/run42.md)** adds the offline **互补门极 · ANPC** fit. Complementary gates share a signed port current with separate decisions for rising and held commands. ANPC state errors fell from 33 to 2 in grouped development validation and from 9 to 1 on the historical holdout. Conduction errors stayed at zero for ANPC at the original precision. The ANPC graph grew by 14 operators. Across all four historical holdouts the learned and local hand-derived rules still share seven false turn-ons and one missed turn-on. Independent excitation and closed-loop validation remain open. [Compare counts](https://xu-zhou-scu.github.io/PortSwitch-SR/#complement42) · [Counts by seed](docs/run42.csv) · [Previous executable](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev35)
 
 **[Preview dev35 · Run 41](docs/run41.md)** adds **端口增量 · TNPC**. The fit learns a limit on the change in port current from training samples. TNPC recorded zero X and S errors on the original-precision historical holdout, fixing eight state errors from dev34. Grouped development validation still has two false turn-ons. The shared graph shrank by six operators, with no measured speedup. New excitation and closed-loop validation are pending. [Compare counts](https://xu-zhou-scu.github.io/PortSwitch-SR/#slew41) · [Counts by seed](docs/run41.csv) · [Previous executable](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev34)
 

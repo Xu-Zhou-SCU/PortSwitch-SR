@@ -32,7 +32,11 @@ class DesktopProfiles(unittest.TestCase):
                                  dict(portable, x_decay="bus_guard", path_pairs="series_rails"))
                 self.assertEqual(self.app.fit_options(name, "slew"),
                                  dict(portable, x_decay="bus_guard", path_pairs="series_port"))
+                self.assertEqual(self.app.fit_options(name, "complement"),
+                                 dict(portable, x_decay="bus_guard", path_pairs="held_port"))
             else:
+                with self.assertRaises(ValueError):
+                    self.app.fit_options(name, "complement")
                 with self.assertRaises(ValueError):
                     self.app.fit_options(name, "bus")
                 with self.assertRaises(ValueError):
