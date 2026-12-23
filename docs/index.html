@@ -57,6 +57,27 @@
       <div><strong>独立搜索版 · Windows x64</strong><span>无内置模型 · 解压并双击运行 · 自动搜索、冻结与公式导出</span></div>
       <a href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/download/v0.2.0-dev36-search1/PortSwitch-SR-Search-x64.zip">下载免安装版 ZIP ↓</a>
     </aside>
+    <section class="panel" id="crossing44" aria-labelledby="crossing44-title">
+      <div class="head">
+        <h2 id="crossing44-title">NPC 过零误判发生在哪一拍？</h2>
+        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run44.md">第 44 轮分析 ↗</a>
+      </div>
+      <p class="key">冻结 10 μs 模型后，在 5 μs 录波上，手工规则判对、软件单步判错的 4,831 次中，<strong>1,227 次在电流过零外推时从正确变为错误。</strong> 其中误导通 1,224 次，漏导通 3 次。状态递推也有这 1,227 次错误。</p>
+      <div class="series40-row">
+        <div><small>涉及仿真时刻</small><strong>1,224</strong></div>
+        <div><small>本拍门极变化</small><strong>0</strong></div>
+        <div><small>上拍门极变化</small><strong>1,221</strong></div>
+        <div><small>外推方向与录波相反</small><strong>1,224</strong></div>
+        <div><small>涉及器件</small><strong>S5 / S6</strong></div>
+      </div>
+      <p class="key">程序检查了本拍门极是否保持，却把门极切换前后的电流当成同一段趋势。电流骤降后仍保持原方向，线性外推却预测了反向。3 个时刻同时判错两个器件，所以错误次数多于时刻数。</p>
+      <details class="key">
+        <summary>查看三种种子独立复现与镜像训练结果</summary>
+        <p>四种拓扑分别用种子 97、5471、5669 从空目录重新搜索。12 次均复现各自的公式、运算图、代码和预测。三种种子执行同一确定性算法。</p>
+        <p>在开发集按完整工况交叉验证，加入镜像轨迹后，TNPC 的 X 从 2 次增至 9 次，NPC 从 1 次增至 13 次，储能 VSC 从 0 次增至 15 次。ANPC 的 X 保持零错，S 从 2 次增至 25 次。保留原版。</p>
+        <a class="study" href="run44.csv" download>分种子与精度下载计数表 ↓</a>
+      </details>
+    </section>
     <section class="panel" id="reproduce43" aria-labelledby="reproduce43-title">
       <div class="head">
         <h2 id="reproduce43-title">独立复现与跨步长验证</h2>

@@ -111,8 +111,13 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
         x_series_trial='off', x_coupled='off', x_reconstruct=False, x_persistence='off',
         x_underflow='off', dual_atoms=False, relative_rates='off', role_pool='off',
         prune_roles='off', path_pairs='off', vi_order='off', link_modes='off', quant_roles='off',
-        zero_guard='off', port_share='off', port_direction='off'):
+        zero_guard='off', port_share='off', port_direction='off', mirror_training=False):
     """Fit only training traces, reserving chronological windows for validation."""
+    if type(mirror_training) is not bool:
+        raise ValueError("mirror_training must be a boolean")
+    if mirror_training:
+        from .mirror import augment
+        data = augment(data, symmetries)
     if min(steps, iterations, residual_steps) < 0 or width < 1 or max_depth < 8:
         raise ValueError("Invalid search budget")
     if type(regression_cost) is not int or regression_cost < 1 or type(gap) is not int or gap < 0:
@@ -495,4 +500,7 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
     if port_share != 'off':
         model['search']['port_share'] = port_share
         report['port_share'] = dict(mode=port_share, balances=laws, atoms=len(extras))
+    if mirror_training:
+        model['search']['mirror_training'] = True
+        report['mirror_training'] = dict(original_rows=len(data.X)//2, total_rows=len(data.X))
     return model, report

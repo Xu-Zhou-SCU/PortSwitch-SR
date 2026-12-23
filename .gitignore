@@ -15,6 +15,7 @@ runs/
 !docs/run40.csv
 !docs/run41.csv
 !docs/run42.csv
+!docs/run44.csv
 !examples/*.csv
 !models/**/rules.csv
 .env*

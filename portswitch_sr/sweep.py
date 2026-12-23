@@ -68,7 +68,7 @@ def _validate_config(data, cfg):
         if key in cfg and (type(cfg[key]) is not int or cfg[key] < lower):
             raise ValueError(f'{key} must be an integer >= {lower}')
     for key in ('tune', 'voltage_margin', 'edge_sampling', 'diverse', 'x_blocked', 'x_limited', 'x_crossing',
-                'x_reconstruct', 'dual_atoms'):
+                'x_reconstruct', 'dual_atoms', 'mirror_training'):
         if key in cfg and type(cfg[key]) is not bool:
             raise ValueError(f'{key} must be a boolean')
     if cfg.get('x_limited') and not cfg.get('x_blocked'):
@@ -145,6 +145,9 @@ def _validate_config(data, cfg):
                     or not all(isinstance(v, str) for v in spec.get('ports', {}).values())):
                 raise ValueError('Invalid channel or port permutation')
             permute(data.names, spec, len(data.channels))
+        if cfg.get('mirror_training'):
+            from .mirror import reversal
+            reversal(data.names, data.channels, transforms)
     except (TypeError, IndexError) as exc:
         raise ValueError(f'Invalid terminals or symmetries: {exc}') from exc
 
