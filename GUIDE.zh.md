@@ -2,6 +2,12 @@
 
 本版本只处理 PortSwitch-SR。目标是让不同换流器共用一套符号回归程序。拓扑差异由输入列、门极配置和对称置换描述，各自得到一组显式表达式。论文中的历史模型和本仓库中新训练的模型需要分别评价。
 
+## 无内置模型的独立搜索版
+
+[下载 Windows x64 免安装包](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/download/v0.2.0-dev36-search1/PortSwitch-SR-Search-x64.zip) · [第 43 轮验证与使用说明](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run43.md)
+
+解压整个目录后双击 PortSwitch-SR-Search-x64.exe。选择训练轨迹即可自动识别输入格式、拟合和导出。评估时选冻结目录。跨步长验证要求用不同步长生成的真实录波。NPC 从 10 μs 迁移到 5 μs 的 X 错 5,307 次，其他三种拓扑缺测。原有桌面版与内置候选仍可单独使用。
+
 ## 第 42 轮 · 互补门极与导通路径
 
 [下载 Windows dev36](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev36) · [查看错误次数](https://xu-zhou-scu.github.io/PortSwitch-SR/#complement42) · [手工对照与适用范围](docs/run42.md)

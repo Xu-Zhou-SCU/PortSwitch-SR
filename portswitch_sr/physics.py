@@ -265,34 +265,30 @@ def recursive_replay(model, data):
 
 def recursive_predictions(model, data):
     """Sequential path-state feedback, still using recorded electrical histories."""
-    import importlib.util
-    from tempfile import TemporaryDirectory
-    from pathlib import Path
-    from .export import export
+    from .export import _graph, _python
     if model['inputs'] != data.names or model['channels'] != data.channels:
         raise ValueError("Input or output schema mismatch")
-    # Only load the checked numeric kernel we just generated in a new directory.
-    with TemporaryDirectory() as temp:
-        kernel = export(model, Path(temp)) / "model.py"
-        spec = importlib.util.spec_from_file_location("_portswitch_step", kernel)
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        step = module.step
-        slots = []
-        for pos, name in enumerate(data.names):
-            match = re.fullmatch(r's([1-9]\d*)_prev(\d*)', name)
-            if match:
-                j = int(match[1])-1
-                if j >= len(data.channels):
-                    raise ValueError("State history refers to an unknown channel")
-                slots.append((pos, j, int(match[2] or 1)))
-        out = np.empty_like(data.y)
-        for k, row in enumerate(data.X):
-            x = row.copy()
-            if k == 0 or data.group[k] != data.group[k-1]:
-                start = k
-            for position, j, lag in slots:
-                if k-start >= lag:
-                    x[position] = out[k-lag, j]
-            out[k] = step(x)
+    # _graph validates the grammar and replaces all identifiers with indices.
+    # Compile the same scalar function as model.py without requiring temp files.
+    namespace = {}
+    source = _python(len(data.names), *_graph(model))
+    exec(compile(source, "<portswitch-step>", "exec"), namespace)
+    step = namespace["step"]
+    slots = []
+    for pos, name in enumerate(data.names):
+        match = re.fullmatch(r's([1-9]\d*)_prev(\d*)', name)
+        if match:
+            j = int(match[1])-1
+            if j >= len(data.channels):
+                raise ValueError("State history refers to an unknown channel")
+            slots.append((pos, j, int(match[2] or 1)))
+    out = np.empty_like(data.y)
+    for k, row in enumerate(data.X):
+        x = row.copy()
+        if k == 0 or data.group[k] != data.group[k-1]:
+            start = k
+        for position, j, lag in slots:
+            if k-start >= lag:
+                x[position] = out[k-lag, j]
+        out[k] = step(x)
     return out

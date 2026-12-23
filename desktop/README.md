@@ -4,6 +4,12 @@
 
 下载 PortSwitch-SR-Windows-x64.exe，双击运行。程序未做代码签名。可在 PowerShell 运行 Get-FileHash .\PortSwitch-SR-Windows-x64.exe -Algorithm SHA256，与同一版本的 SHA256SUMS.txt 核对。原始研究轨迹不随程序分发。
 
+## 无内置模型的独立搜索版
+
+[下载 Windows x64 免安装包](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/download/v0.2.0-dev36-search1/PortSwitch-SR-Search-x64.zip) · [第 43 轮验证与使用说明](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run43.md)
+
+解压整个目录后双击 PortSwitch-SR-Search-x64.exe。选择训练轨迹即可自动识别输入格式、拟合和导出。评估时选冻结目录。跨步长验证要求用不同步长生成的真实录波。NPC 从 10 μs 迁移到 5 μs 的 X 错 5,307 次，其他三种拓扑缺测。原有桌面版与内置候选仍可单独使用。
+
 ## 互补门极试验
 
 选择“互补门极 · ANPC”，载入训练轨迹后点击“拟合模型”，再另选评估轨迹。该模式可离线运行。命令行使用新的输出目录。

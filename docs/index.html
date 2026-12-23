@@ -54,6 +54,33 @@
     <noscript>请开启 JavaScript 以查看模型核验结果与项目进度。</noscript>
     <div id="notice" role="status"></div>
     <aside class="desktop">
+      <div><strong>独立搜索版 · Windows x64</strong><span>无内置模型 · 解压并双击运行 · 自动搜索、冻结与公式导出</span></div>
+      <a href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/download/v0.2.0-dev36-search1/PortSwitch-SR-Search-x64.zip">下载免安装版 ZIP ↓</a>
+    </aside>
+    <section class="panel" id="reproduce43" aria-labelledby="reproduce43-title">
+      <div class="head">
+        <h2 id="reproduce43-title">独立复现与跨步长验证</h2>
+        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run43.md">第 43 轮实验 ↗</a>
+      </div>
+      <p class="key"><strong>4 / 4 套公式一致。</strong> 在未授予网络权限的 Windows 隔离环境中，程序从训练 NPZ 识别拓扑，使用预先确定的物理算子、配置与种子 97。搜索期间无人干预。每种拓扑的 11 个文件都与独立源码运行一致。</p>
+      <div class="series40-row">
+        <div><small>真实跨步长</small><strong>NPC</strong></div>
+        <div><small>步长（μs）</small><strong>10 → 5</strong></div>
+        <div><small>误导通 / 漏导通</small><strong>2,266 / 3,041</strong></div>
+        <div><small>X 错误 · 超限</small><strong>5,307</strong></div>
+        <div><small>S 错误</small><strong>6,058</strong></div>
+      </div>
+      <p class="key">每种回放共 719,982 次判断。种子 97、5471、5669 单独拟合，目标步长不重训。单步与状态递推计数相同。TNPC、ANPC、储能 VSC 均缺第二步长录波，跨步长待验证。</p>
+      <details class="key">
+        <summary>查看抽样压力测试 · 与真实变步长仿真分列</summary>
+        <p>从原轨迹按间隔取样并重建各拍历史。每格为 X 错误次数，单步和递推相同。抽样不能替代重新仿真。</p>
+        <p>两倍间隔　TNPC 28，NPC 56，ANPC 0，储能 VSC 39。</p>
+        <p>四倍间隔　TNPC 62，NPC 99，ANPC 0，储能 VSC 4。</p>
+      </details>
+      <p class="key"><a class="study" href="run43.json" download>下载逐种子计数与公式文件校验值 ↓</a></p>
+    </section>
+
+    <aside class="desktop">
       <div><strong>PortSwitch-SR 桌面版</strong><span>Windows x64 · dev36 · 互补门极试验可独立运行 · 标为 PySR 的研究拟合需要外部环境</span></div>
       <a href="./symmetry.html">dev15 拓扑对偶与耗时 →</a>
       <a href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev36" target="_blank" rel="noopener noreferrer">下载与校验 ↗</a>

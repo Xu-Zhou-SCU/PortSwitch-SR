@@ -1,0 +1,50 @@
+"""Build a model-free Windows x64 search executable in a new directory."""
+import argparse
+from hashlib import sha256
+from importlib import metadata
+import json
+from pathlib import Path
+import platform
+import subprocess
+import sys
+
+
+def main():
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument('output', type=Path)
+    args = cli.parse_args()
+    if sys.platform != 'win32' or platform.machine().lower() not in ('amd64', 'x86_64'):
+        cli.error('Use x64 Python on Windows x64')
+    here = Path(__file__).resolve().parent
+    src = here.parent
+    out = args.output.resolve()
+    out.mkdir(parents=True, exist_ok=False)
+    stem = 'PortSwitch-SR-Search-x64'
+    app = out/stem/(stem+'.exe')
+    notices = out/'NOTICES.txt'
+    base = Path(sys.base_prefix)
+    sources = [('PortSwitch-SR', src/'LICENSE'), ('Python', base/'LICENSE.txt')]
+    sources.extend(('Tcl/Tk', p) for p in sorted((base/'tcl').glob('*/license.terms')))
+    for name in ('numpy', 'pyinstaller', 'scipy'):
+        dist = metadata.distribution(name)
+        for f in dist.files:
+            if '.dist-info/licenses/' in str(f) or (name == 'scipy' and 'LICENSE' in f.name):
+                sources.append((name+' '+dist.version+' '+str(f), Path(dist.locate_file(f))))
+    with notices.open('x', encoding='utf8') as handle:
+        for label, p in sources:
+            handle.write(label+'\n\n'+p.read_text(encoding='utf-8-sig')+'\n\n')
+    configs = []
+    for name in ('tnpc', 'npc', 'anpc', 'vsc'):
+        configs.extend(['--add-data', str(src/'examples'/f'support36_{name}.json')+':examples'])
+    subprocess.run([sys.executable, '-m', 'PyInstaller', '--onedir', '--windowed',
+                    '--noupx', '--name', stem, '--paths', str(src), '--distpath', str(out),
+                    '--specpath', str(out), '--workpath', str(out/'build'),
+                    '--exclude-module', 'pysr', '--exclude-module', 'juliacall',
+                    '--add-data', str(notices)+':.', *configs, str(here/'reproduce.py')],
+                   cwd=src, check=True)
+    with (out/'SHA256SUMS.txt').open('x', encoding='ascii') as f:
+        f.write(sha256(app.read_bytes()).hexdigest()+'  '+app.name+'\n')
+
+
+if __name__ == '__main__':
+    main()
