@@ -2,6 +2,12 @@
 
 本版本只处理 PortSwitch-SR。目标是让不同换流器共用一套符号回归程序。拓扑差异由输入列、门极配置和对称置换描述，各自得到一组显式表达式。论文中的历史模型和本仓库中新训练的模型需要分别评价。
 
+## 第 41 轮 · 端口电流增量
+
+[下载 Windows dev35](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev35) · [查看错误次数](https://xu-zhou-scu.github.io/PortSwitch-SR/#slew41) · [电流过零与历史回放](docs/run41.md)
+
+选择“端口增量 · TNPC”训练，用电流增量的典型幅值判断能否外推。原精度历史留出上轮新增的 8 次路径错误已消除，TNPC 的 X、S 均零错。整组开发复验仍有同一拍的 2 次误导通。其他三种拓扑原精度历史 X 各错 NPC 3 次、ANPC 0 次、储能 VSC 5 次。新工况与闭环验证尚待完成。之前的拟合入口和内置模型都保留。
+
 ## 第 40 轮 · 对偶支路的电流方向
 
 [下载 Windows dev34](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev34) · [逐项计数](https://xu-zhou-scu.github.io/PortSwitch-SR/#series40) · [手工判据和错因](docs/run40.md)

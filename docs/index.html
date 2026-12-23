@@ -54,10 +54,31 @@
     <noscript>请开启 JavaScript 以查看模型核验结果与项目进度。</noscript>
     <div id="notice" role="status"></div>
     <aside class="desktop">
-      <div><strong>PortSwitch-SR 桌面版</strong><span>Windows x64 · dev34 · 对偶试验可独立运行 · 标为 PySR 的研究拟合需要外部环境</span></div>
+      <div><strong>PortSwitch-SR 桌面版</strong><span>Windows x64 · dev35 · 端口增量试验可独立运行 · 标为 PySR 的研究拟合需要外部环境</span></div>
       <a href="./symmetry.html">dev15 拓扑对偶与耗时 →</a>
-      <a href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev34" target="_blank" rel="noopener noreferrer">下载与校验 ↗</a>
+      <a href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev35" target="_blank" rel="noopener noreferrer">下载与校验 ↗</a>
     </aside>
+
+    <section class="panel" id="slew41" aria-labelledby="slew41-title">
+      <div class="head">
+        <h2 id="slew41-title">电流过零时，何时可信任外推方向？</h2>
+        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run41.md">第 41 轮实验 ↗</a>
+      </div>
+      <p class="key"><strong>TNPC 历史留出修复 8 次路径错误。</strong> 在门极持续使能时，用训练数据中端口电流变化量的中位数判断是否采用外推方向。原精度下，TNPC 整组交叉验证保持 X、S 各错 2 次，历史留出均为零错。</p>
+      <p class="key">下表按种子 97 统计，S 已包含 X。默认对照为上轮对偶试验。可切换至第 39 轮母线试验，查看跨压降外折消除的 1,998 次路径错误。</p>
+      <div class="lab-tools">
+        <label>数据 <select id="slew41-part"><option value="cv">整组交叉验证</option><option value="holdout" selected>历史留出</option><option value="development">完整训练集回放</option><option value="transfer">迁移测试</option></select></label>
+        <label>回放 <select id="slew41-mode"><option value="one_step">单步</option><option value="feedback">状态递推</option></select></label>
+        <label>精度 <select id="slew41-fmt"><option value="nominal">原精度</option><option value="fp16">半精度</option><option value="fp32">单精度</option><option value="sig4">四位有效数字</option><option value="current32">电流单精度</option><option value="voltage32">电压单精度</option></select></label>
+        <label>对照 <select id="slew41-ref"><option value="dual">第 40 轮对偶试验</option><option value="base">第 39 轮母线试验</option><option value="paper">论文评分复现</option></select></label>
+        <a class="study" href="run41.csv" download>逐种子错误次数 CSV ↓</a>
+      </div>
+      <div aria-live="polite">
+        <p class="key" id="slew41-summary">读取中…</p>
+        <div id="slew41-list"></div>
+      </div>
+      <p class="key" id="slew41-note"></p>
+    </section>
 
     <section class="panel" id="series40" aria-labelledby="series40-title">
       <div class="head">

@@ -1,8 +1,19 @@
 # PortSwitch-SR 桌面版
 
-[下载 Windows x64 研究预览 dev34](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev34) · [实测与限制](../docs/run40.md) · [X 与 S 错误次数](https://xu-zhou-scu.github.io/PortSwitch-SR/#series40) · [上版 dev33](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev33)
+[下载 Windows x64 研究预览 dev35](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev35) · [实测与限制](../docs/run41.md) · [X 与 S 错误次数](https://xu-zhou-scu.github.io/PortSwitch-SR/#slew41) · [上版 dev34](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev34)
 
 下载 PortSwitch-SR-Windows-x64.exe，双击运行。程序未做代码签名。可在 PowerShell 运行 Get-FileHash .\PortSwitch-SR-Windows-x64.exe -Algorithm SHA256，与同一版本的 SHA256SUMS.txt 核对。原始研究轨迹不随程序分发。
+
+## 端口增量试验
+
+在训练轨迹下方选“端口增量 · TNPC”，点“拟合模型”，再选择独立评估轨迹。此模式可离线运行。它从训练样本估计电流变化量的中位数，修复了第 40 轮历史留出中 8 次路径错误。使用新的结果目录。命令行示例如下。
+
+```powershell
+.\PortSwitch-SR-Windows-x64.exe --fit-slew TNPC train.npz slew-fit
+.\PortSwitch-SR-Windows-x64.exe --evaluate-fit slew-fit/model.json test.npz slew-eval
+```
+
+此入口支持 TNPC、NPC 和 ANPC。当前数据只有 TNPC 找到合格器件对。储能 VSC 请选“端口拟合”。可在训练结果的 archive.json 中查看 path_pairs 记录。原有模式和内置模型均可继续使用。
 
 ## 对偶试验
 

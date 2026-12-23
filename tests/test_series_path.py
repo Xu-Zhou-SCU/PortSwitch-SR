@@ -78,6 +78,35 @@ class SharedPathTests(unittest.TestCase):
         self.y[-1] = [2, 1]
         self.assertEqual(self.proposals(), ({}, []))
 
+    def test_slew_fit_uses_held_training_samples_only(self):
+        e = self.env
+        for start in (0, 8):
+            e['io_prev'][start:start+4] = [-1., 1., -1., 1.]
+            e['io_prev2'][start:start+4] = 0.
+        e['io_prev2'][8:12] = -10*e['io_prev'][8:12]
+        for mode, expected in [('series_branch', 1.), ('series_port', 1.)]:
+            rules, audit = self.proposals(mode)
+            self.assertEqual(audit[0]['slew_limit'], expected)
+            self.assertEqual(audit[0]['slew_samples'], 4)
+            for key, expr in rules.items():
+                np.testing.assert_array_equal(evaluate(expr, e), self.y[:, key[0]] == 2)
+        e['io_prev2'][:4] = e['io_prev'][:4]
+        self.assertEqual(self.proposals('series_port'), ({}, []))
+
+    def test_crossing_and_abrupt_step(self):
+        from portswitch_sr.series_path import _path
+
+        expr = _path(1, 2, 'io_prev', ['upper_prev', 'lower_prev'], True, True, ('port', 1.))
+        e = {key: value[:6] for key, value in self.env.items()}
+        e['G1_prev'] = e['G2_prev'] = np.ones(6)
+        e['io_prev'] = np.array([-.1, -.1, -.5, -.0, .1, -.1])
+        e['io_prev2'] = np.array([-.4, -2., -1., 0., .4, -1.1])
+        expected = [False, True, True, True, True, False]
+        np.testing.assert_array_equal(evaluate(expr, e), expected)
+        for name in ('io_prev', 'io_prev2'):
+            e[name] = -e[name]
+        np.testing.assert_array_equal(evaluate(expr, e), np.logical_not(expected))
+
     def test_unsigned_port_abstains(self):
         self.spec['reverse'] = []
         self.assertEqual(self.proposals(), ({}, []))

@@ -1315,27 +1315,31 @@
     update();
   }
 
-  function renderSeries(data) {
-    const pick = name => find('series40-' + name);
+  function renderSeries(data, id) {
+    const pick = name => find(id + '-' + name);
+    const slew = id === 'slew41';
     const part = pick('part'), ref = pick('ref'), mode = pick('mode'), fmt = pick('fmt');
     const area = pick('list'), summary = pick('summary');
     function update() {
       area.replaceChildren();
       summary.textContent = '计数缺测或无法配对，待核验。';
-      ref.disabled = part.value === 'cv';
-      if (ref.disabled) ref.value = 'base';
+      const cv = part.value === 'cv';
+      ref.disabled = !slew && cv;
+      ref.querySelector('option[value="paper"]').disabled = cv;
+      if (cv && (ref.disabled || ref.value === 'paper')) ref.value = slew ? 'dual' : 'base';
       const transfer = part.value === 'transfer';
       const names = transfer ? ['NPC', 'VSC'] : Object.keys(reference);
       pick('note').textContent = transfer ? 'NPC 改为 5 μs，储能 VSC 更换门极序列。另两种拓扑缺测。'
-        : ref.disabled ? '交叉验证属于开发实验。不同种子分列在 CSV 中。其余拓扑没有满足条件的器件对，保留原表达式。'
+        : cv ? '交叉验证属于开发实验。不同种子分列在 CSV 中。其余拓扑没有满足条件的器件对，保留原表达式。'
         : ref.value === 'paper' ? 'TNPC 的论文评分复现为 GateTreeV2。其他拓扑采用本地手工同步规则。'
         : '判定 X 时逐拓扑检查完整回放，1 至 9 次为容差内。独立激励和闭环验证仍待完成。';
       const key = [part.value, fmt.value, mode.value, ref.value].join('_');
       const cards = [];
       let n = 0, total = 0, counts = 0, repaired = 0, newErrors = 0;
       for (const name of names) {
-        const row = data.series40?.[key]?.[name];
+        const row = data[id]?.[key]?.[name];
         const prior = data.bus39?.[[part.value, fmt.value, mode.value, 'base'].join('_')]?.[name];
+        const last = data.series40?.[[part.value, fmt.value, mode.value, 'base'].join('_')]?.[name];
         if (!Array.isArray(prior) || prior.length !== 7 || !prior.every(validCount) ||
             !Array.isArray(row) || row.length !== 11 || !row.every(validCount)) return;
         const [size, on, off, x0, fix, reg, s0, s, sf, sa, changes] = row;
@@ -1344,6 +1348,8 @@
             fix > x0 || sf > s0 || x0 + reg > size || s0 + sa > size ||
             x0 - fix + reg !== x || s0 - sf + sa !== s || changes < sf + sa || changes > size ||
             (ref.value === 'base' && (x0 !== prior[1] + prior[2] || s0 !== prior[3]))) return;
+        if (ref.value === 'dual' && (!Array.isArray(last) || last.length !== 11 ||
+            !last.every(validCount) || last[0] !== size || last[1] + last[2] !== x0 || last[7] !== s0)) return;
         const card = el('div', 'series40-row');
         const col = (label, value) => {
           const item = el('div');
@@ -1372,7 +1378,8 @@
   }
 
   function render(data) {
-    renderSeries(data);
+    renderSeries(data, 'slew41');
+    renderSeries(data, 'series40');
     renderBus(data);
     renderOverlap(data);
     renderFits(data);

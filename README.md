@@ -4,7 +4,9 @@
 
 Discover explicit converter switching rules from recorded port responses. This research preview provides a shared Python trainer, a PySR backend, four newly fitted models and portable scalar kernels. The same search code handles different numbers of gates and switch groups. Each fit learns its own expressions.
 
-## [Download the Windows x64 application](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev34)
+## [Download the Windows x64 application](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev35)
+
+**[Preview dev35 · Run 41](docs/run41.md)** adds **端口增量 · TNPC**. The fit learns a limit on the change in port current from training samples. TNPC recorded zero X and S errors on the original-precision historical holdout, fixing eight state errors from dev34. Grouped development validation still has two false turn-ons. The shared graph shrank by six operators, with no measured speedup. New excitation and closed-loop validation are pending. [Compare counts](https://xu-zhou-scu.github.io/PortSwitch-SR/#slew41) · [Counts by seed](docs/run41.csv) · [Previous executable](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev34)
 
 **[Preview dev34 · Run 40](docs/run40.md)** adds an offline **对偶试验 · TNPC** fit. It shares a current direction between two opposing series branches. In grouped development validation, TNPC state errors fell from 2,000 to 2 per replay. Both remaining errors were false turn-ons shared with the local hand-derived rules. Switching errors were unchanged. **Historical TNPC state errors increased from 0 to 8** on four current reversals. Keep the dev33 bus fit for that operating range. The new expression costs 26 more shared operators, so the experiment is optional. The bundled models and existing fit modes are unchanged. [Compare counts](https://xu-zhou-scu.github.io/PortSwitch-SR/#series40) · [CSV by seed](docs/run40.csv) · [Previous executable](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev33)
 

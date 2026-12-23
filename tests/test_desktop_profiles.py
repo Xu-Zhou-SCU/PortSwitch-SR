@@ -30,11 +30,15 @@ class DesktopProfiles(unittest.TestCase):
                 self.assertEqual(self.app.fit_options(name, "bus"), dict(portable, x_decay="bus_guard"))
                 self.assertEqual(self.app.fit_options(name, "series"),
                                  dict(portable, x_decay="bus_guard", path_pairs="series_rails"))
+                self.assertEqual(self.app.fit_options(name, "slew"),
+                                 dict(portable, x_decay="bus_guard", path_pairs="series_port"))
             else:
                 with self.assertRaises(ValueError):
                     self.app.fit_options(name, "bus")
                 with self.assertRaises(ValueError):
                     self.app.fit_options(name, "series")
+                with self.assertRaises(ValueError):
+                    self.app.fit_options(name, "slew")
             self.assertEqual(portable["iterations"], 0)
             self.assertEqual(portable["x_envelope"], "extremes")
             self.assertEqual(portable["role_pool"], "compact")

@@ -11,7 +11,7 @@ from .physics import cost, depth, evaluate, op
 
 
 def validate_paths(mode, symmetries):
-    if mode not in ('off', 'individual', 'paired', 'series', 'series_rails'):
+    if mode not in ('off', 'individual', 'paired', 'series', 'series_rails', 'series_port', 'series_branch'):
         raise ValueError('Unknown path_pairs mode')
     if mode != 'off' and not symmetries:
         raise ValueError('path_pairs requires declared role maps')
@@ -85,7 +85,7 @@ def pair_paths(data, jobs, chosen, symmetries, mode, steps, width, max_depth, *,
     changes, records = {}, []
     if mode == 'off':
         return changes, records
-    if mode in ('series', 'series_rails'):
+    if mode in ('series', 'series_rails', 'series_port', 'series_branch'):
         from .series_path import series_paths
         if train is None or valid is None:
             raise ValueError('Series paths require training and validation masks')
