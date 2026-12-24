@@ -689,3 +689,22 @@ footer { padding-block: 24px 36px; justify-content: space-between; gap: 8px; col
 .bus39-case .added { color: #a53b18; font-weight: 600; }
 @media (max-width: 880px) { #bus39-list { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media (max-width: 480px) { #bus39-list { grid-template-columns: minmax(0,1fr); margin: 0 12px; } }
+.port48-grid { margin: 12px 20px; font-variant-numeric: tabular-nums; }
+.port48-grid > div { display: grid; grid-template-columns: 1.35fr .8fr 1fr 1fr 1fr; padding: 12px 14px; gap: 8px; align-items: center; text-align: right; border-bottom: 1px solid #dce7e7; }
+.port48-grid > div > :first-child { text-align: left; }
+.port48-grid .port48-label { font-size: 14px; color: #42616a; }
+.port48-grid strong { color: #075e55; font-size: 18px; }
+.port48-grid .port48-focus { background: #e7f6ef; }
+#port48 details a { display: inline-block; margin-right: 12px; }
+@media (max-width: 780px) {
+  .port48-grid { margin: 8px 12px; }
+  .port48-grid .port48-label { display: none; }
+  .port48-grid > div { grid-template-columns: 1fr 1fr; padding: 14px 10px; font-size: 14px; }
+  .port48-grid > div > :nth-child(2)::after { content: ' 次'; }
+  .port48-grid > div > :nth-child(3), .port48-grid > div > :nth-child(4) { text-align: left; font-size: 16px; }
+  .port48-grid > div > :nth-child(3)::before, .port48-grid > div > :nth-child(4)::before { display: block; font-size: 13px; color: #42616a; font-weight: 400; }
+  .port48-grid > div > :nth-child(3)::before { content: '手工 X / S'; }
+  .port48-grid > div > :nth-child(4)::before { content: '软件 X / S'; }
+  .port48-grid > div > :last-child { grid-column: 1 / -1; text-align: left; }
+  .port48-grid > div > :last-child::before { content: '软件误通 / 漏通　'; color: #42616a; }
+}

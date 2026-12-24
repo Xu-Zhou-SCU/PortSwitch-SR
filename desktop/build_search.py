@@ -12,6 +12,7 @@ import sys
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('output', type=Path)
+    cli.add_argument('--port-lab', action='store_true', help='Build the split-bus research preview')
     args = cli.parse_args()
     if sys.platform != 'win32' or platform.machine().lower() not in ('amd64', 'x86_64'):
         cli.error('Use x64 Python on Windows x64')
@@ -19,7 +20,8 @@ def main():
     src = here.parent
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
-    stem = 'PortSwitch-SR-Search-x64'
+    stem = 'PortSwitch-SR-Lab48-x64' if args.port_lab else 'PortSwitch-SR-Search-x64'
+    entry = here/('port_lab.py' if args.port_lab else 'reproduce.py')
     app = out/stem/(stem+'.exe')
     notices = out/'NOTICES.txt'
     base = Path(sys.base_prefix)
@@ -34,13 +36,16 @@ def main():
         for label, p in sources:
             handle.write(label+'\n\n'+p.read_text(encoding='utf-8-sig')+'\n\n')
     configs = []
-    for name in ('tnpc', 'npc', 'anpc', 'vsc'):
-        configs.extend(['--add-data', str(src/'examples'/f'support36_{name}.json')+':examples'])
+    if args.port_lab:
+        configs.extend(['--exclude-module', 'scipy'])
+    else:
+        for name in ('tnpc', 'npc', 'anpc', 'vsc'):
+            configs.extend(['--add-data', str(src/'examples'/f'support36_{name}.json')+':examples'])
     subprocess.run([sys.executable, '-m', 'PyInstaller', '--onedir', '--windowed',
                     '--noupx', '--name', stem, '--paths', str(src), '--distpath', str(out),
                     '--specpath', str(out), '--workpath', str(out/'build'),
                     '--exclude-module', 'pysr', '--exclude-module', 'juliacall',
-                    '--add-data', str(notices)+':.', *configs, str(here/'reproduce.py')],
+                    '--add-data', str(notices)+':.', *configs, str(entry)],
                    cwd=src, check=True)
     with (out/'SHA256SUMS.txt').open('x', encoding='ascii') as f:
         f.write(sha256(app.read_bytes()).hexdigest()+'  '+app.name+'\n')

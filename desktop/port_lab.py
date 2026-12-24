@@ -1,0 +1,206 @@
+"""Offline split-bus research preview. Fit and replay are separate actions."""
+import argparse
+import hashlib
+from itertools import permutations
+import json
+import os
+from pathlib import Path
+import queue
+import sys
+import threading
+
+if not getattr(sys, 'frozen', False):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import numpy as np
+
+from portswitch_sr.mirror import reversal
+from portswitch_sr.physics import Trace
+from portswitch_sr.port_law import _fields, _network, predict, search, step
+
+
+def infer_symmetry(data):
+    """Find an involution preserving the voltage subspace and negating its current dual."""
+    n = len(data.channels)
+    if n > 8 or not {'Udcp1_prev', 'Udcn1_prev', 'io_prev', 'vfvd'}.issubset(data.names):
+        raise ValueError('仅支持双母线单交流端口轨迹。请检查输入列和通道数量。')
+    rails, v, current, *_ = _fields(data.X, data.names, n)
+    i = np.column_stack([data.X[:, data.names.index(f'ice{j+1}_prev')] for j in range(n)])
+    net = _network(rails, v, i, current)
+    N, H, w = (np.asarray(net[k]) for k in ('N', 'H', 'w'))
+    P, W = N @ N.T, N @ w
+    ids = np.arange(n)
+    gated = np.array([f'G{j+1}' in data.names for j in ids])
+    matches = []
+    for perm in permutations(range(n)):
+        p = np.array(perm)
+        if not (np.array_equal(p[p], ids) and np.array_equal(gated[p], gated)):
+            continue
+        if all(np.allclose(a, b, rtol=1e-8, atol=1e-9) for a, b in
+               [(P[p][:, p], P), (H[::-1][:, p], H), (W[p], -W)]):
+            matches.append((p+1).tolist())
+    if len(matches) != 1:
+        raise ValueError('无法唯一识别镜像关系。请检查训练轨迹的端口方向和激励。')
+    return [dict(channels=matches[0], reverse=['io'], ports=dict(Udcp1='Udcn1', Udcn1='Udcp1'))]
+
+
+def write(path, obj):
+    with path.open('x', encoding='utf8') as f:
+        json.dump(obj, f, indent=2, allow_nan=False, ensure_ascii=False)
+
+
+def fit_file(source, out):
+    data = Trace.read(source)
+    model = search(data, infer_symmetry(data))
+    out.mkdir(parents=True, exist_ok=False)
+    write(out/'model.json', model)
+    digest = hashlib.sha256((out/'model.json').read_bytes()).hexdigest()
+    b, a, c, d, e = model['law']
+    lines = [
+        'PortSwitch-SR Lab 48 | calibration interval (s) = '+str(model['step']),
+        'U = (P - sum(V[path]) - N + sum(V[mirror(path)]))/2',
+        'path (zero-based) = '+str(model['network']['path']),
+        'J = I - G*U',
+        f'J[k] = ({b}) U[k] + ({a}) J[k-1] + ({c}) U[k-1] + ({d}) J[k-2] + ({e}) U[k-2] + correction',
+        'reverse correction = '+json.dumps(model['correction']),
+        'G is observed from completed samples. U[k] is solved internally.',
+        'The complete model includes the network, state inequalities, observer and step conversion.',
+        'Use model.json with this version of the application for inference.',
+        'SHA256 '+digest]
+    with (out/'law.txt').open('x', encoding='utf8') as f:
+        f.write('\n'.join(lines)+'\n')
+    return f"已生成 model.json 和 law.txt。镜像配对后共 {model['paired_rows']:,} 行。"
+
+
+def evaluate(model_file, source, out):
+    raw = model_file.read_bytes()
+    model = json.loads(raw)
+    trace = Trace.read(source)
+    if model['names'] != trace.names or model['channels'] != trace.channels or trace.time is None:
+        raise ValueError('请核对模型、轨迹列顺序与时间轴。')
+    idx, sign, flip = reversal(trace.names, trace.channels, model['symmetries'])
+    y = np.empty_like(trace.y)
+    groups = []
+    for g in np.unique(trace.group):
+        k = trace.group == g
+        x = trace.X[k]
+        dt = step(trace.time[k])
+        z = predict(model, x, dt)
+        mirrored = predict(model, x[:, idx]*sign, dt)[:, flip]
+        history = x.copy()
+        for j in range(len(flip)):
+            history[1:, trace.names.index(f's{j+1}_prev')] = z[:-1, j]
+        feedback = predict(model, history, dt)
+        if not np.array_equal(z, mirrored) or not np.array_equal(z, feedback):
+            raise ValueError('镜像映回或状态递推不一致。')
+        truth = trace.y[k]
+        y[k] = z
+        groups.append(dict(group=g.item(), seconds=dt, decisions=z.size,
+                           false_on=int(((z > 0) & (truth == 0)).sum()),
+                           false_off=int(((z == 0) & (truth > 0)).sum()),
+                           s_errors=int((z != truth).sum())))
+    totals = {key: sum(row[key] for row in groups)
+              for key in ('decisions', 'false_on', 'false_off', 's_errors')}
+    xerr = totals['false_on'] + totals['false_off']
+    out.mkdir(parents=True, exist_ok=False)
+    with (out/'states.npy').open('xb') as f:
+        np.save(f, y)
+    write(out/'report.json', dict(model_sha256=hashlib.sha256(raw).hexdigest(),
+                                  groups=groups, x_errors=xerr, mirror_equal=True,
+                                  feedback_equal=True, **totals))
+    return (f"{totals['decisions']:,} 次判断　X 错 {xerr:,} 次（误通 {totals['false_on']:,}，"
+            f"漏通 {totals['false_off']:,}）　S 错 {totals['s_errors']:,} 次。镜像映回与递推一致。")
+
+
+def window():
+    import tkinter as tk
+    from tkinter import filedialog, ttk
+    from datetime import datetime
+
+    root = tk.Tk()
+    root.title('PortSwitch-SR · 端口推断研究预览 48')
+    box = ttk.Frame(root, padding=24)
+    box.pack(expand=True, fill='both')
+    ttk.Label(box, text='双母线开关状态推断', font=('Microsoft YaHei UI', 17, 'bold')).pack(anchor='w')
+    ttk.Label(box, text='NPC、TNPC、ANPC   ·   自动识别镜像   ·   本地离线运行').pack(anchor='w', pady=(4, 18))
+    status = tk.StringVar(value='选择包含时间轴的训练 NPZ。回放时可使用另一仿真步长的完整 NPZ。')
+    completed = queue.Queue()
+    folder = None
+
+    def start(train):
+        nonlocal folder
+        model = None
+        if not train:
+            model = filedialog.askopenfilename(title='选择冻结模型', filetypes=[('模型', '*.json')])
+            if not model:
+                return
+        source = filedialog.askopenfilename(title='选择训练轨迹' if train else '选择回放轨迹',
+                                            filetypes=[('轨迹', '*.npz')])
+        if not source:
+            return
+        parent = filedialog.askdirectory(title='选择保存位置，将自动新建结果文件夹')
+        if not parent:
+            return
+        folder = Path(parent)/datetime.now().strftime('PortSwitch-%Y%m%d-%H%M%S-%f')
+        for button in buttons:
+            button.configure(state='disabled')
+        bar.start(12)
+        status.set('正在搜索镜像配对模型…' if train else '正在核对步长、镜像和状态递推…')
+
+        def work():
+            try:
+                msg = fit_file(Path(source), folder) if train else evaluate(Path(model), Path(source), folder)
+                completed.put((True, msg))
+            except Exception as exc:
+                completed.put((False, str(exc)))
+        threading.Thread(target=work).start()
+        root.after(100, finish)
+
+    def finish():
+        try:
+            ok, message = completed.get_nowait()
+        except queue.Empty:
+            root.after(100, finish)
+            return
+        bar.stop()
+        status.set(message if ok else '未完成，请检查输入。'+message)
+        for b in buttons[:2]:
+            b.configure(state='normal')
+        if ok:
+            buttons[-1].configure(state='normal')
+
+    controls = ttk.Frame(box)
+    controls.pack(fill='x')
+    buttons = []
+    for label, fn in [('搜索并冻结模型', lambda: start(True)), ('用冻结模型回放', lambda: start(False)),
+                      ('打开结果目录', lambda: os.startfile(folder))]:
+        btn = ttk.Button(controls, text=label, command=fn, padding=(12, 8))
+        btn.pack(side='left', padx=(0, 9))
+        buttons.append(btn)
+    buttons[-1].configure(state='disabled')
+    bar = ttk.Progressbar(box, mode='indeterminate', length=540)
+    bar.pack(fill='x', pady=16)
+    ttk.Label(box, textvariable=status, wraplength=540, justify='left').pack(anchor='w')
+    ttk.Separator(box).pack(fill='x', pady=15)
+    ttk.Label(box, text='研究预览  ·  回放使用历史电气量  ·  尚未完成闭环验证').pack(anchor='w')
+    root.mainloop()
+
+
+if __name__ == '__main__':
+    if len(sys.argv) == 1:
+        window()
+    else:
+        parser = argparse.ArgumentParser()
+        commands = parser.add_subparsers(dest='action', required=True)
+        train = commands.add_parser('fit')
+        train.add_argument('source', type=Path)
+        train.add_argument('output', type=Path)
+        check = commands.add_parser('evaluate')
+        check.add_argument('model', type=Path)
+        check.add_argument('source', type=Path)
+        check.add_argument('output', type=Path)
+        args = parser.parse_args()
+        if args.action == 'fit':
+            fit_file(args.source, args.output)
+        else:
+            evaluate(args.model, args.source, args.output)

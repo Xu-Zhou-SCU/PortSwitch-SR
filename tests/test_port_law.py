@@ -1,0 +1,77 @@
+import json
+import unittest
+
+import numpy as np
+
+from portswitch_sr.mirror import mirror
+from portswitch_sr.physics import Trace
+from portswitch_sr.port_law import _memory, _resize, predict, search, step
+
+
+def fixture():
+    """Independent two-branch circuit with a first-order external load."""
+    v, i, state, current = [], [], [], []
+    t = np.arange(161)
+    rails = np.column_stack([1+.05*np.sin(t), 1+.04*np.cos(t)])
+    gates = np.tile([[1, 0], [1, 0], [0, 0], [0, 1], [0, 1], [0, 0]], (27, 1))[:len(t)]
+    previous = 0.
+    for (P, N), (g1, g2) in zip(rails, gates):
+        for a in ([1.] if g1 else [.001, 1.]):
+            for b in ([1.] if g2 else [.001, 1.]):
+                u = (a*P-b*N-.8*previous)/(a+b+.1)
+                x, y = P-u, N+u
+                if ((a == 1.) == bool(g1 or x < 0) and (b == 1.) == bool(g2 or y < 0)):
+                    v.append([x, y])
+                    i.append([a*x, b*y])
+                    state.append([1 if x < 0 else 2*g1, 1 if y < 0 else 2*g2])
+                    current.append(a*x-b*y)
+        previous = current[-1]
+    names = ('G1 G2 G1_prev G2_prev Udcp1_prev Udcn1_prev vce1_prev vce2_prev '
+             'ice1_prev ice2_prev io_prev s1_prev s2_prev vfvd').split()
+    data = np.column_stack((gates[1:], gates[:-1], rails[:-1], v[:-1], i[:-1],
+                            current[:-1], state[:-1], np.zeros(len(t)-1)))
+    sym = [dict(channels=[2, 1], reverse=['io'], ports=dict(Udcp1='Udcn1', Udcn1='Udcp1'))]
+    return Trace(data, names, np.array(state[1:]), ['S1', 'S2'], np.zeros(len(data)), t[1:]*1e-5), sym
+
+
+class PortLaw(unittest.TestCase):
+    def test_step_and_dc(self):
+        self.assertEqual(step([0., 1e-5, 2e-5]), 1e-5)
+        for times in (None, [1], [1, 1], [0, 1, 3]):
+            with self.assertRaises(ValueError):
+                step(times)
+        w = np.array([.01, .8, .005, 0., 0.])
+        b, a, c, d, e = _resize(w, .5)
+        self.assertAlmostEqual((b+c+e)/(1-a-d), .015/.2)
+        self.assertAlmostEqual(a*a, .8)
+
+    def test_history(self):
+        u = np.array([1., .8, .6, .01, .008, .007])
+        i = np.array([.1, .11, .12, .13, .1, .09])
+        last = np.zeros((6, 2))
+        law = np.array([.1, .4, 0., 0., 0.])
+        h, g = _memory(i, u, law, 1., 1., last)
+        self.assertGreater(g[3], 0)
+        for n in range(1, len(i)+1):
+            a, b = _memory(-i[:n], -u[:n], law, 1., 1., last[:n])
+            np.testing.assert_allclose(a, -h[:n])
+            np.testing.assert_array_equal(b, g[:n])
+
+    def test_paired_fit(self):
+        data, spec = fixture()
+        model = json.loads(json.dumps(search(data, spec)))
+        self.assertEqual(model['paired_rows'], len(data.X)*2)
+        p = predict(model, data.X, 1e-5)
+        np.testing.assert_array_equal(p, data.y)
+        flipped = mirror(data, spec)
+        for dt in [1e-5, 5e-6]:
+            z = predict(model, data.X, dt)
+            np.testing.assert_array_equal(z, predict(model, flipped.X, dt)[:, ::-1])
+            h = data.X.copy()
+            h[:, -3:-1] = 0.
+            np.testing.assert_array_equal(z, predict(model, h, dt))
+            np.testing.assert_array_equal(z[:31], predict(model, h[:31], dt))
+        with self.assertRaises(ValueError):
+            predict(model, data.X, 0)
+        with self.assertRaises(ValueError):
+            predict(model, data.X[::2], 1e-5)

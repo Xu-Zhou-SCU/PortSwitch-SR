@@ -53,6 +53,33 @@
     </section>
     <noscript>请开启 JavaScript 以查看模型核验结果与项目进度。</noscript>
     <div id="notice" role="status"></div>
+    <section class="panel" id="port48" aria-labelledby="port48-title">
+      <div class="head">
+        <h2 id="port48-title">同一份 NPC 模型通过两种步长的原精度回放</h2>
+        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run48.md">第 47–48 轮分析 ↗</a>
+      </div>
+      <p class="key">原向和镜像映回的结果逐项相同。下表按器件统计单步错误次数。X 表示通断，S 表示器件状态，S 已包含 X。前两行共用同一份冻结模型。</p>
+      <div class="port48-grid">
+        <div class="port48-label"><span>历史回放</span><span>判断次数</span><span>手工 X / S</span><span>软件 X / S</span><span>软件误通 / 漏通</span></div>
+        <div><b>NPC · 10 μs</b><span>119,994</span><span>837 / 1,547</span><strong>2 / 2</strong><span>1 / 1</span></div>
+        <div class="port48-focus"><b>NPC · 5 μs</b><span>719,982</span><span>1,495 / 3,679</span><strong>7 / 7</strong><span>1 / 6</span></div>
+        <div><b>TNPC · 5 μs</b><span>240,000</span><span>7,206 / 8,212</span><strong>2 / 2</strong><span>2 / 0</span></div>
+        <div><b>ANPC · 50 μs</b><span>24,000</span><span>0 / 54</span><strong>0 / 1</strong><span>0 / 0</span></div>
+        <div><b>储能 VSC · 50 μs¹</b><span>395,964</span><span>30 / 8,496</span><strong>5 / 8</strong><span>5 / 0</span></div>
+      </div>
+      <p class="key">¹ 储能 VSC 沿用第 45 轮。TNPC、ANPC 和储能 VSC 仍缺真实第二步长。历史数据已用于诊断，尚需新激励和闭环验证。</p>
+      <details class="key">
+        <summary>5 μs 下，手工判对而软件判错的有几次？</summary>
+        <p>有 3 次漏导通，分别为 S1 两次、S5 一次。其余 4 次手工法也错。软件共修复手工法的 1,491 次通断错误。保持负载观测但不按实际步长换算时，软件错 501 次。输入降为半精度时错 603 次。</p>
+        <a class="study" href="run48.csv" download>分方向与回放计数 ↓</a>
+        <a class="study" href="run48-devices.csv" download>逐器件计数 ↓</a>
+        <a class="study" href="run48-pressure.csv" download>精度压力测试 ↓</a>
+      </details>
+    </section>
+    <aside class="desktop">
+      <div><strong>Lab 48 研究预览 · Windows x64</strong><span>NPC、TNPC、ANPC · 完整解压，双击运行 · 训练与跨步长回放分开执行</span></div>
+      <a href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/download/v0.2.0-lab48-preview/PortSwitch-SR-Lab48-x64.zip">下载双母线研究预览 ↓</a>
+    </aside>
     <aside class="desktop">
       <div><strong>独立搜索版 · Windows x64</strong><span>无内置模型 · 解压并双击运行 · 自动搜索、冻结与公式导出</span></div>
       <a href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/download/v0.2.0-dev36-search2/PortSwitch-SR-Search-x64.zip">下载免安装版 ZIP ↓</a>

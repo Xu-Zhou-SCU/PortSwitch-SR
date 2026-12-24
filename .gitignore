@@ -18,6 +18,10 @@ runs/
 !docs/run44.csv
 !docs/run45.csv
 !docs/run46.csv
+!docs/run47.csv
+!docs/run48.csv
+!docs/run48-pressure.csv
+!docs/run48-devices.csv
 !examples/*.csv
 !models/**/rules.csv
 .env*

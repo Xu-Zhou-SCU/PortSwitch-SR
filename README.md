@@ -2,6 +2,8 @@
 
 [研究进展 / Live progress](https://xu-zhou-scu.github.io/PortSwitch-SR/) · [中文说明](GUIDE.zh.md) · [Model snapshots](models)
 
+**[Windows x64 · Lab 48 research preview](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-lab48-preview)** supports automatic offline mirror discovery, search and replay for split-bus NPC, TNPC and ANPC traces. One frozen NPC model made 2 conduction errors on the 10 μs holdout and 7 on the historical 5 μs transfer set. The manual baseline made 837 and 1,495 respectively. A second measured step is still missing for the other topologies. [Usage and limits](docs/run48.md) · [Counts](docs/run48.csv) · [Dashboard](https://xu-zhou-scu.github.io/PortSwitch-SR/#port48)
+
 Discover explicit converter switching rules from recorded port responses. This research preview provides a shared Python trainer, a PySR backend, four newly fitted models and portable scalar kernels. The same search code handles different numbers of gates and switch groups. Each fit learns its own expressions.
 
 **[Run 46 · Gate transitions and current crossings](docs/run46.md)** corrected 23 path errors on mirrored ANPC development folds with zero new conduction errors. The NPC candidate still missed the transfer requirement with 4,662 errors at 5 μs. The experiments are opt-in and the desktop defaults are unchanged. [Counts](docs/run46.csv) · [Dashboard](https://xu-zhou-scu.github.io/PortSwitch-SR/#boundary46)
