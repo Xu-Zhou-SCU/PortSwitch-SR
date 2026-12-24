@@ -5,6 +5,13 @@ import numpy as np
 from .physics import Trace
 
 
+def validate_phase(phase, enabled, coupled):
+    if phase not in ('shared', 'direction', 'paired'):
+        raise ValueError("Unknown mirror_phase")
+    if phase != 'shared' and (enabled is not True or coupled == 'off'):
+        raise ValueError("Non-shared phases require mirror_training and x_coupled")
+
+
 def reversal(names, channels, symmetries):
     """Require one declared polarity reversal that undoes itself at every lag."""
     from .search import permute

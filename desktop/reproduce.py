@@ -19,6 +19,7 @@ from portswitch_sr.physics import Trace, predict, recursive_predictions
 from portswitch_sr.search import fit
 
 RECIPE = 'complement-1'
+MIRROR_RECIPE = 'paired-phase-1'
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parents[1]))
 # Physical input layouts, independent of observed state labels and step size.
 LAYOUTS = {'TNPC': (4, 4, False), 'NPC': (4, 6, False),
@@ -93,7 +94,9 @@ def settings(name, seed):
     return opts, sha(src)
 
 
-def train(src, out, seed=97):
+def train(src, out, seed=97, *, mirror=False):
+    if type(mirror) is not bool:
+        raise ValueError('Invalid mirror flag')
     if not 0 <= seed < 2**32:
         raise ValueError('Invalid seed')
     out.mkdir(parents=True, exist_ok=False)
@@ -101,11 +104,16 @@ def train(src, out, seed=97):
     t = Trace.read(src)
     name, dt = identify(t), step_us(t)
     opts, plan = settings(name, seed)
-    lock = dict(version=__version__, recipe=RECIPE, topology=name, step_us=dt,
+    if mirror:
+        opts.update(mirror_training=True, mirror_phase='paired')
+    lock = dict(version=__version__, recipe=MIRROR_RECIPE if mirror else RECIPE, topology=name, step_us=dt,
                 seed=seed, options=opts, plan_sha256=plan, train_sha256=h,
                 numpy=np.__version__, python=sys.version.split()[0])
     write(out/'plan.json', lock)
     model, audit = fit(t, **opts)
+    if mirror and (model['search'].get('mirror_phase') != 'paired'
+                   or audit['mirror_training']['total_rows'] != 2*len(t.X)):
+        raise ValueError('未确认镜像训练覆盖全部训练轨迹。')
     if sha(src) != h:
         raise ValueError('训练文件在运行期间发生变化。')
     write(out/'model.json', model)
@@ -137,7 +145,8 @@ def frozen(folder):
         if sha(folder/rel) != record['files'][rel]:
             raise ValueError('冻结内容已改变。')
     plan = json.loads((folder/'plan.json').read_bytes())
-    if plan['recipe'] != RECIPE or plan['step_us'] != record['step_us']:
+    recipe = MIRROR_RECIPE if plan['options'].get('mirror_training') else RECIPE
+    if plan['recipe'] != recipe or plan['step_us'] != record['step_us']:
         raise ValueError('Invalid fit record')
     return plan, json.loads((folder/'model.json').read_bytes()), record['files']['model.json']
 
@@ -227,7 +236,8 @@ def gui():
     status = tk.StringVar(value='训练与评估分开运行。跨步长测试请提供真实的不同仿真步长轨迹。')
     executor = ThreadPoolExecutor(1)
     def start(action):
-        if action == 'fit':
+        fitting = action in ('fit', 'mirror')
+        if fitting:
             src = filedialog.askopenfilename(title='选择训练轨迹', filetypes=[('NPZ', '*.npz')])
             if not src:
                 return
@@ -245,7 +255,7 @@ def gui():
         for b in buttons:
             b.config(state='disabled')
         status.set('正在计算，请保留窗口。')
-        task = (executor.submit(train, Path(src), out) if action == 'fit' else
+        task = (executor.submit(train, Path(src), out, mirror=action == 'mirror') if fitting else
                 executor.submit(evaluate, Path(folder), list(map(Path, paths)), out, action == 'cross'))
         def done():
             if not task.done():
@@ -255,7 +265,7 @@ def gui():
                 b.config(state='normal')
             try:
                 result = task.result()
-                if action == 'fit':
+                if fitting:
                     text = f"{result['topology']}   {result['step_us']} μs   已冻结模型并导出公式"
                 else:
                     text = f"{result['training_step_us']} → {result['evaluation_step_us']} μs"
@@ -268,7 +278,8 @@ def gui():
                 messagebox.showerror('任务未完成', str(exc))
         done()
     buttons = []
-    for label, action in [('从训练轨迹搜索并导出', 'fit'), ('同一步长回放', 'check'), ('跨步长验证', 'cross')]:
+    for label, action in [('从训练轨迹搜索并导出', 'fit'), ('镜像训练并导出（实验，需独立验证）', 'mirror'),
+                          ('同一步长回放', 'check'), ('跨步长验证', 'cross')]:
         b = ttk.Button(panel, text=label, command=lambda a=action: start(a))
         b.pack(fill='x', pady=4)
         buttons.append(b)
@@ -284,6 +295,7 @@ def main(argv=None):
     p.add_argument('train', type=Path)
     p.add_argument('output', type=Path)
     p.add_argument('--seed', type=int, default=97)
+    p.add_argument('--mirror', action='store_true', help='Include signed mirror trajectories with separate excitation phases.')
     for key in ['check', 'cross']:
         p = sub.add_parser(key)
         p.add_argument('fit', type=Path)
@@ -293,7 +305,7 @@ def main(argv=None):
     if args.action is None:
         return gui()
     if args.action == 'fit':
-        result = train(args.train, args.output, args.seed)
+        result = train(args.train, args.output, args.seed, mirror=args.mirror)
     else:
         result = evaluate(args.fit, args.targets, args.output, args.action == 'cross')
     if sys.stdout is not None:

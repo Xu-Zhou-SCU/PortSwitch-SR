@@ -112,6 +112,9 @@ def _validate_config(data, cfg):
     if not all(type(v) in (int, float) and math.isfinite(v) for v in numbers):
         raise ValueError('Expected finite numeric terminal parameters')
     transforms = cfg.get('symmetries', [])
+    from .mirror import validate_phase
+    validate_phase(cfg.get('mirror_phase', 'shared'), cfg.get('mirror_training', False),
+                   cfg.get('x_coupled', 'off'))
     from .role_pool import validate_pool
     validate_pool(cfg.get('role_pool', 'off'), transforms)
     from .orbit_prune import validate_pruning

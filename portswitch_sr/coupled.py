@@ -273,7 +273,33 @@ def _reduced(state, c):
     return D
 
 
-def fit(history, state, time, groups):
+def _rotation_frame(harmonic, independent):
+    """Estimate rotation without cancelling equal and opposite phasors."""
+    signals = harmonic if independent else [np.mean(harmonic, axis=0)]
+    frames = []
+    for h in signals:
+        u, ss, vh = np.linalg.svd(np.column_stack([h.real, -h.imag]), full_matrices=False)
+        if len(ss) < 2 or min(ss) <= max(ss)*RANK_TOL:
+            raise ValueError("unidentified rotation")
+        frames.append(u @ vh)
+    if any(np.linalg.det(f @ frames[0].T) <= 0 for f in frames[1:]):
+        raise ValueError("inconsistent rotation directions")
+    # In two dimensions all orthogonal frames of the same handedness
+    # produce the same rotation generator, irrespective of phase.
+    return frames[0]
+
+
+def _phase_columns(now, half, mirrored):
+    """Fit independent excitation coefficients with common dynamics."""
+    flag = np.asarray(mirrored, dtype=bool)
+    if flag.shape != (len(now),) or not flag.any() or flag.all():
+        raise ValueError("Both phase families need switching observations")
+    def expand(x):
+        return np.column_stack([x * (~flag[:, None]), x * flag[:, None]])
+    return expand(now), expand(half)
+
+
+def fit(history, state, time, groups, *, independent_rotation=False, mirrored=None):
     """Return (portable model, audit) fitted on training histories only.
 
     state is the observed PREVIOUS path for each port. Use at least one
@@ -350,11 +376,7 @@ def fit(history, state, time, groups):
         harmonic.append(spectrum[j])
     freq = float(np.median(frequencies))
     omega = 2*np.pi*freq*dt
-    h0 = np.mean(harmonic, axis=0)
-    u, ss, vh = np.linalg.svd(np.column_stack([h0.real, -h0.imag]), full_matrices=False)
-    if len(ss) < 2 or min(ss) <= max(ss)*RANK_TOL:
-        raise ValueError("unidentified rotation")
-    F = u @ vh
+    F = _rotation_frame(harmonic, independent_rotation)
     J = F @ np.array([[0., -1.], [1., 0.]]) @ F.T
     c.update(frequency=freq, J=J, plane=F @ F.T)
 
@@ -369,8 +391,14 @@ def fit(history, state, time, groups):
     theta = 2*np.pi*freq*tc[idx]
     now = np.column_stack([np.cos(theta), np.sin(theta)])
     half = np.column_stack([np.cos(theta-omega/2), np.sin(theta-omega/2)])
+    if mirrored is not None:
+        mirrored = np.asarray(mirrored)
+        if (mirrored.shape != groups.shape or mirrored.dtype.kind != 'b'
+                or any(np.unique(mirrored[groups == k]).size != 1 for k in ids)):
+            raise ValueError("Expected a consistent phase family per trajectory")
+        now, half = _phase_columns(now, half, mirrored[idx])
     m = q.shape[1]
-    if len(q) <= 2*m+2:
+    if len(q) <= now.shape[1]*m+2:
         raise ValueError("insufficient switching observations")
     design = np.column_stack([z.ravel(), q.ravel(), np.kron(now, np.eye(m))])
     w = np.linalg.lstsq(design, target.ravel(), rcond=None)[0]
@@ -380,12 +408,12 @@ def fit(history, state, time, groups):
 
     def objective(params):
         h, damping = params[:2]
-        coef = params[2:].reshape(2, m)
+        coef = params[2:].reshape(now.shape[1], m)
         delta = h*(z - now @ coef - damping*q)
         shift = np.matmul(D, delta[..., None])[..., 0]
         return (delta + h*(z + shift - half @ coef - damping*(q-delta)) - target).ravel()
 
-    low = np.r_[1e-12, 0., np.full(2*m, -np.inf)]
+    low = np.r_[1e-12, 0., np.full(now.shape[1]*m, -np.inf)]
     opt = least_squares(lambda x: 1e6*objective(x), init, bounds=(low, np.inf), x_scale="jac")
     if not opt.success or np.linalg.matrix_rank(opt.jac) != len(init):
         raise ValueError("unidentified dynamics")
@@ -402,6 +430,11 @@ def fit(history, state, time, groups):
         calibrated_parameters={k: v.tolist() if isinstance(v, np.ndarray) else float(v)
                                for k, v in c.items()},
     )
+    if independent_rotation:
+        audit['rotation_groups'] = len(harmonic)
+        audit['excitation_families'] = now.shape[1] // 2
+        audit['harmonic_ratio'] = float(np.linalg.norm(np.mean(harmonic, axis=0)) /
+                                        np.mean(np.linalg.norm(harmonic, axis=1)))
     return compile_model(c), audit
 
 

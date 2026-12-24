@@ -4,6 +4,12 @@
 
 下载 PortSwitch-SR-Windows-x64.exe，双击运行。程序未做代码签名。可在 PowerShell 运行 Get-FileHash .\PortSwitch-SR-Windows-x64.exe -Algorithm SHA256，与同一版本的 SHA256SUMS.txt 核对。原始研究轨迹不随程序分发。
 
+## 镜像训练研究预览
+
+[下载独立搜索版 search2](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/download/v0.2.0-dev36-search2/PortSwitch-SR-Search-x64.zip) · [验证报告](../docs/run45.md)
+
+解压完整目录，双击程序，选择“镜像训练并导出（实验，需独立验证）”。训练开始前确定轨迹和输出位置，搜索过程无需交互。命令行可使用 `PortSwitch-SR-Search-x64.exe fit train.npz new_fit --mirror --seed 97`。镜像训练自动使用两组激励系数校准双模态试算，原轨迹和镜像都参与搜索。主界面的普通拟合保留原有配置。储能 VSC 的 50 μs 历史留出仍错 5 次 X，第二步长尚缺。其他拓扑的镜像结果尚未达到替换条件。
+
 ## 无内置模型的独立搜索版
 
 [下载 Windows x64 免安装包](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/download/v0.2.0-dev36-search1/PortSwitch-SR-Search-x64.zip) · [第 43 轮验证与使用说明](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run43.md)

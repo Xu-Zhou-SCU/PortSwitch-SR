@@ -4,7 +4,9 @@
 
 Discover explicit converter switching rules from recorded port responses. This research preview provides a shared Python trainer, a PySR backend, four newly fitted models and portable scalar kernels. The same search code handles different numbers of gates and switch groups. Each fit learns its own expressions.
 
-## [Download the standalone search tool for Windows x64](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/download/v0.2.0-dev36-search1/PortSwitch-SR-Search-x64.zip)
+## [Download the standalone search tool for Windows x64](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/download/v0.2.0-dev36-search2/PortSwitch-SR-Search-x64.zip)
+
+**[Run 45 · Mirror training with separate excitation phases](docs/run45.md)** resolved all 15 false activations of the previous mirrored VSC fit in grouped development validation. The two-step reference made the same 15 errors. The 50 μs historical replay still has five false activations. A second VSC simulation step is missing. Choose the experimental mirror button or use `fit train.npz new_output --mirror`. The original search stays available. [Counts](docs/run45.csv) · [Evidence](docs/run45.json) · [Previous ZIP](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev36-search1)
 
 Extract the entire ZIP and open **PortSwitch-SR-Search-x64.exe**. This optional package contains no pretrained models. A fixed physical search configuration and training traces reproduced all four dev36 expressions in Windows AppContainers without network capabilities. The frozen NPC fit failed the 10 to 5 μs transfer test with 5,307 conduction errors. Three topologies still need a second simulation step. [Protocol and commands](docs/run43.md) · [Evidence](docs/run43.json) · [Dashboard](https://xu-zhou-scu.github.io/PortSwitch-SR/#reproduce43)
 

@@ -55,8 +55,29 @@
     <div id="notice" role="status"></div>
     <aside class="desktop">
       <div><strong>独立搜索版 · Windows x64</strong><span>无内置模型 · 解压并双击运行 · 自动搜索、冻结与公式导出</span></div>
-      <a href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/download/v0.2.0-dev36-search1/PortSwitch-SR-Search-x64.zip">下载免安装版 ZIP ↓</a>
+      <a href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/download/v0.2.0-dev36-search2/PortSwitch-SR-Search-x64.zip">下载免安装版 ZIP ↓</a>
     </aside>
+    <section class="panel" id="phase45" aria-labelledby="phase45-title">
+      <div class="head">
+        <h2 id="phase45-title">储能 VSC · 镜像训练修复 15 次误导通</h2>
+        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run45.md">第 45 轮分析 ↗</a>
+      </div>
+      <p class="key">两步手工规则与旧镜像公式在同一批 S6 事件上均误判为二极管导通。保留镜像轨迹，分别估计两组激励的相位后，四轮电路试算恢复正常。<strong>原精度整组交叉验证中，15 次全部修复，新增 0 次。</strong></p>
+      <div class="series40-row">
+        <div><small>每种子判断数</small><strong>989,910</strong></div>
+        <div><small>手工 X 错</small><strong>15</strong></div>
+        <div><small>旧镜像 X 错</small><strong>15</strong></div>
+        <div><small>新镜像误开 / 漏开</small><strong>0 / 0</strong></div>
+        <div><small>新 S 单步 / 递推</small><strong>10 / 15</strong></div>
+      </div>
+      <details class="key">
+        <summary>为什么 S6 门极有效，器件却仍然关断？</summary>
+        <p>上管关断、下管门极开启时，手工法按上拍正电流推断下管二极管续流，旧镜像模型则把门极有效直接当成导通。新模型的末次试算电压落在关断区间。原始记录的器件电流与电压之比也符合关断支路电导。</p>
+        <p>三个种子分别完成五折验证，所有原精度 X 均为零错。将输入镜像后把预测映回原坐标，X 和 S 与原方向均无差异。半精度输入下仍漏开 17 次。</p>
+        <a class="study" href="run45.csv" download>下载逐种子、逐精度计数 ↓</a>
+      </details>
+      <p class="key">50 μs 历史留出仍误开 5 次。同一步长更换门极后误开 838 次。储能 VSC 缺第二步长录波，尚未通过跨步长验证。镜像模式需在新软件中单独选择。</p>
+    </section>
     <section class="panel" id="crossing44" aria-labelledby="crossing44-title">
       <div class="head">
         <h2 id="crossing44-title">NPC 过零误判发生在哪一拍？</h2>

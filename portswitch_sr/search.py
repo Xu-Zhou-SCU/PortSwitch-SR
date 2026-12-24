@@ -111,10 +111,13 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
         x_series_trial='off', x_coupled='off', x_reconstruct=False, x_persistence='off',
         x_underflow='off', dual_atoms=False, relative_rates='off', role_pool='off',
         prune_roles='off', path_pairs='off', vi_order='off', link_modes='off', quant_roles='off',
-        zero_guard='off', port_share='off', port_direction='off', mirror_training=False):
+        zero_guard='off', port_share='off', port_direction='off', mirror_training=False,
+        mirror_phase='shared'):
     """Fit only training traces, reserving chronological windows for validation."""
     if type(mirror_training) is not bool:
         raise ValueError("mirror_training must be a boolean")
+    from .mirror import validate_phase
+    validate_phase(mirror_phase, mirror_training, x_coupled)
     if mirror_training:
         from .mirror import augment
         data = augment(data, symmetries)
@@ -475,7 +478,8 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
             report['coupled'] = dict(mode=x_coupled, abstained='State history disabled')
         else:
             from .modal import select_trials
-            model, report['coupled'] = select_trials(model, data, fraction, x_coupled, x_persistence)
+            model, report['coupled'] = select_trials(model, data, fraction, x_coupled, x_persistence,
+                                                     mirror_phase)
     overrides = None
     if quant_roles != 'off':
         orders = [permute(data.names, spec, n)[1] for spec in symmetries]
@@ -502,5 +506,7 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
         report['port_share'] = dict(mode=port_share, balances=laws, atoms=len(extras))
     if mirror_training:
         model['search']['mirror_training'] = True
+        if mirror_phase != 'shared':
+            model['search']['mirror_phase'] = mirror_phase
         report['mirror_training'] = dict(original_rows=len(data.X)//2, total_rows=len(data.X))
     return model, report

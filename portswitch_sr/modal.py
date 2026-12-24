@@ -154,7 +154,7 @@ def compile_trials(model, inputs, channels, stages, persistence='off'):
                 stages=stages)
 
 
-def _fit_ports(data, fraction, rotate):
+def _fit_ports(data, fraction, rotate, mirror_phase='shared'):
     # A full time prefix per trajectory is needed for the spectrum. Keep the
     # suffix for internal checking and never train across a gap in sampling.
     fit = ~data.split(fraction, 1)
@@ -167,7 +167,15 @@ def _fit_ports(data, fraction, rotate):
                for k, names in cols.items()}
     prev = history.pop('previous')
     train = {k: v[fit] for k, v in history.items()}
-    m, audit = coupled.fit(train, prev[fit], data.time[fit], data.group[fit])
+    phase_options = {}
+    if mirror_phase != 'shared':
+        phase_options['independent_rotation'] = True
+        if mirror_phase == 'paired':
+            # mirror.augment concatenates two equally long copies after the
+            # outer split. Keep each copy's phase across its training windows.
+            family = np.arange(len(fit)) >= len(fit)//2
+            phase_options['mirrored'] = family[fit]
+    m, audit = coupled.fit(train, prev[fit], data.time[fit], data.group[fit], **phase_options)
     dt = audit['calibrated_parameters']['dt']
     same = data.group[1:] == data.group[:-1]
     if not np.allclose(np.diff(data.time)[same], dt, rtol=1e-6, atol=1e-13):
@@ -181,11 +189,11 @@ def _fit_ports(data, fraction, rotate):
     return m, audit, fit
 
 
-def select_trials(baseline, data, fraction, mode, persistence='off'):
+def select_trials(baseline, data, fraction, mode, persistence='off', mirror_phase='shared'):
     """Select a complete graph. Any nonzero internal X count disqualifies it."""
     report = dict(mode=mode, persistence=persistence, selected=None, trials=[])
     try:
-        calibrated, audit, fit = _fit_ports(data, fraction, mode == 'rotation')
+        calibrated, audit, fit = _fit_ports(data, fraction, mode == 'rotation', mirror_phase)
     except (ValueError, np.linalg.LinAlgError) as exc:
         report['abstained'] = str(exc)
         return baseline, report
