@@ -88,6 +88,39 @@ class DiodeTests(unittest.TestCase):
         del self.env['io_prev2'], self.env['io2_prev2']
         self.assertEqual(self.cross(), (0, []))
 
+    def test_no_fit_gain_rejects_crossing(self):
+        self.setup_cross()
+        self.kw['policy'] = 'observed'
+        # Only the two validation rows could benefit.
+        self.env['io_prev2'][:6] = self.env['io_prev'][:6]
+        prior = ('pos', 'G1')
+        self.y[:6] = True
+        self.assertEqual(self.cross(prior), (prior, []))
+        self.kw['policy'] = 'default'
+        self.assertGreater(self.cross(prior)[1][0]['validation_gain'], 0)
+
+    def test_fit_gain_and_local_continuity(self):
+        self.setup_cross()
+        self.kw['policy'] = 'observed'
+        self.assertEqual(self.cross()[1][0]['fit_gain'], 3)
+        self.kw['policy'] = 'steady'
+        self.assertEqual(self.cross(), (0, []))
+        self.env['ice2_prev2'] = self.env['ice2_prev'].copy()
+        self.env['ice2_prev2'][1] *= -1.
+        rule, edits = self.cross()
+        self.assertEqual(edits[0]['fit_gain'], 2)
+        expected = self.y.copy()
+        expected[1] = False
+        np.testing.assert_array_equal(evaluate(rule, self.env), expected)
+
+    def test_crossing_modes_require_enabled_operator(self):
+        for bad in [dict(crossing_policy='observed'), dict(crossing_policy='steady'),
+                    dict(x_crossing=True, crossing_policy='unknown')]:
+            with self.assertRaises(ValueError):
+                fit(None, **bad)
+            with self.assertRaises(ValueError):
+                _validate_config(None, bad)
+
     def test_config(self):
         for bad in [dict(x_crossing=1), dict(x_diode='unknown'), dict(x_drive='unknown')]:
             with self.assertRaises(ValueError):

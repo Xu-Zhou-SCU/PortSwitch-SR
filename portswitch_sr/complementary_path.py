@@ -7,7 +7,8 @@ from .path_pairs import _involution
 from .physics import depth, evaluate, op
 
 
-def _fit_pair(data, env, pair, chosen, port, train, valid, eps, pooled, support, limit):
+def _fit_pair(data, env, pair, chosen, port, train, valid, eps, pooled, support, limit,
+              *, prefer_partition=False):
     first, second = pair
     gates = [f'G{n}' for n in pair]
     if any(g not in env or g+'_prev' not in env for g in gates):
@@ -86,14 +87,18 @@ def _fit_pair(data, env, pair, chosen, port, train, valid, eps, pooled, support,
             return
         gain += int(np.count_nonzero(scope & ((evaluate(old, env) > .5) != truth)))
         result[key] = expr
-    if gain:
+    # A single global threshold can separate both regimes on the training
+    # trace by accident. Prefer the held-only midpoint even on an exact tie,
+    # provided both regimes passed the support and validation checks above.
+    if gain or (prefer_partition and pooled):
         return result, dict(channels=[first, second], port=port, reverse=reverse,
                             rise_cut=-eps, held_cut=cut, repaired=gain,
                             train_rise=int((fit & ~held).sum()), check_rise=int((check & ~held).sum()),
                             train_held=int((fit & held).sum()), check_held=int((check & held).sum()))
 
 
-def complementary_paths(data, chosen, transforms, train, valid, eps, pooled, support, limit, reserved):
+def complementary_paths(data, chosen, transforms, train, valid, eps, pooled, support, limit, reserved,
+                        *, prefer_partition=False):
     """Leave conduction and any previously identified series pair intact."""
     from .search import permute
 
@@ -116,7 +121,7 @@ def complementary_paths(data, chosen, transforms, train, valid, eps, pooled, sup
             if j >= k or any(x not in chosen or x in reserved or x in changes for x in keys):
                 continue
             proposal = _fit_pair(data, env, (j, k), chosen, port, train, valid,
-                                 eps, pooled, support, limit)
+                                 eps, pooled, support, limit, prefer_partition=prefer_partition)
             if proposal:
                 rules, record = proposal
                 changes.update(rules)

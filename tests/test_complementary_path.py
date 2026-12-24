@@ -41,6 +41,24 @@ class ComplementaryPathTests(unittest.TestCase):
         a, b = changes.values()
         np.testing.assert_array_equal(evaluate(a, self.env), evaluate(b, flipped))
 
+    def test_partition_prefers_supported_margin_on_a_tie(self):
+        self.old = {(0, 'igbt'): ('gt', 'io_prev', ('where', ('pos', 'G1_prev'), -3.5, -1.)),
+                    (1, 'igbt'): ('gt', ('where', ('pos', 'G2_prev'), 3.5, 1.), 'io_prev')}
+        self.assertEqual(self.fit(), ({}, []))
+        result, audit = self.fit('margin_port')
+        self.assertEqual(audit[0]['repaired'], 0)
+        self.assertEqual(audit[0]['held_cut'], -4.)
+        self.env['io_prev'][3] = -3.75
+        self.assertFalse(evaluate(self.old[0, 'igbt'], self.env)[3])
+        self.assertTrue(evaluate(result[0, 'igbt'], self.env)[3])
+
+    def test_partition_requires_validation_agreement_and_support(self):
+        self.y[8, 0] = 2
+        self.assertEqual(self.fit('margin_port'), ({}, []))
+        self.y[8, 0] = 1
+        self.env['G1_prev'][0] = self.env['G2_prev'][0]
+        self.assertEqual(self.fit('margin_port'), ({}, []))
+
     def test_rising_only_preserves_held(self):
         changes, audit = self.fit('edge_port')
         self.assertIsNone(audit[0]['held_cut'])

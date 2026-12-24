@@ -57,6 +57,27 @@
       <div><strong>独立搜索版 · Windows x64</strong><span>无内置模型 · 解压并双击运行 · 自动搜索、冻结与公式导出</span></div>
       <a href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/download/v0.2.0-dev36-search2/PortSwitch-SR-Search-x64.zip">下载免安装版 ZIP ↓</a>
     </aside>
+    <section class="panel" id="boundary46" aria-labelledby="boundary46-title">
+      <div class="head">
+        <h2 id="boundary46-title">ANPC · 镜像训练修复 23 次路径误判</h2>
+        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run46.md">第 46 轮分析 ↗</a>
+      </div>
+      <p class="key">门极升起和持续开启时分别判断导通路径。三个种子各验证 48,000 次，ANPC 的 S 从 25 错降至 2 错，X 保持零错。原精度历史留出仍有 1 次 S 错误。</p>
+      <div class="series40-row">
+        <div><small>ANPC 开发 X / S</small><strong>0 / 2</strong></div>
+        <div><small>TNPC 开发 X / S</small><strong>9 / 9</strong></div>
+        <div><small>NPC 开发 X / S</small><strong>23 / 31</strong></div>
+        <div><small>NPC 10 → 5 μs 误开</small><strong>2,059</strong></div>
+        <div><small>NPC 10 → 5 μs 漏开</small><strong>2,603</strong></div>
+      </div>
+      <details class="key">
+        <summary>为什么删掉过零判据会在两个步长上得到相反的结果？</summary>
+        <p>10 μs 开发集的 5 个时刻门极稳定，电流确实反号。移除外推使 S5 误开 5 次、S6 漏开 5 次。迁移至 5 μs 后，相对旧镜像修复的 1,227 次都没有反号，手工法也全对。多数斜率跨越了门极变化。</p>
+        <p>与原非镜像模型比较，真实迁移修复 1,316 次，同时新增 671 次。门极对齐已复核。变步长后仍有 40 个通断判断随镜像方向而变化。</p>
+        <a class="study" href="run46.csv" download>下载分种子、分精度、分回放的计数 ↓</a>
+      </details>
+      <p class="key"><strong>NPC 真实跨步长仍错 4,662 次。</strong> 新候选未替换桌面模型。TNPC、ANPC 和储能 VSC 尚缺真实第二步长。</p>
+    </section>
     <section class="panel" id="phase45" aria-labelledby="phase45-title">
       <div class="head">
         <h2 id="phase45-title">储能 VSC · 镜像训练修复 15 次误导通</h2>

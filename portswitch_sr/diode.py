@@ -59,8 +59,17 @@ def diode_hold(expr, channel, env, y, train, valid, *, mode, support, eps_i, eps
     return expr, []
 
 
-def current_crossing(expr, channel, env, y, train, valid, *, support, eps_i, max_depth):
+def validate_crossing(policy, enabled):
+    if policy not in ('default', 'observed', 'steady'):
+        raise ValueError('Unknown crossing_policy')
+    if policy != 'default' and enabled is not True:
+        raise ValueError('crossing_policy requires x_crossing')
+
+
+def current_crossing(expr, channel, env, y, train, valid, *, support, eps_i, max_depth,
+                     policy='default'):
     """Infer the orientation of an ungated conduction path from completed currents."""
+    validate_crossing(policy, True)
     held = _held_domain(env)
     gate, branch = f'G{channel}', f'ice{channel}_prev'
     if held is None or eps_i <= 0 or branch not in env:
@@ -68,6 +77,13 @@ def current_crossing(expr, channel, env, y, train, valid, *, support, eps_i, max
     if gate in env:
         held = op('and', held, op('not', op('pos', gate)))
     reverse = env[branch] < -eps_i
+    if policy == 'steady':
+        if branch+'2' not in env:
+            return expr, []
+        # Do not extrapolate across a change of the measured reverse path.
+        was_reverse = op('gt', -eps_i, branch+'2')
+        is_reverse = op('gt', -eps_i, branch)
+        steady = op('not', op('abs', op('sub', was_reverse, is_reverse)))
     ports = [k for k in env if re.fullmatch(r'io\d*_prev', k) and k+'2' in env]
     gates = [k for k in env if re.fullmatch(r'G[1-9]\d*', k) and k != gate]
     positive, negative, matches = [], [], []
@@ -92,6 +108,8 @@ def current_crossing(expr, channel, env, y, train, valid, *, support, eps_i, max
                     if np.any((fit | check) & ((sign*i > 0) != reverse)):
                         continue
                     event = op('and', context, change)
+                    if policy == 'steady':
+                        event = op('and', event, steady)
                     direction = op('pos' if sign > 0 else 'neg', estimate)
                     positive.append(op('and', event, direction))
                     negative.append(op('and', event, op('not', direction)))
@@ -108,6 +126,8 @@ def current_crossing(expr, channel, env, y, train, valid, *, support, eps_i, max
     wrong = _mask(expr, env, y.shape) != y
     miss = _mask(rule, env, y.shape) != y
     if np.any((train | valid) & ~wrong & miss):
+        return expr, []
+    if policy == 'observed' and not np.any(train & wrong & ~miss):
         return expr, []
     return rule, [dict(kind='crossing', orientations=matches,
                        fit_gain=int((train & wrong & ~miss).sum()),

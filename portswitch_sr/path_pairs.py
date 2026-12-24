@@ -11,7 +11,8 @@ from .physics import cost, depth, evaluate, op
 
 
 def validate_paths(mode, symmetries):
-    if mode not in ('off', 'individual', 'paired', 'series', 'series_rails', 'series_port', 'series_branch', 'edge_port', 'held_port'):
+    if mode not in ('off', 'individual', 'paired', 'series', 'series_rails', 'series_port', 'series_branch',
+                    'edge_port', 'held_port', 'margin_port'):
         raise ValueError('Unknown path_pairs mode')
     if mode != 'off' and not symmetries:
         raise ValueError('path_pairs requires declared role maps')
@@ -85,16 +86,17 @@ def pair_paths(data, jobs, chosen, symmetries, mode, steps, width, max_depth, *,
     changes, records = {}, []
     if mode == 'off':
         return changes, records
-    if mode in ('series', 'series_rails', 'series_port', 'series_branch', 'edge_port', 'held_port'):
+    if mode in ('series', 'series_rails', 'series_port', 'series_branch', 'edge_port', 'held_port', 'margin_port'):
         from .series_path import series_paths
         if train is None or valid is None:
             raise ValueError('Series paths require training and validation masks')
-        if mode in ('edge_port', 'held_port'):
+        if mode in ('edge_port', 'held_port', 'margin_port'):
             from .complementary_path import complementary_paths
             series, records = series_paths(data, chosen, symmetries, train, valid, rails,
                                            'series_port', support, max_depth)
             extra, pairs = complementary_paths(data, chosen, symmetries, train, valid, eps_i,
-                                               mode == 'held_port', support, max_depth, series)
+                                               mode != 'edge_port', support, max_depth, series,
+                                               prefer_partition=mode == 'margin_port')
             return {**series, **extra}, records + pairs
         return series_paths(data, chosen, symmetries, train, valid, rails, mode, support, max_depth)
     env = dict(zip(data.names, data.X.T))

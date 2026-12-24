@@ -93,8 +93,9 @@ def _validate_config(data, cfg):
     validate_underflow(cfg.get('x_underflow', 'off'))
     from .drive import validate_drive
     validate_drive(cfg.get('x_drive', 'off'))
-    from .diode import validate_diode
+    from .diode import validate_diode, validate_crossing
     validate_diode(cfg.get('x_diode', 'off'))
+    validate_crossing(cfg.get('crossing_policy', 'default'), cfg.get('x_crossing', False))
     from .balance import validate_rails
     validate_rails(data.names, cfg.get('x_rails'), cfg.get('x_span', 4))
     fraction = cfg.get('fraction', .2)

@@ -1,0 +1,2194 @@
+{
+  "parent": "a048a4be6d95845a8a7ff7ba963d9bda2a97a80a",
+  "training": {
+    "NPC": "3dac63941f0141bdc7fe51ba54e238c119f8d1c74037356f88b191fbf91f4702",
+    "TNPC": "0edfece272da6778c8ca6b6be3efd683331941226a279dcc9bd017eefe6fd7f5",
+    "ANPC": "d66493cee611c9f632aaa6787625b22dc2a8fee0a6ff3352b8c581ee490f7ecc"
+  },
+  "policy": "7afe9a309339d1630fb2c1bddf0dd24ef988d5dd29f649eca1868642f7e8c6ca",
+  "seeds": [
+    97,
+    5471,
+    5669
+  ],
+  "primary": "observed",
+  "development": {
+    "NPC97": {
+      "eligible": false,
+      "veto": [
+        "new_x",
+        "more_s",
+        "over",
+        "reflection"
+      ]
+    },
+    "NPC5471": {
+      "eligible": false,
+      "veto": [
+        "new_x",
+        "more_s",
+        "over",
+        "reflection"
+      ]
+    },
+    "NPC5669": {
+      "eligible": false,
+      "veto": [
+        "new_x",
+        "more_s",
+        "over",
+        "reflection"
+      ]
+    },
+    "TNPC97": {
+      "eligible": false,
+      "veto": [
+        "new_x",
+        "more_s"
+      ]
+    },
+    "TNPC5471": {
+      "eligible": false,
+      "veto": [
+        "new_x",
+        "more_s"
+      ]
+    },
+    "TNPC5669": {
+      "eligible": false,
+      "veto": [
+        "new_x",
+        "more_s"
+      ]
+    },
+    "ANPC97": {
+      "eligible": true,
+      "veto": []
+    },
+    "ANPC5471": {
+      "eligible": true,
+      "veto": []
+    },
+    "ANPC5669": {
+      "eligible": true,
+      "veto": []
+    }
+  },
+  "diagnostics": {
+    "dev": {
+      "one_step": {
+        "n": 10,
+        "steps": 5,
+        "gate_steps": 0,
+        "by_device": {
+          "S5": 5,
+          "S6": 5
+        },
+        "changed": 0,
+        "now_changed": 0,
+        "sign_change": 10,
+        "reverse_change": 0,
+        "manual_ok": 0,
+        "observed_ok": 0
+      },
+      "feedback": {
+        "n": 10,
+        "steps": 5,
+        "gate_steps": 0,
+        "by_device": {
+          "S5": 5,
+          "S6": 5
+        },
+        "changed": 0,
+        "now_changed": 0,
+        "sign_change": 10,
+        "reverse_change": 0,
+        "manual_ok": 0,
+        "observed_ok": 0
+      }
+    },
+    "transfer": {
+      "one_step": {
+        "n": 1227,
+        "steps": 1224,
+        "gate_steps": 1221,
+        "by_device": {
+          "S5": 611,
+          "S6": 616
+        },
+        "changed": 1221,
+        "now_changed": 0,
+        "sign_change": 0,
+        "reverse_change": 1219,
+        "manual_ok": 1227,
+        "observed_ok": 1227
+      },
+      "feedback": {
+        "n": 1227,
+        "steps": 1224,
+        "gate_steps": 1221,
+        "by_device": {
+          "S5": 611,
+          "S6": 616
+        },
+        "changed": 1221,
+        "now_changed": 0,
+        "sign_change": 0,
+        "reverse_change": 1219,
+        "manual_ok": 1227,
+        "observed_ok": 1227
+      }
+    },
+    "gatecheck": {
+      "0.0": {
+        "tot": 80000,
+        "diffs": 0
+      },
+      "0.0001": {
+        "tot": 80000,
+        "diffs": 0
+      },
+      "5e-06": {
+        "tot": 80000,
+        "diffs": 0
+      }
+    }
+  },
+  "research_only": true,
+  "independent_new_excitation": false,
+  "closed_loop": false,
+  "real_transfer": {
+    "NPC": [
+      10,
+      5
+    ],
+    "ANPC": null,
+    "TNPC": null,
+    "VSC": null
+  },
+  "fold_audits": [
+    {
+      "case": "NPC",
+      "seed": 97,
+      "fold": 0,
+      "ops": {
+        "original": 947,
+        "last": 1060,
+        "paper": 199,
+        "manual": 199,
+        "mirror": 1060,
+        "partition": 1060,
+        "steady": 1067,
+        "observed": 1021
+      },
+      "source": {
+        "original": "bab3dfbde8aabced55a4ffa6817a7ee2d87687a201a67a72f30e72a46dff9024",
+        "last": "08495cad61653ff721abdcb5903600625c4acf4bc5d92756db3ddeec3176dd37",
+        "paper": "1ae58fed48ab4e56614c6fda604ceb53a25f6e4143e5aa5a0df1292aa1e61065",
+        "manual": "1ae58fed48ab4e56614c6fda604ceb53a25f6e4143e5aa5a0df1292aa1e61065",
+        "mirror": "08495cad61653ff721abdcb5903600625c4acf4bc5d92756db3ddeec3176dd37",
+        "partition": "08495cad61653ff721abdcb5903600625c4acf4bc5d92756db3ddeec3176dd37",
+        "steady": "995651354ab0535879b4c5c977b44ad7c20e0d60a26c686ac7aa058bda8b26b3",
+        "observed": "3e673b8262212994c6e0b8758ca068fe4bf5c5fc692748c7890c0e32580f0009"
+      },
+      "mirror": {
+        "sha256": "ce1138a567d77d80ddf93d4565d6525520c5f2549bb1fd493d43f329c1469572",
+        "rows": {
+          "original_rows": 19999,
+          "total_rows": 39998
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 0,
+        "crossings": 2
+      },
+      "partition": {
+        "sha256": "e049dea12b1a5504d0ebffbb6d66c2ce1e38d1532f3d7385985333056bd52791",
+        "rows": {
+          "original_rows": 19999,
+          "total_rows": 39998
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 0,
+        "crossings": 2
+      },
+      "observed": {
+        "sha256": "746c952e491627b6cc78225e6dead5ee202d1b89c6764fe8c71c3e33bf381c88",
+        "rows": {
+          "original_rows": 19999,
+          "total_rows": 39998
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 0,
+        "crossings": 0
+      },
+      "steady": {
+        "sha256": "43e30e99d715d1109cd0c3c1347911e65b4c25f6afbf245920f55efbe72f2edf",
+        "rows": {
+          "original_rows": 19999,
+          "total_rows": 39998
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 0,
+        "crossings": 2
+      }
+    },
+    {
+      "case": "NPC",
+      "seed": 97,
+      "fold": 1,
+      "ops": {
+        "original": 905,
+        "last": 995,
+        "paper": 199,
+        "manual": 199,
+        "mirror": 995,
+        "partition": 995,
+        "steady": 1004,
+        "observed": 991
+      },
+      "source": {
+        "original": "8a4c538b52d27dd9b92f4d2c2f3caaaa9ca94783052e0e8628819ed62ec97b60",
+        "last": "4ab20b921a3951fd5ff565fc0dfd2b7790414749dd58262de89fd7b710751327",
+        "paper": "1ae58fed48ab4e56614c6fda604ceb53a25f6e4143e5aa5a0df1292aa1e61065",
+        "manual": "1ae58fed48ab4e56614c6fda604ceb53a25f6e4143e5aa5a0df1292aa1e61065",
+        "mirror": "4ab20b921a3951fd5ff565fc0dfd2b7790414749dd58262de89fd7b710751327",
+        "partition": "4ab20b921a3951fd5ff565fc0dfd2b7790414749dd58262de89fd7b710751327",
+        "steady": "49414f9703bd3ac9b93dd7619e418aa68b2180ffc4df6bb8ceb0b4c3f360014c",
+        "observed": "05e2ea31bd79c175240b921a718a35a3dfaa4fca11e666b0384f14f0fc2b3cd0"
+      },
+      "mirror": {
+        "sha256": "a60d02a8bb0aa85f2590cab3a1b8de24d8b78807043b1c795c7e6dcfa6a84d3c",
+        "rows": {
+          "original_rows": 19999,
+          "total_rows": 39998
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 0,
+        "crossings": 2
+      },
+      "partition": {
+        "sha256": "f726cfdf1347b03dfc5e8edd9f7798f81a19fec1e08db02b6491ad1f39dba2ea",
+        "rows": {
+          "original_rows": 19999,
+          "total_rows": 39998
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 0,
+        "crossings": 2
+      },
+      "observed": {
+        "sha256": "c9871eef54dd18708764b686355ce26206319ad4321d346767fa838c783311b0",
+        "rows": {
+          "original_rows": 19999,
+          "total_rows": 39998
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 0,
+        "crossings": 0
+      },
+      "steady": {
+        "sha256": "0eae01d9436c1fddca8af630b1cc32b5301c9eb0178d0574fedcb9bd82734792",
+        "rows": {
+          "original_rows": 19999,
+          "total_rows": 39998
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 0,
+        "crossings": 2
+      }
+    },
+    {
+      "case": "NPC",
+      "seed": 5471,
+      "fold": 0,
+      "ops": {
+        "original": 947,
+        "last": 1060,
+        "paper": 199,
+        "manual": 199,
+        "mirror": 1060,
+        "partition": 1060,
+        "steady": 1067,
+        "observed": 1021
+      },
+      "source": {
+        "original": "bab3dfbde8aabced55a4ffa6817a7ee2d87687a201a67a72f30e72a46dff9024",
+        "last": "08495cad61653ff721abdcb5903600625c4acf4bc5d92756db3ddeec3176dd37",
+        "paper": "1ae58fed48ab4e56614c6fda604ceb53a25f6e4143e5aa5a0df1292aa1e61065",
+        "manual": "1ae58fed48ab4e56614c6fda604ceb53a25f6e4143e5aa5a0df1292aa1e61065",
+        "mirror": "9e1f9e37a3f7ec0900980bde48722238df55b389b8cfc9fedf8919f77c69a352",
+        "partition": "9e1f9e37a3f7ec0900980bde48722238df55b389b8cfc9fedf8919f77c69a352",
+        "steady": "a21d1f02f885df38e51b7ff3889230383811b17b0e9a024630c8d6207c041ca3",
+        "observed": "39e7cd2d671023e321b49a3fc38923058056d8804143b833a5bddd09bcbbe5ee"
+      },
+      "mirror": {
+        "sha256": "8013c64ac9e7c24df4a1400fbf7d2edd16dc30ddabdea0bbfb438d1ad7de3e02",
+        "rows": {
+          "original_rows": 19999,
+          "total_rows": 39998
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 0,
+        "crossings": 2
+      },
+      "partition": {
+        "sha256": "012a4e8ec8860148fc734cec81d3eca6ca75796e363def5597a635e75eb9e5f7",
+        "rows": {
+          "original_rows": 19999,
+          "total_rows": 39998
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 0,
+        "crossings": 2
+      },
+      "observed": {
+        "sha256": "ef8e1f9b47b90de5ca44fed0f8b6d45dbd2ca13b4582b5e4d65d0833d42642e9",
+        "rows": {
+          "original_rows": 19999,
+          "total_rows": 39998
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 0,
+        "crossings": 0
+      },
+      "steady": {
+        "sha256": "49961bf2b834cbd2d5c0189af24455b24f86df1370e7e20096ba2ea9ce11a87b",
+        "rows": {
+          "original_rows": 19999,
+          "total_rows": 39998
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 0,
+        "crossings": 2
+      }
+    },
+    {
+      "case": "NPC",
+      "seed": 5471,
+      "fold": 1,
+      "ops": {
+        "original": 905,
+        "last": 995,
+        "paper": 199,
+        "manual": 199,
+        "mirror": 995,
+        "partition": 995,
+        "steady": 1004,
+        "observed": 991
+      },
+      "source": {
+        "original": "8a4c538b52d27dd9b92f4d2c2f3caaaa9ca94783052e0e8628819ed62ec97b60",
+        "last": "4ab20b921a3951fd5ff565fc0dfd2b7790414749dd58262de89fd7b710751327",
+        "paper": "1ae58fed48ab4e56614c6fda604ceb53a25f6e4143e5aa5a0df1292aa1e61065",
+        "manual": "1ae58fed48ab4e56614c6fda604ceb53a25f6e4143e5aa5a0df1292aa1e61065",
+        "mirror": "64199d103d52c065f2855fb9e120824d5c09025aec2b42563c4639ced5dc8da3",
+        "partition": "64199d103d52c065f2855fb9e120824d5c09025aec2b42563c4639ced5dc8da3",
+        "steady": "6701c523ca48f600c8ce5b44da9afb6ffa243083b92e368203b1216bc5bf4aae",
+        "observed": "d3aaff53b0e1d0d530a7b9d667b0afbbcf099605d974e3e88e54cb06e56a417c"
+      },
+      "mirror": {
+        "sha256": "281925f88f6483e780c13b7a3c85eca1edf14c2404f793b6e2a51d50c8d9399f",
+        "rows": {
+          "original_rows": 19999,
+          "total_rows": 39998
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 0,
+        "crossings": 2
+      },
+      "partition": {
+        "sha256": "7a819e86ca47b014c4e391a0d91feabead629b82fb44e835b0c49502ef4a0748",
+        "rows": {
+          "original_rows": 19999,
+          "total_rows": 39998
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 0,
+        "crossings": 2
+      },
+      "observed": {
+        "sha256": "acdd493f2dafc5b6fd0b98a127ac4fa34d569616f8e8da807d0d750013f9d0fb",
+        "rows": {
+          "original_rows": 19999,
+          "total_rows": 39998
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 0,
+        "crossings": 0
+      },
+      "steady": {
+        "sha256": "8f14e67f3eac52b6a8ca3f6edc91f73953716701d423351fc88dee9124e87e8f",
+        "rows": {
+          "original_rows": 19999,
+          "total_rows": 39998
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 0,
+        "crossings": 2
+      }
+    },
+    {
+      "case": "NPC",
+      "seed": 5669,
+      "fold": 0,
+      "ops": {
+        "original": 947,
+        "last": 1060,
+        "paper": 199,
+        "manual": 199,
+        "mirror": 1060,
+        "partition": 1060,
+        "steady": 1067,
+        "observed": 1021
+      },
+      "source": {
+        "original": "bab3dfbde8aabced55a4ffa6817a7ee2d87687a201a67a72f30e72a46dff9024",
+        "last": "08495cad61653ff721abdcb5903600625c4acf4bc5d92756db3ddeec3176dd37",
+        "paper": "1ae58fed48ab4e56614c6fda604ceb53a25f6e4143e5aa5a0df1292aa1e61065",
+        "manual": "1ae58fed48ab4e56614c6fda604ceb53a25f6e4143e5aa5a0df1292aa1e61065",
+        "mirror": "08495cad61653ff721abdcb5903600625c4acf4bc5d92756db3ddeec3176dd37",
+        "partition": "08495cad61653ff721abdcb5903600625c4acf4bc5d92756db3ddeec3176dd37",
+        "steady": "995651354ab0535879b4c5c977b44ad7c20e0d60a26c686ac7aa058bda8b26b3",
+        "observed": "3e673b8262212994c6e0b8758ca068fe4bf5c5fc692748c7890c0e32580f0009"
+      },
+      "mirror": {
+        "sha256": "3db58400c35a2461f0056b4ebf660d383bc142bc8a0faa1131bb9acb0555823b",
+        "rows": {
+          "original_rows": 19999,
+          "total_rows": 39998
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 0,
+        "crossings": 2
+      },
+      "partition": {
+        "sha256": "ed9d9cc7e0675b2071142548d161630fd15bb732ed20f7914e7d4cd89e2b1c19",
+        "rows": {
+          "original_rows": 19999,
+          "total_rows": 39998
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 0,
+        "crossings": 2
+      },
+      "observed": {
+        "sha256": "c00120705a88433e99caab125a46e8d33d5019a3408a838173e954c0d7988609",
+        "rows": {
+          "original_rows": 19999,
+          "total_rows": 39998
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 0,
+        "crossings": 0
+      },
+      "steady": {
+        "sha256": "3fe253e4bea5794458d0157e5bb166f82eaf0a7142a90b6bcf2c8ddcc90bec90",
+        "rows": {
+          "original_rows": 19999,
+          "total_rows": 39998
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 0,
+        "crossings": 2
+      }
+    },
+    {
+      "case": "NPC",
+      "seed": 5669,
+      "fold": 1,
+      "ops": {
+        "original": 905,
+        "last": 995,
+        "paper": 199,
+        "manual": 199,
+        "mirror": 995,
+        "partition": 995,
+        "steady": 1004,
+        "observed": 991
+      },
+      "source": {
+        "original": "8a4c538b52d27dd9b92f4d2c2f3caaaa9ca94783052e0e8628819ed62ec97b60",
+        "last": "4ab20b921a3951fd5ff565fc0dfd2b7790414749dd58262de89fd7b710751327",
+        "paper": "1ae58fed48ab4e56614c6fda604ceb53a25f6e4143e5aa5a0df1292aa1e61065",
+        "manual": "1ae58fed48ab4e56614c6fda604ceb53a25f6e4143e5aa5a0df1292aa1e61065",
+        "mirror": "4ab20b921a3951fd5ff565fc0dfd2b7790414749dd58262de89fd7b710751327",
+        "partition": "4ab20b921a3951fd5ff565fc0dfd2b7790414749dd58262de89fd7b710751327",
+        "steady": "49414f9703bd3ac9b93dd7619e418aa68b2180ffc4df6bb8ceb0b4c3f360014c",
+        "observed": "05e2ea31bd79c175240b921a718a35a3dfaa4fca11e666b0384f14f0fc2b3cd0"
+      },
+      "mirror": {
+        "sha256": "8ec5c613f4a20c61cb4f0440fdffd25cdd5c7745975527086d3ef4cdd17e700a",
+        "rows": {
+          "original_rows": 19999,
+          "total_rows": 39998
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 0,
+        "crossings": 2
+      },
+      "partition": {
+        "sha256": "bc2ef21eefc1842252f2e1916b12bc7c462bb858e39b641355406720905cd9e4",
+        "rows": {
+          "original_rows": 19999,
+          "total_rows": 39998
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 0,
+        "crossings": 2
+      },
+      "observed": {
+        "sha256": "8152d70a885716933b140290b9d13870bf9029c5ed49ac88ec7ac24a395b7f61",
+        "rows": {
+          "original_rows": 19999,
+          "total_rows": 39998
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 0,
+        "crossings": 0
+      },
+      "steady": {
+        "sha256": "2e5119c82bd4a072d67e31ea6e4f331303f843720d42c3802a5cd991cc82b91d",
+        "rows": {
+          "original_rows": 19999,
+          "total_rows": 39998
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 0,
+        "crossings": 2
+      }
+    },
+    {
+      "case": "TNPC",
+      "seed": 97,
+      "fold": 0,
+      "ops": {
+        "original": 672,
+        "last": 752,
+        "paper": 51,
+        "manual": 29,
+        "mirror": 752,
+        "partition": 752,
+        "steady": 752,
+        "observed": 752
+      },
+      "source": {
+        "original": "d9a1ac43f028672064bdad8e9fbe0662a28f285625ef859339b64b39aba91afe",
+        "last": "7cc8434ecf1e0b740c8eea1fe05575a0c9086a0835f7b42e313aa53bf294a345",
+        "paper": "bc51d72613c4de9766af839201bdf858378886d70bbecb43f686e871ef088d47",
+        "manual": "46ec8871f8a09ebb98d1565c1f5e889d21da63c328376bfdf1914ea431e9a7e8",
+        "mirror": "3533a56e249ad64100af56604e53de516d37cb5e83ad50ba5bd633aa15b6c6c6",
+        "partition": "3533a56e249ad64100af56604e53de516d37cb5e83ad50ba5bd633aa15b6c6c6",
+        "steady": "3533a56e249ad64100af56604e53de516d37cb5e83ad50ba5bd633aa15b6c6c6",
+        "observed": "3533a56e249ad64100af56604e53de516d37cb5e83ad50ba5bd633aa15b6c6c6"
+      },
+      "mirror": {
+        "sha256": "4da9574ac4418314976595160e447f6a2a64648c6a4c450830826d3d8dc2057b",
+        "rows": {
+          "original_rows": 60000,
+          "total_rows": 120000
+        },
+        "calibration": "State history disabled",
+        "partitions": 1,
+        "crossings": 0
+      },
+      "partition": {
+        "sha256": "cf8f2a5f120cbaeee96ba34e4a21a3a95c4b5489ab6b0c7723070b0442d7470d",
+        "rows": {
+          "original_rows": 60000,
+          "total_rows": 120000
+        },
+        "calibration": "State history disabled",
+        "partitions": 1,
+        "crossings": 0
+      },
+      "observed": {
+        "sha256": "1759d771761fd92ec285a0c3fb33711a15964571d09dfa0d99659f29efc01b4f",
+        "rows": {
+          "original_rows": 60000,
+          "total_rows": 120000
+        },
+        "calibration": "State history disabled",
+        "partitions": 1,
+        "crossings": 0
+      },
+      "steady": {
+        "sha256": "729df7762abf6b9580629585779dd4f5db38a8b8d4f07737f72e7e86780abf4c",
+        "rows": {
+          "original_rows": 60000,
+          "total_rows": 120000
+        },
+        "calibration": "State history disabled",
+        "partitions": 1,
+        "crossings": 0
+      }
+    },
+    {
+      "case": "TNPC",
+      "seed": 97,
+      "fold": 1,
+      "ops": {
+        "original": 708,
+        "last": 713,
+        "paper": 51,
+        "manual": 29,
+        "mirror": 713,
+        "partition": 713,
+        "steady": 713,
+        "observed": 713
+      },
+      "source": {
+        "original": "23a567703d24d10a1a19149fde878c188fc328e41de076665e6ab003f32990e5",
+        "last": "0d9140f631b2c2e16ddd7356d9bc66e8b17e35678ad6708da82e7fc99b81a53d",
+        "paper": "bc51d72613c4de9766af839201bdf858378886d70bbecb43f686e871ef088d47",
+        "manual": "46ec8871f8a09ebb98d1565c1f5e889d21da63c328376bfdf1914ea431e9a7e8",
+        "mirror": "d5ecc3755e1ef9fc39a7ff6b94955b3f8fbd6f798ca7930746a4512d84cf1097",
+        "partition": "d5ecc3755e1ef9fc39a7ff6b94955b3f8fbd6f798ca7930746a4512d84cf1097",
+        "steady": "d5ecc3755e1ef9fc39a7ff6b94955b3f8fbd6f798ca7930746a4512d84cf1097",
+        "observed": "d5ecc3755e1ef9fc39a7ff6b94955b3f8fbd6f798ca7930746a4512d84cf1097"
+      },
+      "mirror": {
+        "sha256": "6a301c3c1b7abd86272833e9090b29462e92941bef006556346008825b80f3e2",
+        "rows": {
+          "original_rows": 60000,
+          "total_rows": 120000
+        },
+        "calibration": "State history disabled",
+        "partitions": 1,
+        "crossings": 0
+      },
+      "partition": {
+        "sha256": "75bc31e96515c388f2cb27f9ad61cb6d9cd4877c9150304e3ce7e39db0390fbb",
+        "rows": {
+          "original_rows": 60000,
+          "total_rows": 120000
+        },
+        "calibration": "State history disabled",
+        "partitions": 1,
+        "crossings": 0
+      },
+      "observed": {
+        "sha256": "ab82838273a731bf5e98f220dab470d1af42bef80e40ec13e2de32480e413897",
+        "rows": {
+          "original_rows": 60000,
+          "total_rows": 120000
+        },
+        "calibration": "State history disabled",
+        "partitions": 1,
+        "crossings": 0
+      },
+      "steady": {
+        "sha256": "e1bfd3682778c3f642adc8b8c8e5bc7ba614f14e21f17135425fc5bc344cd7e0",
+        "rows": {
+          "original_rows": 60000,
+          "total_rows": 120000
+        },
+        "calibration": "State history disabled",
+        "partitions": 1,
+        "crossings": 0
+      }
+    },
+    {
+      "case": "TNPC",
+      "seed": 5471,
+      "fold": 0,
+      "ops": {
+        "original": 672,
+        "last": 752,
+        "paper": 51,
+        "manual": 29,
+        "mirror": 752,
+        "partition": 752,
+        "steady": 752,
+        "observed": 752
+      },
+      "source": {
+        "original": "d9a1ac43f028672064bdad8e9fbe0662a28f285625ef859339b64b39aba91afe",
+        "last": "7cc8434ecf1e0b740c8eea1fe05575a0c9086a0835f7b42e313aa53bf294a345",
+        "paper": "bc51d72613c4de9766af839201bdf858378886d70bbecb43f686e871ef088d47",
+        "manual": "46ec8871f8a09ebb98d1565c1f5e889d21da63c328376bfdf1914ea431e9a7e8",
+        "mirror": "7cc8434ecf1e0b740c8eea1fe05575a0c9086a0835f7b42e313aa53bf294a345",
+        "partition": "7cc8434ecf1e0b740c8eea1fe05575a0c9086a0835f7b42e313aa53bf294a345",
+        "steady": "7cc8434ecf1e0b740c8eea1fe05575a0c9086a0835f7b42e313aa53bf294a345",
+        "observed": "7cc8434ecf1e0b740c8eea1fe05575a0c9086a0835f7b42e313aa53bf294a345"
+      },
+      "mirror": {
+        "sha256": "fa507d834ccf87d615cd88b0bf8e777300ce7cebed03f05078cca6dd2e8cf49f",
+        "rows": {
+          "original_rows": 60000,
+          "total_rows": 120000
+        },
+        "calibration": "State history disabled",
+        "partitions": 1,
+        "crossings": 0
+      },
+      "partition": {
+        "sha256": "badc2c7e9d03679f4127eca32d5965ff565b3de8f5b39ab211bf1396d6406680",
+        "rows": {
+          "original_rows": 60000,
+          "total_rows": 120000
+        },
+        "calibration": "State history disabled",
+        "partitions": 1,
+        "crossings": 0
+      },
+      "observed": {
+        "sha256": "3537e45ee7dffef15452e02ba3e4b50f26ac69168ac345d8f06835a002b7dd48",
+        "rows": {
+          "original_rows": 60000,
+          "total_rows": 120000
+        },
+        "calibration": "State history disabled",
+        "partitions": 1,
+        "crossings": 0
+      },
+      "steady": {
+        "sha256": "8c2ee91018afc8a99b96a38d01c712e12eb34f8bb01e2594358875bfb7560578",
+        "rows": {
+          "original_rows": 60000,
+          "total_rows": 120000
+        },
+        "calibration": "State history disabled",
+        "partitions": 1,
+        "crossings": 0
+      }
+    },
+    {
+      "case": "TNPC",
+      "seed": 5471,
+      "fold": 1,
+      "ops": {
+        "original": 708,
+        "last": 713,
+        "paper": 51,
+        "manual": 29,
+        "mirror": 713,
+        "partition": 713,
+        "steady": 713,
+        "observed": 713
+      },
+      "source": {
+        "original": "23a567703d24d10a1a19149fde878c188fc328e41de076665e6ab003f32990e5",
+        "last": "0d9140f631b2c2e16ddd7356d9bc66e8b17e35678ad6708da82e7fc99b81a53d",
+        "paper": "bc51d72613c4de9766af839201bdf858378886d70bbecb43f686e871ef088d47",
+        "manual": "46ec8871f8a09ebb98d1565c1f5e889d21da63c328376bfdf1914ea431e9a7e8",
+        "mirror": "0d9140f631b2c2e16ddd7356d9bc66e8b17e35678ad6708da82e7fc99b81a53d",
+        "partition": "0d9140f631b2c2e16ddd7356d9bc66e8b17e35678ad6708da82e7fc99b81a53d",
+        "steady": "0d9140f631b2c2e16ddd7356d9bc66e8b17e35678ad6708da82e7fc99b81a53d",
+        "observed": "0d9140f631b2c2e16ddd7356d9bc66e8b17e35678ad6708da82e7fc99b81a53d"
+      },
+      "mirror": {
+        "sha256": "3571bb6343684aba44372d3e576559399ab14412b7f53e3079733d1c2f429bf1",
+        "rows": {
+          "original_rows": 60000,
+          "total_rows": 120000
+        },
+        "calibration": "State history disabled",
+        "partitions": 1,
+        "crossings": 0
+      },
+      "partition": {
+        "sha256": "28fc12ccf43ad49cba74754bcebb88b5c637b2e031b737af72285e246d19bfc1",
+        "rows": {
+          "original_rows": 60000,
+          "total_rows": 120000
+        },
+        "calibration": "State history disabled",
+        "partitions": 1,
+        "crossings": 0
+      },
+      "observed": {
+        "sha256": "ced39403836d25207d91994036725f9e89ad5de027ad6dfd53f854c6f6de9904",
+        "rows": {
+          "original_rows": 60000,
+          "total_rows": 120000
+        },
+        "calibration": "State history disabled",
+        "partitions": 1,
+        "crossings": 0
+      },
+      "steady": {
+        "sha256": "3f3adf0325441176ca5aa01924706b057ecb06d0966d4bd00c2738ef0089d782",
+        "rows": {
+          "original_rows": 60000,
+          "total_rows": 120000
+        },
+        "calibration": "State history disabled",
+        "partitions": 1,
+        "crossings": 0
+      }
+    },
+    {
+      "case": "TNPC",
+      "seed": 5669,
+      "fold": 0,
+      "ops": {
+        "original": 672,
+        "last": 752,
+        "paper": 51,
+        "manual": 29,
+        "mirror": 752,
+        "partition": 752,
+        "steady": 752,
+        "observed": 752
+      },
+      "source": {
+        "original": "d9a1ac43f028672064bdad8e9fbe0662a28f285625ef859339b64b39aba91afe",
+        "last": "7cc8434ecf1e0b740c8eea1fe05575a0c9086a0835f7b42e313aa53bf294a345",
+        "paper": "bc51d72613c4de9766af839201bdf858378886d70bbecb43f686e871ef088d47",
+        "manual": "46ec8871f8a09ebb98d1565c1f5e889d21da63c328376bfdf1914ea431e9a7e8",
+        "mirror": "3533a56e249ad64100af56604e53de516d37cb5e83ad50ba5bd633aa15b6c6c6",
+        "partition": "3533a56e249ad64100af56604e53de516d37cb5e83ad50ba5bd633aa15b6c6c6",
+        "steady": "3533a56e249ad64100af56604e53de516d37cb5e83ad50ba5bd633aa15b6c6c6",
+        "observed": "3533a56e249ad64100af56604e53de516d37cb5e83ad50ba5bd633aa15b6c6c6"
+      },
+      "mirror": {
+        "sha256": "5004f7a9b6ef30b765ba30cf6cdb26aed143af219a7929a8c735e9444dbed0e4",
+        "rows": {
+          "original_rows": 60000,
+          "total_rows": 120000
+        },
+        "calibration": "State history disabled",
+        "partitions": 1,
+        "crossings": 0
+      },
+      "partition": {
+        "sha256": "d88a05117102706a15de6b4394107ebae2c648293fe54815ef393de077fe2872",
+        "rows": {
+          "original_rows": 60000,
+          "total_rows": 120000
+        },
+        "calibration": "State history disabled",
+        "partitions": 1,
+        "crossings": 0
+      },
+      "observed": {
+        "sha256": "a6e7921a8506bbf8480a1e6d2cfa84b01f2bf15fe44ad64c03802cf21328c902",
+        "rows": {
+          "original_rows": 60000,
+          "total_rows": 120000
+        },
+        "calibration": "State history disabled",
+        "partitions": 1,
+        "crossings": 0
+      },
+      "steady": {
+        "sha256": "1449fd7f1a04b56e29e05f4fb357b1b474bbac423a5cba40899c6c0a558242b0",
+        "rows": {
+          "original_rows": 60000,
+          "total_rows": 120000
+        },
+        "calibration": "State history disabled",
+        "partitions": 1,
+        "crossings": 0
+      }
+    },
+    {
+      "case": "TNPC",
+      "seed": 5669,
+      "fold": 1,
+      "ops": {
+        "original": 708,
+        "last": 713,
+        "paper": 51,
+        "manual": 29,
+        "mirror": 713,
+        "partition": 713,
+        "steady": 713,
+        "observed": 713
+      },
+      "source": {
+        "original": "23a567703d24d10a1a19149fde878c188fc328e41de076665e6ab003f32990e5",
+        "last": "0d9140f631b2c2e16ddd7356d9bc66e8b17e35678ad6708da82e7fc99b81a53d",
+        "paper": "bc51d72613c4de9766af839201bdf858378886d70bbecb43f686e871ef088d47",
+        "manual": "46ec8871f8a09ebb98d1565c1f5e889d21da63c328376bfdf1914ea431e9a7e8",
+        "mirror": "d5ecc3755e1ef9fc39a7ff6b94955b3f8fbd6f798ca7930746a4512d84cf1097",
+        "partition": "d5ecc3755e1ef9fc39a7ff6b94955b3f8fbd6f798ca7930746a4512d84cf1097",
+        "steady": "d5ecc3755e1ef9fc39a7ff6b94955b3f8fbd6f798ca7930746a4512d84cf1097",
+        "observed": "d5ecc3755e1ef9fc39a7ff6b94955b3f8fbd6f798ca7930746a4512d84cf1097"
+      },
+      "mirror": {
+        "sha256": "667b69cde07d70841c0a15135cda439bec18d9c978643722efec4c7d5a71eec4",
+        "rows": {
+          "original_rows": 60000,
+          "total_rows": 120000
+        },
+        "calibration": "State history disabled",
+        "partitions": 1,
+        "crossings": 0
+      },
+      "partition": {
+        "sha256": "aa82db5c7a23dc873af7c4bc3b32ebad6d5b9a9b70542d5303ef8c760f370916",
+        "rows": {
+          "original_rows": 60000,
+          "total_rows": 120000
+        },
+        "calibration": "State history disabled",
+        "partitions": 1,
+        "crossings": 0
+      },
+      "observed": {
+        "sha256": "9b28615d8a002c37137bf742031dfcbed14c3bdd265c53abe5b7baf1ab68226b",
+        "rows": {
+          "original_rows": 60000,
+          "total_rows": 120000
+        },
+        "calibration": "State history disabled",
+        "partitions": 1,
+        "crossings": 0
+      },
+      "steady": {
+        "sha256": "14c3c920bbcdd2450477001c01fde38649891f433de21dd88d113dac28257a40",
+        "rows": {
+          "original_rows": 60000,
+          "total_rows": 120000
+        },
+        "calibration": "State history disabled",
+        "partitions": 1,
+        "crossings": 0
+      }
+    },
+    {
+      "case": "ANPC",
+      "seed": 97,
+      "fold": 0,
+      "ops": {
+        "original": 129,
+        "last": 133,
+        "paper": 49,
+        "manual": 49,
+        "mirror": 133,
+        "partition": 148,
+        "steady": 148,
+        "observed": 148
+      },
+      "source": {
+        "original": "bf187437a44a7b37da91ca5f91b91965134738fe9262ca2d80098bad0fce289e",
+        "last": "14a594d732bce7f1a1fa2661dd9373bb3d6c0bbd50562774c80a14b9944f9a66",
+        "paper": "e26f0670eb4af0f63398f3094b78efd00e059e8aed4bebf93c951a30c1f73d9a",
+        "manual": "e26f0670eb4af0f63398f3094b78efd00e059e8aed4bebf93c951a30c1f73d9a",
+        "mirror": "14a594d732bce7f1a1fa2661dd9373bb3d6c0bbd50562774c80a14b9944f9a66",
+        "partition": "7046df700118a9e09fbdb2af0196beea0d97436a5a60979186c2ad603192760e",
+        "steady": "7046df700118a9e09fbdb2af0196beea0d97436a5a60979186c2ad603192760e",
+        "observed": "7046df700118a9e09fbdb2af0196beea0d97436a5a60979186c2ad603192760e"
+      },
+      "mirror": {
+        "sha256": "8a9ccba6af73294130878263cea5ed3c7312dd070a81c02983cb0c38f0cac0bd",
+        "rows": {
+          "original_rows": 4000,
+          "total_rows": 8000
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 0,
+        "crossings": 0
+      },
+      "partition": {
+        "sha256": "0ff5c555b2cc1ddf96455c2b7853b89a97a05c307573d0070e28722c9f5ba01b",
+        "rows": {
+          "original_rows": 4000,
+          "total_rows": 8000
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 1,
+        "crossings": 0
+      },
+      "observed": {
+        "sha256": "bf403e69a58be231ca71336c596b56c40244397b2b24f072e25427763efd07b3",
+        "rows": {
+          "original_rows": 4000,
+          "total_rows": 8000
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 1,
+        "crossings": 0
+      },
+      "steady": {
+        "sha256": "1da6783af9bf6cc5fc83409fdd420bae5a8e4fa512838c4932cd41987a871e5a",
+        "rows": {
+          "original_rows": 4000,
+          "total_rows": 8000
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 1,
+        "crossings": 0
+      }
+    },
+    {
+      "case": "ANPC",
+      "seed": 97,
+      "fold": 1,
+      "ops": {
+        "original": 105,
+        "last": 102,
+        "paper": 49,
+        "manual": 49,
+        "mirror": 102,
+        "partition": 117,
+        "steady": 117,
+        "observed": 117
+      },
+      "source": {
+        "original": "caf88ea575a0852252eda4f95f68b476419f1714d5c0bf141ee5cbfb0a6cf2f2",
+        "last": "4926daae6b26b6130c25a92c39aa241507d57737d3aaa0f4ceb128a7e85011d1",
+        "paper": "e26f0670eb4af0f63398f3094b78efd00e059e8aed4bebf93c951a30c1f73d9a",
+        "manual": "e26f0670eb4af0f63398f3094b78efd00e059e8aed4bebf93c951a30c1f73d9a",
+        "mirror": "4926daae6b26b6130c25a92c39aa241507d57737d3aaa0f4ceb128a7e85011d1",
+        "partition": "993886e17befaa6c10f0156d61fa9153dc47f7370d1b88c02fd54876ef5eb917",
+        "steady": "993886e17befaa6c10f0156d61fa9153dc47f7370d1b88c02fd54876ef5eb917",
+        "observed": "993886e17befaa6c10f0156d61fa9153dc47f7370d1b88c02fd54876ef5eb917"
+      },
+      "mirror": {
+        "sha256": "4ca6374487959d32ee2fe920254470435d92587f9cfe9038a56da834dc13ac35",
+        "rows": {
+          "original_rows": 4000,
+          "total_rows": 8000
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 0,
+        "crossings": 0
+      },
+      "partition": {
+        "sha256": "8c4ae397ce36741cde09a39e3595d278163090a7f2429c315711ab8f20b75d09",
+        "rows": {
+          "original_rows": 4000,
+          "total_rows": 8000
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 1,
+        "crossings": 0
+      },
+      "observed": {
+        "sha256": "f510792fcdb30b6549a9a48c11e738d1a2fdda41ab0840d60725c6d37d5888d7",
+        "rows": {
+          "original_rows": 4000,
+          "total_rows": 8000
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 1,
+        "crossings": 0
+      },
+      "steady": {
+        "sha256": "6e2c4e2cacbf000d31d56b8134edc9bb3adbac1e1c8d6740ab5e7b934f264672",
+        "rows": {
+          "original_rows": 4000,
+          "total_rows": 8000
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 1,
+        "crossings": 0
+      }
+    },
+    {
+      "case": "ANPC",
+      "seed": 5471,
+      "fold": 0,
+      "ops": {
+        "original": 129,
+        "last": 133,
+        "paper": 49,
+        "manual": 49,
+        "mirror": 133,
+        "partition": 148,
+        "steady": 148,
+        "observed": 148
+      },
+      "source": {
+        "original": "bf187437a44a7b37da91ca5f91b91965134738fe9262ca2d80098bad0fce289e",
+        "last": "14a594d732bce7f1a1fa2661dd9373bb3d6c0bbd50562774c80a14b9944f9a66",
+        "paper": "e26f0670eb4af0f63398f3094b78efd00e059e8aed4bebf93c951a30c1f73d9a",
+        "manual": "e26f0670eb4af0f63398f3094b78efd00e059e8aed4bebf93c951a30c1f73d9a",
+        "mirror": "14a594d732bce7f1a1fa2661dd9373bb3d6c0bbd50562774c80a14b9944f9a66",
+        "partition": "7046df700118a9e09fbdb2af0196beea0d97436a5a60979186c2ad603192760e",
+        "steady": "7046df700118a9e09fbdb2af0196beea0d97436a5a60979186c2ad603192760e",
+        "observed": "7046df700118a9e09fbdb2af0196beea0d97436a5a60979186c2ad603192760e"
+      },
+      "mirror": {
+        "sha256": "b41cd9c35a17edc61603e9d6a31e39f0e7104e908889f1707c08d242867b2fea",
+        "rows": {
+          "original_rows": 4000,
+          "total_rows": 8000
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 0,
+        "crossings": 0
+      },
+      "partition": {
+        "sha256": "9fb91543d84fc77979790732e057ecae620e0c8d12cc80274d6360067f906ecb",
+        "rows": {
+          "original_rows": 4000,
+          "total_rows": 8000
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 1,
+        "crossings": 0
+      },
+      "observed": {
+        "sha256": "f4b6bacb52ffff3dbf7f9a95c0099ededa302c3b4a7c8db247fcabfe95854ffb",
+        "rows": {
+          "original_rows": 4000,
+          "total_rows": 8000
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 1,
+        "crossings": 0
+      },
+      "steady": {
+        "sha256": "2383027f0233ed0ecb4b21b68a2785ad687d03073aa14deb9afb7d8ad0a6d297",
+        "rows": {
+          "original_rows": 4000,
+          "total_rows": 8000
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 1,
+        "crossings": 0
+      }
+    },
+    {
+      "case": "ANPC",
+      "seed": 5471,
+      "fold": 1,
+      "ops": {
+        "original": 105,
+        "last": 102,
+        "paper": 49,
+        "manual": 49,
+        "mirror": 102,
+        "partition": 117,
+        "steady": 117,
+        "observed": 117
+      },
+      "source": {
+        "original": "caf88ea575a0852252eda4f95f68b476419f1714d5c0bf141ee5cbfb0a6cf2f2",
+        "last": "4926daae6b26b6130c25a92c39aa241507d57737d3aaa0f4ceb128a7e85011d1",
+        "paper": "e26f0670eb4af0f63398f3094b78efd00e059e8aed4bebf93c951a30c1f73d9a",
+        "manual": "e26f0670eb4af0f63398f3094b78efd00e059e8aed4bebf93c951a30c1f73d9a",
+        "mirror": "4926daae6b26b6130c25a92c39aa241507d57737d3aaa0f4ceb128a7e85011d1",
+        "partition": "993886e17befaa6c10f0156d61fa9153dc47f7370d1b88c02fd54876ef5eb917",
+        "steady": "993886e17befaa6c10f0156d61fa9153dc47f7370d1b88c02fd54876ef5eb917",
+        "observed": "993886e17befaa6c10f0156d61fa9153dc47f7370d1b88c02fd54876ef5eb917"
+      },
+      "mirror": {
+        "sha256": "df4c13d3d0f53c4d0777ca5db5904c27ca49e0a9be5c57f2bf48cf25256dabde",
+        "rows": {
+          "original_rows": 4000,
+          "total_rows": 8000
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 0,
+        "crossings": 0
+      },
+      "partition": {
+        "sha256": "6d0486f676b9fe48489a3aefe55dbdf403817cf452fb6b3d0e223b8894f940e3",
+        "rows": {
+          "original_rows": 4000,
+          "total_rows": 8000
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 1,
+        "crossings": 0
+      },
+      "observed": {
+        "sha256": "047b4ed579d0e1d61219ac45cee717fd4df29f2941c4d17a8ea491499615a62c",
+        "rows": {
+          "original_rows": 4000,
+          "total_rows": 8000
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 1,
+        "crossings": 0
+      },
+      "steady": {
+        "sha256": "4542771e47405d20d6d10a0705a0df152c1102a0199af26b2c073b28507c7e4c",
+        "rows": {
+          "original_rows": 4000,
+          "total_rows": 8000
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 1,
+        "crossings": 0
+      }
+    },
+    {
+      "case": "ANPC",
+      "seed": 5669,
+      "fold": 0,
+      "ops": {
+        "original": 129,
+        "last": 133,
+        "paper": 49,
+        "manual": 49,
+        "mirror": 133,
+        "partition": 148,
+        "steady": 148,
+        "observed": 148
+      },
+      "source": {
+        "original": "bf187437a44a7b37da91ca5f91b91965134738fe9262ca2d80098bad0fce289e",
+        "last": "14a594d732bce7f1a1fa2661dd9373bb3d6c0bbd50562774c80a14b9944f9a66",
+        "paper": "e26f0670eb4af0f63398f3094b78efd00e059e8aed4bebf93c951a30c1f73d9a",
+        "manual": "e26f0670eb4af0f63398f3094b78efd00e059e8aed4bebf93c951a30c1f73d9a",
+        "mirror": "14a594d732bce7f1a1fa2661dd9373bb3d6c0bbd50562774c80a14b9944f9a66",
+        "partition": "7046df700118a9e09fbdb2af0196beea0d97436a5a60979186c2ad603192760e",
+        "steady": "7046df700118a9e09fbdb2af0196beea0d97436a5a60979186c2ad603192760e",
+        "observed": "7046df700118a9e09fbdb2af0196beea0d97436a5a60979186c2ad603192760e"
+      },
+      "mirror": {
+        "sha256": "9ee8d95f4c91445f2eabd783c7142017001428e58b186b82c3d796582a12123b",
+        "rows": {
+          "original_rows": 4000,
+          "total_rows": 8000
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 0,
+        "crossings": 0
+      },
+      "partition": {
+        "sha256": "cb3c0c2962c0d5d914a6cbad29c3102670370d32c7b9d1e294f12f8809d0eceb",
+        "rows": {
+          "original_rows": 4000,
+          "total_rows": 8000
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 1,
+        "crossings": 0
+      },
+      "observed": {
+        "sha256": "c448899beea6297aa7fdcbfbd05de032f505c36e3a59a619a4f91f5c20f4b69e",
+        "rows": {
+          "original_rows": 4000,
+          "total_rows": 8000
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 1,
+        "crossings": 0
+      },
+      "steady": {
+        "sha256": "0065e2d871e95e7149f6069b18faed631a93c79b16788bfea43c3cba22f5e9ea",
+        "rows": {
+          "original_rows": 4000,
+          "total_rows": 8000
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 1,
+        "crossings": 0
+      }
+    },
+    {
+      "case": "ANPC",
+      "seed": 5669,
+      "fold": 1,
+      "ops": {
+        "original": 105,
+        "last": 102,
+        "paper": 49,
+        "manual": 49,
+        "mirror": 102,
+        "partition": 117,
+        "steady": 117,
+        "observed": 117
+      },
+      "source": {
+        "original": "caf88ea575a0852252eda4f95f68b476419f1714d5c0bf141ee5cbfb0a6cf2f2",
+        "last": "4926daae6b26b6130c25a92c39aa241507d57737d3aaa0f4ceb128a7e85011d1",
+        "paper": "e26f0670eb4af0f63398f3094b78efd00e059e8aed4bebf93c951a30c1f73d9a",
+        "manual": "e26f0670eb4af0f63398f3094b78efd00e059e8aed4bebf93c951a30c1f73d9a",
+        "mirror": "4926daae6b26b6130c25a92c39aa241507d57737d3aaa0f4ceb128a7e85011d1",
+        "partition": "993886e17befaa6c10f0156d61fa9153dc47f7370d1b88c02fd54876ef5eb917",
+        "steady": "993886e17befaa6c10f0156d61fa9153dc47f7370d1b88c02fd54876ef5eb917",
+        "observed": "993886e17befaa6c10f0156d61fa9153dc47f7370d1b88c02fd54876ef5eb917"
+      },
+      "mirror": {
+        "sha256": "d980e4a46875299e2441d418ec0eb1ae6e54bc200493e30d2a3def495bc98fa2",
+        "rows": {
+          "original_rows": 4000,
+          "total_rows": 8000
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 0,
+        "crossings": 0
+      },
+      "partition": {
+        "sha256": "3045786cc25d1a2b7f9e67fd2c41a9e1ee89f990aed59b7e6c5dd9c7c85e16e6",
+        "rows": {
+          "original_rows": 4000,
+          "total_rows": 8000
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 1,
+        "crossings": 0
+      },
+      "observed": {
+        "sha256": "13292523dd5731f4f3c07e6011c2086f259fda28f63f06c05e2233d3646becec",
+        "rows": {
+          "original_rows": 4000,
+          "total_rows": 8000
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 1,
+        "crossings": 0
+      },
+      "steady": {
+        "sha256": "dee2f86b3efc161a9865d39ac129fdf6909832ef36a60b761c4a8353fcc02cdd",
+        "rows": {
+          "original_rows": 4000,
+          "total_rows": 8000
+        },
+        "calibration": "Incomplete common-bus port history",
+        "partitions": 1,
+        "crossings": 0
+      }
+    }
+  ],
+  "timings": [
+    {
+      "case": "NPC",
+      "seed": 97,
+      "fold": 0,
+      "steps": 19999,
+      "ns_per_step": {
+        "mirror": 139.65698284914248,
+        "partition": 144.46472323616183,
+        "steady": 132.96414820741037,
+        "observed": 125.46377318865943,
+        "original": 118.21841092054603,
+        "paper": 58.415420771038555,
+        "manual": 57.59037951897595
+      },
+      "rounds": 60
+    },
+    {
+      "case": "NPC",
+      "seed": 97,
+      "fold": 1,
+      "steps": 19999,
+      "ns_per_step": {
+        "mirror": 130.99154957747888,
+        "partition": 130.1390069503475,
+        "steady": 137.31186559327966,
+        "observed": 124.39121956097804,
+        "original": 112.86314315715785,
+        "paper": 57.90789539476974,
+        "manual": 55.61278063903195
+      },
+      "rounds": 60
+    },
+    {
+      "case": "TNPC",
+      "seed": 97,
+      "fold": 0,
+      "steps": 60000,
+      "ns_per_step": {
+        "mirror": 163.43,
+        "partition": 137.97833333333335,
+        "steady": 139.79333333333335,
+        "observed": 137.90833333333336,
+        "original": 120.64750000000001,
+        "paper": 53.83916666666667,
+        "manual": 60.829166666666666
+      },
+      "rounds": 60
+    },
+    {
+      "case": "TNPC",
+      "seed": 97,
+      "fold": 1,
+      "steps": 60000,
+      "ns_per_step": {
+        "mirror": 127.02083333333334,
+        "partition": 129.41916666666668,
+        "steady": 125.23833333333334,
+        "observed": 122.0625,
+        "original": 130.66416666666666,
+        "paper": 44.29333333333334,
+        "manual": 47.3725
+      },
+      "rounds": 60
+    },
+    {
+      "case": "ANPC",
+      "seed": 97,
+      "fold": 0,
+      "steps": 4000,
+      "ns_per_step": {
+        "mirror": 26.0125,
+        "partition": 27.875,
+        "steady": 27.762500000000003,
+        "observed": 28.6,
+        "original": 26.9,
+        "paper": 26.1875,
+        "manual": 25.5375
+      },
+      "rounds": 60
+    },
+    {
+      "case": "ANPC",
+      "seed": 97,
+      "fold": 1,
+      "steps": 4000,
+      "ns_per_step": {
+        "mirror": 31.4625,
+        "partition": 33.725,
+        "steady": 34.375,
+        "observed": 34.037499999999994,
+        "original": 33.2625,
+        "paper": 30.9375,
+        "manual": 30.2875
+      },
+      "rounds": 60
+    }
+  ],
+  "frozen": {
+    "ANPC-mirror-97": {
+      "input_sha256": "d66493cee611c9f632aaa6787625b22dc2a8fee0a6ff3352b8c581ee490f7ecc",
+      "config": "cf098b320f12bb3971ad909f939f762b244f118363bdc61ed68b1af676390cce",
+      "files": {
+        "archive.json": "75b06bb69879ae837fcba28a8b36c20fd9696019217c5de6176a04bda90fbb63",
+        "model.json": "126f20df9b253c1961912e43381876b95135ecb918fcd24805121ae6832fc10f",
+        "training_replay.json": "e3deea8df145ada0fd6cbcdaccd739ffd793cdc89c80feab4f3ec2b376ddfc60",
+        "export/model.c": "9bbe762031df5633f15d9c84e845bba22b3a673d09757c9308b2afd835b7c9f9",
+        "export/model.f90": "1345b39c70f565ab1fd995f2df27a61b91fef476de84e73d31ffe2d68056303a",
+        "export/model.py": "caa1a491388ab406a300c24142b02c708bffa1b7eb532d4d326099a3580f0e21",
+        "export/rules.csv": "012297acada6f1d673873651e8ff7cca9ce1211c15f6efe6eab0a39963af2ce8",
+        "export/rules.tex": "8c721f925d6fb2a3fd3cb8b5633fcc54104c1b5e4568a4e36f56c7d4263ac000"
+      },
+      "rows": {
+        "original_rows": 8000,
+        "total_rows": 16000
+      }
+    },
+    "ANPC-observed-5471": {
+      "input_sha256": "d66493cee611c9f632aaa6787625b22dc2a8fee0a6ff3352b8c581ee490f7ecc",
+      "config": "465e679842248f153a7e9a671186261540c1649c0f876d25a93a000c53154ba0",
+      "files": {
+        "archive.json": "42610ab8c9d5f1afeb048658d499ccf44222b5526823066db9bd730e148d0ade",
+        "model.json": "56ae69a32bf6597334ad4d57df85f1e1e697e2fe4c0e57ae87154e861f6bc74e",
+        "training_replay.json": "e3deea8df145ada0fd6cbcdaccd739ffd793cdc89c80feab4f3ec2b376ddfc60",
+        "export/model.c": "05e77464ee1dc9f8e78724bcb7330dbdf9d20303656d24b21991177e656e3cca",
+        "export/model.f90": "3850fb145038de93ecd703736849c8a509c0ffc0627750abecdaf2c2ae0524e9",
+        "export/model.py": "6eb4960ea367e154f4fee0b3ddbbff5fb3a2e78d8d6306fa2ec42df1d413d918",
+        "export/rules.csv": "f0b56d5189e1571bc9c35236685e030574ca3dc61df5c1a6905d08493649ba20",
+        "export/rules.tex": "62862678de863e132e0ecc94b9826194e7e2281d436c269206dbcf05b20bf3b2"
+      },
+      "rows": {
+        "original_rows": 8000,
+        "total_rows": 16000
+      }
+    },
+    "ANPC-observed-5669": {
+      "input_sha256": "d66493cee611c9f632aaa6787625b22dc2a8fee0a6ff3352b8c581ee490f7ecc",
+      "config": "68cdac8ace377b3227a56ce1a2a9c157a18137b293b218c7d4b6cc215cb467ef",
+      "files": {
+        "archive.json": "42610ab8c9d5f1afeb048658d499ccf44222b5526823066db9bd730e148d0ade",
+        "model.json": "8337b7e5570a15888b9a21d82dff75930c7284c61af2c5d98fadb184ec45ea95",
+        "training_replay.json": "e3deea8df145ada0fd6cbcdaccd739ffd793cdc89c80feab4f3ec2b376ddfc60",
+        "export/model.c": "05e77464ee1dc9f8e78724bcb7330dbdf9d20303656d24b21991177e656e3cca",
+        "export/model.f90": "3850fb145038de93ecd703736849c8a509c0ffc0627750abecdaf2c2ae0524e9",
+        "export/model.py": "6eb4960ea367e154f4fee0b3ddbbff5fb3a2e78d8d6306fa2ec42df1d413d918",
+        "export/rules.csv": "f0b56d5189e1571bc9c35236685e030574ca3dc61df5c1a6905d08493649ba20",
+        "export/rules.tex": "62862678de863e132e0ecc94b9826194e7e2281d436c269206dbcf05b20bf3b2"
+      },
+      "rows": {
+        "original_rows": 8000,
+        "total_rows": 16000
+      }
+    },
+    "ANPC-observed-97": {
+      "input_sha256": "d66493cee611c9f632aaa6787625b22dc2a8fee0a6ff3352b8c581ee490f7ecc",
+      "config": "85e27e098cc8b4e0e4b07fd2f8b16649e141424b12fbada550278f8c1c9768d8",
+      "files": {
+        "archive.json": "42610ab8c9d5f1afeb048658d499ccf44222b5526823066db9bd730e148d0ade",
+        "model.json": "6135e67867cd87b2e0e4afe8ac03a77aaa53e80925f92cec4b477cbac7e103f5",
+        "training_replay.json": "e3deea8df145ada0fd6cbcdaccd739ffd793cdc89c80feab4f3ec2b376ddfc60",
+        "export/model.c": "05e77464ee1dc9f8e78724bcb7330dbdf9d20303656d24b21991177e656e3cca",
+        "export/model.f90": "3850fb145038de93ecd703736849c8a509c0ffc0627750abecdaf2c2ae0524e9",
+        "export/model.py": "6eb4960ea367e154f4fee0b3ddbbff5fb3a2e78d8d6306fa2ec42df1d413d918",
+        "export/rules.csv": "f0b56d5189e1571bc9c35236685e030574ca3dc61df5c1a6905d08493649ba20",
+        "export/rules.tex": "62862678de863e132e0ecc94b9826194e7e2281d436c269206dbcf05b20bf3b2"
+      },
+      "rows": {
+        "original_rows": 8000,
+        "total_rows": 16000
+      }
+    },
+    "ANPC-observed-97-repeat": {
+      "input_sha256": "d66493cee611c9f632aaa6787625b22dc2a8fee0a6ff3352b8c581ee490f7ecc",
+      "config": "85e27e098cc8b4e0e4b07fd2f8b16649e141424b12fbada550278f8c1c9768d8",
+      "files": {
+        "archive.json": "42610ab8c9d5f1afeb048658d499ccf44222b5526823066db9bd730e148d0ade",
+        "model.json": "6135e67867cd87b2e0e4afe8ac03a77aaa53e80925f92cec4b477cbac7e103f5",
+        "training_replay.json": "e3deea8df145ada0fd6cbcdaccd739ffd793cdc89c80feab4f3ec2b376ddfc60",
+        "export/model.c": "05e77464ee1dc9f8e78724bcb7330dbdf9d20303656d24b21991177e656e3cca",
+        "export/model.f90": "3850fb145038de93ecd703736849c8a509c0ffc0627750abecdaf2c2ae0524e9",
+        "export/model.py": "6eb4960ea367e154f4fee0b3ddbbff5fb3a2e78d8d6306fa2ec42df1d413d918",
+        "export/rules.csv": "f0b56d5189e1571bc9c35236685e030574ca3dc61df5c1a6905d08493649ba20",
+        "export/rules.tex": "62862678de863e132e0ecc94b9826194e7e2281d436c269206dbcf05b20bf3b2"
+      },
+      "rows": {
+        "original_rows": 8000,
+        "total_rows": 16000
+      }
+    },
+    "NPC-mirror-97": {
+      "input_sha256": "3dac63941f0141bdc7fe51ba54e238c119f8d1c74037356f88b191fbf91f4702",
+      "config": "ab1284b2e24f4d0c1c076828c745697483c4d11ab31656b1627706f17afd100c",
+      "files": {
+        "archive.json": "652304f451eeea5e8420f3a0d28a458a606bc0d2abe6c9c2b02a626274a50a31",
+        "model.json": "05fc92356cc528a80621459ea99ed301b5d2a8cb71f8353c477d3d90a3bcda8a",
+        "training_replay.json": "f946766af9d6e64b5d16771b8b8ad89a6a225c36479ac5d80705414c7153769d",
+        "export/model.c": "8c7aa5418fbc98ea31599d329fa15ae616dd859977bdc17e9fc4b984aa626ef5",
+        "export/model.f90": "9c065b73906bc79111ee7c2c5273f58a624169781e6bc728f430c13c5bf0b79d",
+        "export/model.py": "19871549ee3961cfac93222ff1ea4a40e66c227e3581f0e62448ee364a7e10a9",
+        "export/rules.csv": "d4a985e65de2bacf9e0d93471570f3015dd58df99f9ca842af3e47a3c0ed1733",
+        "export/rules.tex": "9db2a81b5ab6c25cd1a90830443f60ea64df2328e28c9833a29e6892d14952c3"
+      },
+      "rows": {
+        "original_rows": 39998,
+        "total_rows": 79996
+      }
+    },
+    "NPC-observed-5471": {
+      "input_sha256": "3dac63941f0141bdc7fe51ba54e238c119f8d1c74037356f88b191fbf91f4702",
+      "config": "998c4ed2898d7c57e16a1c6f4ffa568085be814a9f28bdd01b02be4234aed43d",
+      "files": {
+        "archive.json": "9a493427ec1cc34b765bb105cd08875dc5410396b72f5cec6584344b83a0522e",
+        "model.json": "59373eec83dd5d11a8721e7e5285f2306c91747bd88816abd8bc41e41b4244e9",
+        "training_replay.json": "f946766af9d6e64b5d16771b8b8ad89a6a225c36479ac5d80705414c7153769d",
+        "export/model.c": "105bb465e7dd18bd461b7addd2614548bbd4741748184c1da709971ea8eb06f2",
+        "export/model.f90": "80d1accc23fa8d9d942821b6a816486aa2904cb5b217fc84c839092b5a24fe94",
+        "export/model.py": "c7fc2a316b45575ae48bd520f5e0d6d2c69354dd186cbac4c1b4bedc57bc4094",
+        "export/rules.csv": "f366d56763a43f4f536ad1a84fd3b97d528f7d7b2006908a1474988c4740b454",
+        "export/rules.tex": "cf90777a051f81d882b7aeef3e26d20ac2c4f95836d6e63edc321b23745fd55e"
+      },
+      "rows": {
+        "original_rows": 39998,
+        "total_rows": 79996
+      }
+    },
+    "NPC-observed-5669": {
+      "input_sha256": "3dac63941f0141bdc7fe51ba54e238c119f8d1c74037356f88b191fbf91f4702",
+      "config": "8d3c3bdfc560e90f5687811767239c74167c4149a31e5f5543b75390d9e63171",
+      "files": {
+        "archive.json": "9a493427ec1cc34b765bb105cd08875dc5410396b72f5cec6584344b83a0522e",
+        "model.json": "5c8f4f99ad7f65619b1ea6e766d7a0b1f15372cd0f6550a9ab0ddb635805eaa0",
+        "training_replay.json": "f946766af9d6e64b5d16771b8b8ad89a6a225c36479ac5d80705414c7153769d",
+        "export/model.c": "105bb465e7dd18bd461b7addd2614548bbd4741748184c1da709971ea8eb06f2",
+        "export/model.f90": "80d1accc23fa8d9d942821b6a816486aa2904cb5b217fc84c839092b5a24fe94",
+        "export/model.py": "c7fc2a316b45575ae48bd520f5e0d6d2c69354dd186cbac4c1b4bedc57bc4094",
+        "export/rules.csv": "f366d56763a43f4f536ad1a84fd3b97d528f7d7b2006908a1474988c4740b454",
+        "export/rules.tex": "cf90777a051f81d882b7aeef3e26d20ac2c4f95836d6e63edc321b23745fd55e"
+      },
+      "rows": {
+        "original_rows": 39998,
+        "total_rows": 79996
+      }
+    },
+    "NPC-observed-97": {
+      "input_sha256": "3dac63941f0141bdc7fe51ba54e238c119f8d1c74037356f88b191fbf91f4702",
+      "config": "b0255848266834631649fa1101fc68f3aa77c56302f9af042d1afafb762c755a",
+      "files": {
+        "archive.json": "9a493427ec1cc34b765bb105cd08875dc5410396b72f5cec6584344b83a0522e",
+        "model.json": "e96e36d338bb7cae0bd8b8fdcd20695940038966606a4dfe87f965dbb9240ec5",
+        "training_replay.json": "f946766af9d6e64b5d16771b8b8ad89a6a225c36479ac5d80705414c7153769d",
+        "export/model.c": "105bb465e7dd18bd461b7addd2614548bbd4741748184c1da709971ea8eb06f2",
+        "export/model.f90": "80d1accc23fa8d9d942821b6a816486aa2904cb5b217fc84c839092b5a24fe94",
+        "export/model.py": "c7fc2a316b45575ae48bd520f5e0d6d2c69354dd186cbac4c1b4bedc57bc4094",
+        "export/rules.csv": "f366d56763a43f4f536ad1a84fd3b97d528f7d7b2006908a1474988c4740b454",
+        "export/rules.tex": "cf90777a051f81d882b7aeef3e26d20ac2c4f95836d6e63edc321b23745fd55e"
+      },
+      "rows": {
+        "original_rows": 39998,
+        "total_rows": 79996
+      }
+    },
+    "NPC-observed-97-repeat": {
+      "input_sha256": "3dac63941f0141bdc7fe51ba54e238c119f8d1c74037356f88b191fbf91f4702",
+      "config": "b0255848266834631649fa1101fc68f3aa77c56302f9af042d1afafb762c755a",
+      "files": {
+        "archive.json": "9a493427ec1cc34b765bb105cd08875dc5410396b72f5cec6584344b83a0522e",
+        "model.json": "e96e36d338bb7cae0bd8b8fdcd20695940038966606a4dfe87f965dbb9240ec5",
+        "training_replay.json": "f946766af9d6e64b5d16771b8b8ad89a6a225c36479ac5d80705414c7153769d",
+        "export/model.c": "105bb465e7dd18bd461b7addd2614548bbd4741748184c1da709971ea8eb06f2",
+        "export/model.f90": "80d1accc23fa8d9d942821b6a816486aa2904cb5b217fc84c839092b5a24fe94",
+        "export/model.py": "c7fc2a316b45575ae48bd520f5e0d6d2c69354dd186cbac4c1b4bedc57bc4094",
+        "export/rules.csv": "f366d56763a43f4f536ad1a84fd3b97d528f7d7b2006908a1474988c4740b454",
+        "export/rules.tex": "cf90777a051f81d882b7aeef3e26d20ac2c4f95836d6e63edc321b23745fd55e"
+      },
+      "rows": {
+        "original_rows": 39998,
+        "total_rows": 79996
+      }
+    },
+    "TNPC-mirror-97": {
+      "input_sha256": "0edfece272da6778c8ca6b6be3efd683331941226a279dcc9bd017eefe6fd7f5",
+      "config": "8f4ddfca74cd1700a94b73fdcc95bb3e32a0374e6c7512d7836377dee9939a17",
+      "files": {
+        "archive.json": "24a561ac37989f524fc4d1fece58aa2f5cbb00f0896b721c646373ef2fc9aa07",
+        "model.json": "59c7319b4c1a19274109bdff7bb3900789bb60353bf1d302282142da40e46a2a",
+        "training_replay.json": "1f6a17f1cbb53c04d734a027b2ad660bb87da15c8aabc13a410288c932f5124d",
+        "export/model.c": "a27cebda04898639bca5d16242fed9d04f7e76773fa42ca41cea58688c06187e",
+        "export/model.f90": "1cd35090e9f13212732dd701f74e678fd967b2d9acb6e91ea8567f3d98e2501d",
+        "export/model.py": "893032407fd3a4c87033a3d53ad9d38284b96d2a1a4102bac4f32069ec2ddf40",
+        "export/rules.csv": "b874ad01554f5fc5c31aec2e7be66baec00a73bd3911f37a5984f98ef444c799",
+        "export/rules.tex": "8a03658b26cc64bc8b279c6bbd6e78d02a2edccf6dda212151c0f8f758d02f8e"
+      },
+      "rows": {
+        "original_rows": 120000,
+        "total_rows": 240000
+      }
+    },
+    "TNPC-observed-5471": {
+      "input_sha256": "0edfece272da6778c8ca6b6be3efd683331941226a279dcc9bd017eefe6fd7f5",
+      "config": "c9be3002f35917064e5a6762f0b4fa4b0ca3d5d62b4ec3566967ff23f47faac2",
+      "files": {
+        "archive.json": "480f6cf02441a1c5abaace494696ad38ff368a3631ef642404dd25924ca23abe",
+        "model.json": "4b09a9819a4d878be955323e745aea91f24252866dd112b37a1eb87a182c34c5",
+        "training_replay.json": "1f6a17f1cbb53c04d734a027b2ad660bb87da15c8aabc13a410288c932f5124d",
+        "export/model.c": "a27cebda04898639bca5d16242fed9d04f7e76773fa42ca41cea58688c06187e",
+        "export/model.f90": "1cd35090e9f13212732dd701f74e678fd967b2d9acb6e91ea8567f3d98e2501d",
+        "export/model.py": "893032407fd3a4c87033a3d53ad9d38284b96d2a1a4102bac4f32069ec2ddf40",
+        "export/rules.csv": "b874ad01554f5fc5c31aec2e7be66baec00a73bd3911f37a5984f98ef444c799",
+        "export/rules.tex": "8a03658b26cc64bc8b279c6bbd6e78d02a2edccf6dda212151c0f8f758d02f8e"
+      },
+      "rows": {
+        "original_rows": 120000,
+        "total_rows": 240000
+      }
+    },
+    "TNPC-observed-5669": {
+      "input_sha256": "0edfece272da6778c8ca6b6be3efd683331941226a279dcc9bd017eefe6fd7f5",
+      "config": "e2cda18e55732884b4b42326f47802753be2503efeacf3fa7421c3ef0746483b",
+      "files": {
+        "archive.json": "480f6cf02441a1c5abaace494696ad38ff368a3631ef642404dd25924ca23abe",
+        "model.json": "f1976958408a966eb236c756380a18421f53c1ce8adc0cd0559ac2151796b521",
+        "training_replay.json": "1f6a17f1cbb53c04d734a027b2ad660bb87da15c8aabc13a410288c932f5124d",
+        "export/model.c": "a27cebda04898639bca5d16242fed9d04f7e76773fa42ca41cea58688c06187e",
+        "export/model.f90": "1cd35090e9f13212732dd701f74e678fd967b2d9acb6e91ea8567f3d98e2501d",
+        "export/model.py": "893032407fd3a4c87033a3d53ad9d38284b96d2a1a4102bac4f32069ec2ddf40",
+        "export/rules.csv": "b874ad01554f5fc5c31aec2e7be66baec00a73bd3911f37a5984f98ef444c799",
+        "export/rules.tex": "8a03658b26cc64bc8b279c6bbd6e78d02a2edccf6dda212151c0f8f758d02f8e"
+      },
+      "rows": {
+        "original_rows": 120000,
+        "total_rows": 240000
+      }
+    },
+    "TNPC-observed-97": {
+      "input_sha256": "0edfece272da6778c8ca6b6be3efd683331941226a279dcc9bd017eefe6fd7f5",
+      "config": "825175ea317396ddbfac2249f9360c161fb3a52e3dc2d0ae13fad13dddf0a744",
+      "files": {
+        "archive.json": "480f6cf02441a1c5abaace494696ad38ff368a3631ef642404dd25924ca23abe",
+        "model.json": "ce9a6d7f04ae2eaad54d5bf59139cc7c05107e7bf04b0146568fac860ff97c94",
+        "training_replay.json": "1f6a17f1cbb53c04d734a027b2ad660bb87da15c8aabc13a410288c932f5124d",
+        "export/model.c": "a27cebda04898639bca5d16242fed9d04f7e76773fa42ca41cea58688c06187e",
+        "export/model.f90": "1cd35090e9f13212732dd701f74e678fd967b2d9acb6e91ea8567f3d98e2501d",
+        "export/model.py": "893032407fd3a4c87033a3d53ad9d38284b96d2a1a4102bac4f32069ec2ddf40",
+        "export/rules.csv": "b874ad01554f5fc5c31aec2e7be66baec00a73bd3911f37a5984f98ef444c799",
+        "export/rules.tex": "8a03658b26cc64bc8b279c6bbd6e78d02a2edccf6dda212151c0f8f758d02f8e"
+      },
+      "rows": {
+        "original_rows": 120000,
+        "total_rows": 240000
+      }
+    },
+    "TNPC-observed-97-repeat": {
+      "input_sha256": "0edfece272da6778c8ca6b6be3efd683331941226a279dcc9bd017eefe6fd7f5",
+      "config": "825175ea317396ddbfac2249f9360c161fb3a52e3dc2d0ae13fad13dddf0a744",
+      "files": {
+        "archive.json": "480f6cf02441a1c5abaace494696ad38ff368a3631ef642404dd25924ca23abe",
+        "model.json": "ce9a6d7f04ae2eaad54d5bf59139cc7c05107e7bf04b0146568fac860ff97c94",
+        "training_replay.json": "1f6a17f1cbb53c04d734a027b2ad660bb87da15c8aabc13a410288c932f5124d",
+        "export/model.c": "a27cebda04898639bca5d16242fed9d04f7e76773fa42ca41cea58688c06187e",
+        "export/model.f90": "1cd35090e9f13212732dd701f74e678fd967b2d9acb6e91ea8567f3d98e2501d",
+        "export/model.py": "893032407fd3a4c87033a3d53ad9d38284b96d2a1a4102bac4f32069ec2ddf40",
+        "export/rules.csv": "b874ad01554f5fc5c31aec2e7be66baec00a73bd3911f37a5984f98ef444c799",
+        "export/rules.tex": "8a03658b26cc64bc8b279c6bbd6e78d02a2edccf6dda212151c0f8f758d02f8e"
+      },
+      "rows": {
+        "original_rows": 120000,
+        "total_rows": 240000
+      }
+    }
+  },
+  "tests": 588,
+  "parity": [
+    {
+      "case": "NPC",
+      "fold": 0,
+      "method": "observed",
+      "seed_order": [
+        97,
+        5471,
+        5669
+      ],
+      "numpy": [
+        "2.4.4",
+        "2.3.5",
+        "2.0.2"
+      ],
+      "structure_identical": true,
+      "all_predictions_equal": true,
+      "source_identical": false,
+      "coefficients": 184,
+      "max_delta": 1.3251622021925868e-12
+    },
+    {
+      "case": "NPC",
+      "fold": 0,
+      "method": "partition",
+      "seed_order": [
+        97,
+        5471,
+        5669
+      ],
+      "numpy": [
+        "2.4.4",
+        "2.3.5",
+        "2.0.2"
+      ],
+      "structure_identical": true,
+      "all_predictions_equal": true,
+      "source_identical": false,
+      "coefficients": 184,
+      "max_delta": 1.3251622021925868e-12
+    },
+    {
+      "case": "NPC",
+      "fold": 0,
+      "method": "mirror",
+      "seed_order": [
+        97,
+        5471,
+        5669
+      ],
+      "numpy": [
+        "2.4.4",
+        "2.3.5",
+        "2.0.2"
+      ],
+      "structure_identical": true,
+      "all_predictions_equal": true,
+      "source_identical": false,
+      "coefficients": 184,
+      "max_delta": 1.3251622021925868e-12
+    },
+    {
+      "case": "NPC",
+      "fold": 0,
+      "method": "steady",
+      "seed_order": [
+        97,
+        5471,
+        5669
+      ],
+      "numpy": [
+        "2.4.4",
+        "2.3.5",
+        "2.0.2"
+      ],
+      "structure_identical": true,
+      "all_predictions_equal": true,
+      "source_identical": false,
+      "coefficients": 184,
+      "max_delta": 1.3251622021925868e-12
+    },
+    {
+      "case": "NPC",
+      "fold": 1,
+      "method": "observed",
+      "seed_order": [
+        97,
+        5471,
+        5669
+      ],
+      "numpy": [
+        "2.4.4",
+        "2.3.5",
+        "2.0.2"
+      ],
+      "structure_identical": true,
+      "all_predictions_equal": true,
+      "source_identical": false,
+      "coefficients": 200,
+      "max_delta": 1.545430450278218e-12
+    },
+    {
+      "case": "NPC",
+      "fold": 1,
+      "method": "partition",
+      "seed_order": [
+        97,
+        5471,
+        5669
+      ],
+      "numpy": [
+        "2.4.4",
+        "2.3.5",
+        "2.0.2"
+      ],
+      "structure_identical": true,
+      "all_predictions_equal": true,
+      "source_identical": false,
+      "coefficients": 200,
+      "max_delta": 1.545430450278218e-12
+    },
+    {
+      "case": "NPC",
+      "fold": 1,
+      "method": "mirror",
+      "seed_order": [
+        97,
+        5471,
+        5669
+      ],
+      "numpy": [
+        "2.4.4",
+        "2.3.5",
+        "2.0.2"
+      ],
+      "structure_identical": true,
+      "all_predictions_equal": true,
+      "source_identical": false,
+      "coefficients": 200,
+      "max_delta": 1.545430450278218e-12
+    },
+    {
+      "case": "NPC",
+      "fold": 1,
+      "method": "steady",
+      "seed_order": [
+        97,
+        5471,
+        5669
+      ],
+      "numpy": [
+        "2.4.4",
+        "2.3.5",
+        "2.0.2"
+      ],
+      "structure_identical": true,
+      "all_predictions_equal": true,
+      "source_identical": false,
+      "coefficients": 200,
+      "max_delta": 1.545430450278218e-12
+    },
+    {
+      "case": "TNPC",
+      "fold": 0,
+      "method": "observed",
+      "seed_order": [
+        97,
+        5471,
+        5669
+      ],
+      "numpy": [
+        "2.4.4",
+        "2.3.5",
+        "2.0.2"
+      ],
+      "structure_identical": true,
+      "all_predictions_equal": true,
+      "source_identical": false,
+      "coefficients": 8,
+      "max_delta": 5.551115123125783e-17
+    },
+    {
+      "case": "TNPC",
+      "fold": 0,
+      "method": "partition",
+      "seed_order": [
+        97,
+        5471,
+        5669
+      ],
+      "numpy": [
+        "2.4.4",
+        "2.3.5",
+        "2.0.2"
+      ],
+      "structure_identical": true,
+      "all_predictions_equal": true,
+      "source_identical": false,
+      "coefficients": 8,
+      "max_delta": 5.551115123125783e-17
+    },
+    {
+      "case": "TNPC",
+      "fold": 0,
+      "method": "mirror",
+      "seed_order": [
+        97,
+        5471,
+        5669
+      ],
+      "numpy": [
+        "2.4.4",
+        "2.3.5",
+        "2.0.2"
+      ],
+      "structure_identical": true,
+      "all_predictions_equal": true,
+      "source_identical": false,
+      "coefficients": 8,
+      "max_delta": 5.551115123125783e-17
+    },
+    {
+      "case": "TNPC",
+      "fold": 0,
+      "method": "steady",
+      "seed_order": [
+        97,
+        5471,
+        5669
+      ],
+      "numpy": [
+        "2.4.4",
+        "2.3.5",
+        "2.0.2"
+      ],
+      "structure_identical": true,
+      "all_predictions_equal": true,
+      "source_identical": false,
+      "coefficients": 8,
+      "max_delta": 5.551115123125783e-17
+    },
+    {
+      "case": "TNPC",
+      "fold": 1,
+      "method": "observed",
+      "seed_order": [
+        97,
+        5471,
+        5669
+      ],
+      "numpy": [
+        "2.4.4",
+        "2.3.5",
+        "2.0.2"
+      ],
+      "structure_identical": true,
+      "all_predictions_equal": true,
+      "source_identical": false,
+      "coefficients": 16,
+      "max_delta": 4.440892098500626e-16
+    },
+    {
+      "case": "TNPC",
+      "fold": 1,
+      "method": "partition",
+      "seed_order": [
+        97,
+        5471,
+        5669
+      ],
+      "numpy": [
+        "2.4.4",
+        "2.3.5",
+        "2.0.2"
+      ],
+      "structure_identical": true,
+      "all_predictions_equal": true,
+      "source_identical": false,
+      "coefficients": 16,
+      "max_delta": 4.440892098500626e-16
+    },
+    {
+      "case": "TNPC",
+      "fold": 1,
+      "method": "mirror",
+      "seed_order": [
+        97,
+        5471,
+        5669
+      ],
+      "numpy": [
+        "2.4.4",
+        "2.3.5",
+        "2.0.2"
+      ],
+      "structure_identical": true,
+      "all_predictions_equal": true,
+      "source_identical": false,
+      "coefficients": 16,
+      "max_delta": 4.440892098500626e-16
+    },
+    {
+      "case": "TNPC",
+      "fold": 1,
+      "method": "steady",
+      "seed_order": [
+        97,
+        5471,
+        5669
+      ],
+      "numpy": [
+        "2.4.4",
+        "2.3.5",
+        "2.0.2"
+      ],
+      "structure_identical": true,
+      "all_predictions_equal": true,
+      "source_identical": false,
+      "coefficients": 16,
+      "max_delta": 4.440892098500626e-16
+    },
+    {
+      "case": "ANPC",
+      "fold": 0,
+      "method": "observed",
+      "seed_order": [
+        97,
+        5471,
+        5669
+      ],
+      "numpy": [
+        "2.4.4",
+        "2.3.5",
+        "2.0.2"
+      ],
+      "structure_identical": true,
+      "all_predictions_equal": true,
+      "source_identical": true,
+      "coefficients": 0,
+      "max_delta": 0
+    },
+    {
+      "case": "ANPC",
+      "fold": 0,
+      "method": "partition",
+      "seed_order": [
+        97,
+        5471,
+        5669
+      ],
+      "numpy": [
+        "2.4.4",
+        "2.3.5",
+        "2.0.2"
+      ],
+      "structure_identical": true,
+      "all_predictions_equal": true,
+      "source_identical": true,
+      "coefficients": 0,
+      "max_delta": 0
+    },
+    {
+      "case": "ANPC",
+      "fold": 0,
+      "method": "mirror",
+      "seed_order": [
+        97,
+        5471,
+        5669
+      ],
+      "numpy": [
+        "2.4.4",
+        "2.3.5",
+        "2.0.2"
+      ],
+      "structure_identical": true,
+      "all_predictions_equal": true,
+      "source_identical": true,
+      "coefficients": 0,
+      "max_delta": 0
+    },
+    {
+      "case": "ANPC",
+      "fold": 0,
+      "method": "steady",
+      "seed_order": [
+        97,
+        5471,
+        5669
+      ],
+      "numpy": [
+        "2.4.4",
+        "2.3.5",
+        "2.0.2"
+      ],
+      "structure_identical": true,
+      "all_predictions_equal": true,
+      "source_identical": true,
+      "coefficients": 0,
+      "max_delta": 0
+    },
+    {
+      "case": "ANPC",
+      "fold": 1,
+      "method": "observed",
+      "seed_order": [
+        97,
+        5471,
+        5669
+      ],
+      "numpy": [
+        "2.4.4",
+        "2.3.5",
+        "2.0.2"
+      ],
+      "structure_identical": true,
+      "all_predictions_equal": true,
+      "source_identical": true,
+      "coefficients": 0,
+      "max_delta": 0
+    },
+    {
+      "case": "ANPC",
+      "fold": 1,
+      "method": "partition",
+      "seed_order": [
+        97,
+        5471,
+        5669
+      ],
+      "numpy": [
+        "2.4.4",
+        "2.3.5",
+        "2.0.2"
+      ],
+      "structure_identical": true,
+      "all_predictions_equal": true,
+      "source_identical": true,
+      "coefficients": 0,
+      "max_delta": 0
+    },
+    {
+      "case": "ANPC",
+      "fold": 1,
+      "method": "mirror",
+      "seed_order": [
+        97,
+        5471,
+        5669
+      ],
+      "numpy": [
+        "2.4.4",
+        "2.3.5",
+        "2.0.2"
+      ],
+      "structure_identical": true,
+      "all_predictions_equal": true,
+      "source_identical": true,
+      "coefficients": 0,
+      "max_delta": 0
+    },
+    {
+      "case": "ANPC",
+      "fold": 1,
+      "method": "steady",
+      "seed_order": [
+        97,
+        5471,
+        5669
+      ],
+      "numpy": [
+        "2.4.4",
+        "2.3.5",
+        "2.0.2"
+      ],
+      "structure_identical": true,
+      "all_predictions_equal": true,
+      "source_identical": true,
+      "coefficients": 0,
+      "max_delta": 0
+    }
+  ]
+}

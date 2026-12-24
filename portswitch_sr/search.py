@@ -112,7 +112,7 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
         x_underflow='off', dual_atoms=False, relative_rates='off', role_pool='off',
         prune_roles='off', path_pairs='off', vi_order='off', link_modes='off', quant_roles='off',
         zero_guard='off', port_share='off', port_direction='off', mirror_training=False,
-        mirror_phase='shared'):
+        mirror_phase='shared', crossing_policy='default'):
     """Fit only training traces, reserving chronological windows for validation."""
     if type(mirror_training) is not bool:
         raise ValueError("mirror_training must be a boolean")
@@ -133,9 +133,10 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
         raise ValueError("Use x_limited only with x_blocked, integer x_tail_steps >= 0 and x_support >= 2")
     if x_hold not in ('off', 'level', 'directional', 'agreement', 'weak', 'weak_limited'):
         raise ValueError("Unknown x_hold mode")
-    from .diode import current_crossing, diode_hold, validate_diode
+    from .diode import current_crossing, diode_hold, validate_diode, validate_crossing
     if type(x_crossing) is not bool:
         raise ValueError('x_crossing must be a boolean')
+    validate_crossing(crossing_policy, x_crossing)
     from .drive import drive_scale, validate_drive
     from .envelope import envelope_x, validate_settings
     validate_settings(x_series_order, x_envelope, x_event_support)
@@ -376,7 +377,7 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
             if x_crossing:
                 on, extra = current_crossing(on, j+1, env, data.y[:, j] > 0, train, valid,
                                              support=x_support, max_depth=max_depth,
-                                             eps_i=parameters.get('eps_i', 0.))
+                                             eps_i=parameters.get('eps_i', 0.), policy=crossing_policy)
                 edits.extend(extra)
             if x_drive != 'off':
                 on, extra = drive_scale(on, j+1, env, data.y[:, j] > 0, train, valid,
@@ -504,6 +505,8 @@ def fit(data, *, iterations=4, seed=42, steps=6, width=6, max_depth=24, residual
     if port_share != 'off':
         model['search']['port_share'] = port_share
         report['port_share'] = dict(mode=port_share, balances=laws, atoms=len(extras))
+    if crossing_policy != 'default':
+        model['search']['crossing_policy'] = crossing_policy
     if mirror_training:
         model['search']['mirror_training'] = True
         if mirror_phase != 'shared':
