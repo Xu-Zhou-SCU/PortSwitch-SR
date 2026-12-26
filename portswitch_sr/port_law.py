@@ -134,10 +134,87 @@ def _compensate(samples, law):
     return dict(held=estimate(steady), cut=cut, low=low, high=high)
 
 
-def fit(data, symmetries, order=2, compensate=False):
+_SCALES = ('voltage', 'current', 'memory')
+
+
+def _reference(basis, current, memory):
+    """An even scale under simultaneous reversal of port current and history."""
+    if basis == 'voltage':
+        return np.ones_like(current)
+    if basis == 'current':
+        return np.abs(current)
+    if basis == 'memory':
+        return np.abs(current - memory)
+    raise ValueError("Unknown reverse-margin scale")
+
+
+def _partition(samples, law, basis):
+    """Fit two slopes through zero. Compare every distinct interval in O(n log n)."""
+    table = np.vstack(samples)
+    margin, edge, current = table[:, :3].T
+    b, a, c, d, e = law
+    target, voltage, _, u1, i2, u2 = table[:, 3:].T
+    memory = a*current + c*u1 + d*i2 + e*u2
+    residual = target - b*voltage - memory
+    steady = (edge == 0) & (current != 0)
+    switched = (edge == 1) & (current != 0)
+    if min(steady.sum(), switched.sum()) < 32:
+        return None
+    scale = _reference(basis, current, memory)
+    # Positive margin and zero scale always enter the upper branch at inference.
+    ratio = np.divide(margin, scale, out=np.full_like(margin, np.inf), where=scale > 0)
+    ids = np.flatnonzero(switched)
+    ids = ids[np.argsort(ratio[ids], kind='stable')]
+    z = ratio[ids]
+    split = np.flatnonzero((z[:-1] < z[1:]) & np.isfinite(z[1:])) + 1
+    split = split[(split >= 8) & (split <= len(ids)-8)]
+    if not len(split):
+        return None
+    i, r = current[ids], residual[ids]
+
+    def sums(v):
+        return np.cumsum(v)[split-1], np.cumsum(v[::-1])[len(v)-split-1]
+
+    ll, rr = sums(i*i)
+    lr, sr = sums(i*r)
+    if not np.all((ll > 0) & (rr > 0)):
+        return None
+    left, right = lr/ll, sr/rr
+    # Minimizing squared residual is equivalent to maximizing explained energy.
+    best = np.argmax(lr*left + sr*right)
+    pos = split[best]
+    lo, hi = z[pos-1], z[pos]
+    cut = lo + (hi-lo)*.5
+    if not lo <= cut < hi or not np.array_equal(
+            margin[ids] <= cut*scale[ids], np.arange(len(ids)) < pos):
+        return None
+    return dict(basis=basis, cut=float(cut), low=float(left[best]), high=float(right[best]),
+                held=float(np.median(residual[steady] / current[steady])))
+
+
+def _switch_loss(samples, law, correction):
+    """Secondary training loss on held reverse paths just after a gate change."""
+    table = np.vstack(samples)
+    margin, edge, current = table[:, :3].T
+    b, a, c, d, e = law
+    target, voltage, _, u1, i2, u2 = table[:, 3:].T
+    h = a*current + c*u1 + d*i2 + e*u2
+    scale = _reference(correction.get('basis', 'voltage'), current, h)
+    low = margin <= correction['cut'] * scale
+    adjusted = h + current * np.where(low, correction['low'], correction['high'])
+    return float(np.sum((target - b*voltage - adjusted)[edge == 1]**2))
+
+
+def fit(data, symmetries, order=2, compensate=False, *, basis=None):
     """Fit only on complete training groups. Always include signed mirror trajectories."""
+    return _fit(data, symmetries, order, compensate, basis, False)[0]
+
+
+def _fit(data, symmetries, order, compensate, basis, measure):
     if order not in (1, 2):
         raise ValueError("Invalid recurrence order")
+    if basis is not None and (basis not in _SCALES or not compensate):
+        raise ValueError("A margin scale requires reverse compensation")
     n = len(data.channels)
     if n > 8 or data.time is None:
         raise ValueError("Expected a small split-bus cell with recorded step")
@@ -175,10 +252,17 @@ def fit(data, symmetries, order=2, compensate=False):
     if len(periods) != 1:
         raise ValueError("Calibrate at one step, then supply the actual replay step")
     law = _regression(base, order)
-    return dict(schema='port-law-v2', names=a.names, channels=a.channels, symmetries=symmetries,
-                step=periods.pop(), network=net, slopes=G.tolist(), passive=passive.tolist(),
-                law=law.tolist(), scale=float(G.max()), signal=float(abs(I).max()),
-                correction=_compensate(residuals, law) if compensate else None, paired_rows=len(a.X))
+    correction = None
+    if compensate:
+        correction = (_compensate(residuals, law) if basis is None else
+                      _partition(residuals, law, basis))
+    loss = _switch_loss(residuals, law, correction) if correction and measure else 0.
+    schema = 'port-law-v3' if correction and basis is not None else 'port-law-v2'
+    model = dict(schema=schema, names=a.names, channels=a.channels, symmetries=symmetries,
+                 step=periods.pop(), network=net, slopes=G.tolist(), passive=passive.tolist(),
+                 law=law.tolist(), scale=float(G.max()), signal=float(abs(I).max()),
+                 correction=correction, paired_rows=len(a.X))
+    return model, loss
 
 
 def _resize(law, ratio):
@@ -324,10 +408,20 @@ def _solve(model, gate, Y, rows, previous, steady, shunt):
     return predicted
 
 
+def _basis(model):
+    basis = (model['correction'] or {}).get('basis')
+    if model['schema'] == 'port-law-v2' and basis is None:
+        return None
+    if model['schema'] == 'port-law-v3' and basis in _SCALES:
+        return basis
+    raise ValueError("Unknown or inconsistent port law and margin scale")
+
+
 def predict(model, x, dt, diagnostics=False):
     """Predict one continuous trajectory. Reset history on each call. No labels or state feedback."""
-    if model['schema'] != 'port-law-v2' or not 0 < dt < np.inf:
-        raise ValueError("Expected port-law-v2 model and positive step in seconds")
+    basis = _basis(model)
+    if not 0 < dt < np.inf:
+        raise ValueError("Expected positive step in seconds")
     names, channels = model['names'], model['channels']
     x = np.asarray(x, dtype=float)
     if x.ndim != 2 or not len(x) or x.shape[1] != len(names) or not np.isfinite(x).all():
@@ -345,7 +439,8 @@ def predict(model, x, dt, diagnostics=False):
     corr = model['correction']
     if corr:
         margin, eligible, edge = _reverse(v, vf, gates, last)
-        slope = np.where(edge, np.where(margin <= corr['cut'], corr['low'], corr['high']), corr['held'])
+        cut = corr['cut'] if basis is None else corr['cut'] * _reference(basis, I, h)
+        slope = np.where(edge, np.where(margin <= cut, corr['low'], corr['high']), corr['held'])
         h += np.where(eligible & (g == 0), slope*I*ratio**2, 0.)
     y = np.full_like(I, law[0])
     # Select the same orientation of each orbit, then undo that permutation.
@@ -372,12 +467,15 @@ def predict(model, x, dt, diagnostics=False):
     return result
 
 
-def search(data, symmetries):
-    """Choose orders by X errors, S errors and size on the training partition only."""
+def search(data, symmetries, *, relative=False):
+    """Rank by training X, S, order, correction use, then optional electrical loss."""
     trials = []
-    for order, compensate in product((1, 2), (False, True)):
+    modes = (None, 'legacy') + (_SCALES if relative else ())
+    for order, mode in product((1, 2), modes):
+        compensate = mode is not None
+        basis = mode if mode in _SCALES else None
         try:
-            model = fit(data, symmetries, order, compensate)
+            model, loss = _fit(data, symmetries, order, compensate, basis, relative)
         except _Unidentified:
             continue
         score = np.zeros(2, dtype=int)
@@ -385,12 +483,17 @@ def search(data, symmetries):
             k = data.group == g
             y = predict(model, data.X[k], model['step'])
             score += [np.sum((y == 0) != (data.y[k] == 0)), np.sum(y != data.y[k])]
-        trials.append(((*score.tolist(), order, compensate), model))
+        trials.append(((*score.tolist(), order, compensate, loss, modes.index(mode)), model))
     if not trials:
         raise ValueError("No identifiable port recurrence")
     key, model = min(trials, key=lambda t: t[0])
     model['selection'] = dict(order=key[2], compensate=key[3])
     model['training'] = [dict(order=k[2], compensate=k[3], x=k[0], s=k[1]) for k, _ in trials]
+    if relative:
+        model['selection']['mode'] = modes[key[5]]
+        for entry, (k, candidate) in zip(model['training'], trials):
+            entry['mode'] = modes[k[5]]
+            entry['edge_sse'] = k[4] if candidate['correction'] else None
     return model
 
 
@@ -406,6 +509,7 @@ def main():
     train.add_argument('train', type=Path)
     train.add_argument('symmetry', type=Path, help="JSON list of declared symmetries")
     train.add_argument('output', type=Path)
+    train.add_argument('--relative', action='store_true', help='Search invariant reverse-margin scales')
     replay = commands.add_parser('predict')
     replay.add_argument('model', type=Path)
     replay.add_argument('inputs', type=Path, help="NPZ with X and names for a single trajectory")
@@ -413,7 +517,7 @@ def main():
     replay.add_argument('output', type=Path)
     args = parser.parse_args()
     if args.action == 'fit':
-        model = search(Trace.read(args.train), json.loads(args.symmetry.read_bytes()))
+        model = search(Trace.read(args.train), json.loads(args.symmetry.read_bytes()), relative=args.relative)
         with args.output.open('x', encoding='utf8') as f:
             json.dump(model, f, indent=2, allow_nan=False)
     else:

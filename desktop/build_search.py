@@ -15,6 +15,7 @@ def main():
     version = cli.add_mutually_exclusive_group()
     version.add_argument('--port-lab', action='store_true', help='Build the split-bus research preview')
     version.add_argument('--port-stream', action='store_true', help='Build the C99 export preview')
+    version.add_argument('--port-relative', action='store_true', help='Build the relative margin preview')
     args = cli.parse_args()
     if sys.platform != 'win32' or platform.machine().lower() not in ('amd64', 'x86_64'):
         cli.error('Use x64 Python on Windows x64')
@@ -26,6 +27,8 @@ def main():
     entry = here/('port_lab.py' if args.port_lab else 'reproduce.py')
     if args.port_stream:
         stem, entry = 'PortSwitch-SR-Lab49-x64', here/'port_stream.py'
+    if args.port_relative:
+        stem, entry = 'PortSwitch-SR-Lab50-x64', here/'port_relative.py'
     app = out/stem/(stem+'.exe')
     notices = out/'NOTICES.txt'
     base = Path(sys.base_prefix)
@@ -40,7 +43,7 @@ def main():
         for label, p in sources:
             handle.write(label+'\n\n'+p.read_text(encoding='utf-8-sig')+'\n\n')
     configs = []
-    if args.port_lab or args.port_stream:
+    if args.port_lab or args.port_stream or args.port_relative:
         configs.extend(['--exclude-module', 'scipy'])
     else:
         for name in ('tnpc', 'npc', 'anpc', 'vsc'):

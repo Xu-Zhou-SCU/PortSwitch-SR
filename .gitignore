@@ -24,6 +24,10 @@ runs/
 !docs/run48-devices.csv
 !docs/run49.csv
 !docs/run49-devices.csv
+!docs/run50.csv
+!docs/run50-devices.csv
+!docs/run50-controls.csv
+!docs/run50-control-devices.csv
 !examples/*.csv
 !models/**/rules.csv
 .env*

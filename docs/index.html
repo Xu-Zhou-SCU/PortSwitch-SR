@@ -53,6 +53,43 @@
     </section>
     <noscript>请开启 JavaScript 以查看模型核验结果与项目进度。</noscript>
     <div id="notice" role="status"></div>
+    <section class="panel" id="margin50" aria-labelledby="margin50-title">
+      <div class="head">
+        <h2 id="margin50-title">第 50 轮 · NPC 开发集少 1 次误导通、3 次电流路径误判</h2>
+        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run50.md">公式、计时与复核记录 ↗</a>
+      </div>
+      <p class="key">程序用端口电流和历史量自动确定反向电压裕量的比较尺度。原精度下，三个拓扑在两种方向、单步和递推中均未新增错误。下表为 NPC 原向单步，分别列出 X / S 错误次数。S 已包含 X。</p>
+      <div id="margin50-results">
+        <div class="series40-row">
+          <div><small>10 μs · 239,988 次</small><strong>整组交叉验证</strong></div>
+          <div><small>本轮</small><strong>8 / 8</strong></div><div><small>第 49 轮</small>9 / 12</div>
+          <div><small>论文手工法</small>1,703 / 3,119</div><div><small>误通 / 漏通</small>7 / 1</div>
+        </div>
+        <div class="series40-row">
+          <div><small>10 μs · 119,994 次</small><strong>历史留出</strong></div>
+          <div><small>本轮</small><strong>2 / 2</strong></div><div><small>第 49 轮</small>2 / 2</div>
+          <div><small>论文手工法</small>837 / 1,547</div><div><small>误通 / 漏通</small>1 / 1</div>
+        </div>
+        <div class="series40-row">
+          <div><small>5 μs · 719,982 次</small><strong>真实跨步长</strong></div>
+          <div><small>本轮</small><strong>7 / 7</strong></div><div><small>第 49 轮</small>7 / 7</div>
+          <div><small>论文手工法</small>1,495 / 3,679</div><div><small>误通 / 漏通</small>1 / 6</div>
+        </div>
+      </div>
+      <p class="key">后两行复用同一份冻结模型和编译文件。镜像映回 X、S 差异均为零。TNPC 和 ANPC 的历史留出仍为 2 / 2、0 / 1。两者及储能 VSC 缺真实第二步长。半精度输入下，NPC 跨步长多漏通 1 次，X 错误从 603 增至 604，精度压力测试未通过。</p>
+      <details class="key">
+        <summary>查看逐项核验和训练对照</summary>
+        <p>原精度下 84 项均优于手工法或保持零错。每次独立运行都汇总全部工况和器件。历史数据已用于诊断，独立新激励和闭环仍待验证。</p>
+        <a class="study" href="run50.csv" download>全量计数 ↓</a>
+        <a class="study" href="run50-devices.csv" download>逐器件计数 ↓</a>
+        <a class="study" href="run50-controls.csv" download>方法对照 ↓</a>
+        <a class="study" href="run50.json" download>模型校验及计时 ↓</a>
+      </details>
+    </section>
+    <aside class="desktop" id="margin50-download">
+      <div><strong>Lab 50 研究预览 · Windows x64</strong><span>适用原始精度。完整解压后双击运行，自动识别镜像、搜索相对裕量并导出逐拍 C99。</span></div>
+      <a href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/download/v0.2.0-lab50-preview/PortSwitch-SR-Lab50-x64.zip">下载相对裕量预览 ↓</a>
+    </aside>
     <section class="panel" id="stream49" aria-labelledby="stream49-title">
       <div class="head">
         <h2 id="stream49-title">第 49 轮 · 导出逐拍 C99，保留同一份冻结模型</h2>

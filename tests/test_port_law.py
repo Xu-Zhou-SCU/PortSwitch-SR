@@ -9,7 +9,8 @@ import numpy as np
 
 from portswitch_sr.mirror import mirror
 from portswitch_sr.physics import Trace
-from portswitch_sr.port_law import _memory, _resize, predict, search, step
+from portswitch_sr.port_law import (_memory, _partition, _resize, _switch_loss,
+                                    predict, search, step)
 from portswitch_sr.port_law_c import export
 
 
@@ -40,6 +41,57 @@ def fixture():
 
 
 class PortLaw(unittest.TestCase):
+    def test_homogeneous_margin(self):
+        # A change of scale moves the raw margin across the boundary, but not m/|I-h|.
+        t = np.arange(160)
+        edge = (t >= 40).astype(float)
+        i = np.where(t % 2, -1., 1.) * (1. + (t % 17))
+        v = i * .2
+        h = i * .75
+        low = (t % 3 == 0)
+        margin = np.abs(i-h) * np.where(low, .25, 1.)
+        slope = np.where(edge == 0, .05, np.where(low, .125, -.25))
+        law = np.array([.25, .75, 0., 0., 0.])
+        rows = np.column_stack([margin, edge, i, .25*v + h + slope*i, v,
+                                i, v, i, v])
+        flipped = rows.copy()
+        flipped[:, 2:] *= -1
+        paired = [rows, flipped]
+        corr = _partition(paired, law, 'memory')
+        self.assertAlmostEqual(corr['cut'], .625)
+        self.assertAlmostEqual(corr['low'], .125)
+        self.assertAlmostEqual(corr['high'], -.25)
+        self.assertAlmostEqual(corr['held'], .05)
+        self.assertLess(_switch_loss(paired, law, corr), 1e-22)
+        self.assertGreater(_switch_loss(paired, law, _partition(paired, law, 'voltage')), 1.)
+        self.assertIsNone(_partition(paired, np.array([.25, 1., 0., 0., 0.]), 'memory'))
+        self.assertIsNone(_partition([rows[:10]], law, 'current'))
+        with self.assertRaises(ValueError):
+            _partition(paired, law, 'unknown')
+
+    def test_opt_in_margin(self):
+        data, spec = fixture()
+        original = search(data, spec)
+        self.assertEqual(original['schema'], 'port-law-v2')
+        self.assertNotIn('mode', original['selection'])
+        trial = search(data, spec, relative=True)
+        self.assertIn('mode', trial['selection'])
+        np.testing.assert_array_equal(predict(trial, data.X, trial['step']), data.y)
+        corr = dict(basis='memory', cut=.5, low=.1, high=-.1, held=0.)
+        wrong = dict(original, correction=corr)
+        with self.assertRaises(ValueError):
+            export(wrong)
+        with self.assertRaises(ValueError):
+            predict(wrong, data.X, trial['step'])
+        current = dict(wrong, schema='port-law-v3')
+        self.assertIn('ps_corr[1]*fabs(i-h)', export(current))
+        self.assertNotIn('@LIMIT@', export(current))
+        with self.assertRaises(ValueError):
+            export(dict(current, correction=dict(corr, basis='missing')))
+        for dt in (1e-5, 5e-6):
+            y = predict(current, data.X, dt)
+            np.testing.assert_array_equal(y, predict(current, mirror(data, spec).X, dt)[:, ::-1])
+
     def test_step_and_dc(self):
         self.assertEqual(step([0., 1e-5, 2e-5]), 1e-5)
         for times in (None, [1], [1, 1], [0, 1, 3]):

@@ -49,9 +49,9 @@ def write(path, obj):
         json.dump(obj, f, indent=2, allow_nan=False, ensure_ascii=False)
 
 
-def fit_file(source, out, native=False):
+def fit_file(source, out, native=False, relative=False):
     data = Trace.read(source)
-    model = search(data, infer_symmetry(data))
+    model = search(data, infer_symmetry(data), relative=relative)
     if native:
         from portswitch_sr.port_law_c import export
         code = export(model)
@@ -68,7 +68,8 @@ def fit_file(source, out, native=False):
     digest = hashlib.sha256((out/'model.json').read_bytes()).hexdigest()
     b, a, c, d, e = model['law']
     lines = [
-        'PortSwitch-SR Lab 48 | calibration interval (s) = '+str(model['step']),
+        ('PortSwitch-SR Lab 50' if relative else 'PortSwitch-SR Lab 48') +
+        ' | calibration interval (s) = '+str(model['step']),
         'U = (P - sum(V[path]) - N + sum(V[mirror(path)]))/2',
         'path (zero-based) = '+str(model['network']['path']),
         'J = I - G*U',
@@ -78,6 +79,17 @@ def fit_file(source, out, native=False):
         'The complete model includes the network, state inequalities, observer and step conversion.',
         'Use model.json with this version of the application for inference.',
         'SHA256 '+digest]
+    if relative:
+        lines.extend(['selection = '+json.dumps(model['selection']),
+                      'calibration scores = '+json.dumps(model['training'])])
+        if model['correction']:
+            basis = model['correction'].get('basis', 'voltage')
+            scale = {'voltage': '1', 'current': 'abs(Iprev)', 'memory': 'abs(Iprev - h)'}[basis]
+            lines.extend(['h = uncorrected current memory at actual step',
+                          'm = maximum reverse excess voltage among previously driven channels',
+                          'When gates hold, m > 0 and G = 0, use held slope unless previous gates changed.',
+                          'After that change, choose low when m <= cut * '+scale+', high otherwise.',
+                          'correction = slope * Iprev * (dt / calibration interval)^2, zero outside guard'])
     with (out/'law.txt').open('x', encoding='utf8') as f:
         f.write('\n'.join(lines)+'\n')
     extra = '、port_step.c 和 columns.json' if native else ''
@@ -124,13 +136,14 @@ def evaluate(model_file, source, out):
             f"漏通 {totals['false_off']:,}）　S 错 {totals['s_errors']:,} 次。镜像映回与递推一致。")
 
 
-def window(native=False):
+def window(native=False, relative=False):
     import tkinter as tk
     from tkinter import filedialog, ttk
     from datetime import datetime
 
     root = tk.Tk()
-    root.title('PortSwitch-SR · 逐拍导出研究预览 49' if native else 'PortSwitch-SR · 端口推断研究预览 48')
+    root.title('PortSwitch-SR · 相对裕量研究预览 50' if relative else
+               'PortSwitch-SR · 逐拍导出研究预览 49' if native else 'PortSwitch-SR · 端口推断研究预览 48')
     box = ttk.Frame(root, padding=24)
     box.pack(expand=True, fill='both')
     ttk.Label(box, text='双母线开关状态推断', font=('Microsoft YaHei UI', 17, 'bold')).pack(anchor='w')
@@ -161,7 +174,8 @@ def window(native=False):
 
         def work():
             try:
-                msg = fit_file(Path(source), folder, native) if train else evaluate(Path(model), Path(source), folder)
+                msg = (fit_file(Path(source), folder, native, relative) if train else
+                       evaluate(Path(model), Path(source), folder))
                 completed.put((True, msg))
             except Exception as exc:
                 completed.put((False, str(exc)))
@@ -195,12 +209,14 @@ def window(native=False):
     ttk.Label(box, textvariable=status, wraplength=540, justify='left').pack(anchor='w')
     ttk.Separator(box).pack(fill='x', pady=15)
     ttk.Label(box, text='研究预览  ·  回放使用历史电气量  ·  尚未完成闭环验证').pack(anchor='w')
+    if relative:
+        ttk.Label(box, text='请保留原始输入精度。半精度和四位有效数字下的错误次数超限。').pack(anchor='w')
     root.mainloop()
 
 
-def main(native=False):
+def main(native=False, relative=False):
     if len(sys.argv) == 1:
-        window(native)
+        window(native, relative)
     else:
         parser = argparse.ArgumentParser()
         commands = parser.add_subparsers(dest='action', required=True)
@@ -213,7 +229,7 @@ def main(native=False):
         check.add_argument('output', type=Path)
         args = parser.parse_args()
         if args.action == 'fit':
-            fit_file(args.source, args.output, native)
+            fit_file(args.source, args.output, native, relative)
         else:
             evaluate(args.model, args.source, args.output)
 

@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 
 from .mirror import reversal
-from .port_law import _maps
+from .port_law import _basis, _maps
 
 
 def _numbers(x):
@@ -27,8 +27,9 @@ def export(model):
     """Return C99 text. No target step, traces, or physical state are required."""
     names = model["names"]
     n = len(model["channels"])
-    if model["schema"] != "port-law-v2" or not 1 <= n <= 8 or len(set(names)) != len(names):
-        raise ValueError("Expected a frozen port-law-v2 cell")
+    basis = _basis(model)
+    if not 1 <= n <= 8 or len(set(names)) != len(names):
+        raise ValueError("Expected a frozen split-bus cell")
     _, _, flip = reversal(names, model["channels"], model["symmetries"])
     path = np.asarray(model["network"]["path"])
     if path.ndim != 1 or not len(path) or path.dtype.kind not in 'iu' or np.any(path >= n) or np.any(path < 0):
@@ -84,7 +85,12 @@ def export(model):
         ",\n".join(ints(row) for row in states) + "};",
         "static const double ps_maps[PS_COUNT][PS_N+1][4] = {",
         ",\n".join(_numbers(row) for row in np.concatenate([V, U[:, None]], axis=1)) + "};",
-        _RUNTIME]
+        _RUNTIME.replace("@LIMIT@", {
+            None: "ps_corr[1]",
+            "voltage": "ps_corr[1]",
+            "current": "ps_corr[1]*fabs(i)",
+            "memory": "ps_corr[1]*fabs(i-h)",
+        }[basis])]
     return "\n".join(out)
 
 
@@ -228,7 +234,7 @@ int ps_step(ps_context *ctx, const double *row, signed char *out) {
     t.started=1; t.prior=last; t.gate=gates;
     double h=t.h;
     if (PS_CORRECT && held && margin>0. && t.g==0.) {
-        double slope=edge ? (margin<=ps_corr[1] ? ps_corr[2] : ps_corr[3]) : ps_corr[0];
+        double slope=edge ? (margin<=@LIMIT@ ? ps_corr[2] : ps_corr[3]) : ps_corr[0];
         h+=slope*i*t.ratio2;
     }
     if (!isfinite(h) || !isfinite(u) || !isfinite(t.g)) return -3;
