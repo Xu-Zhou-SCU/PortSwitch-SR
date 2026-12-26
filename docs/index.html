@@ -53,6 +53,44 @@
     </section>
     <noscript>请开启 JavaScript 以查看模型核验结果与项目进度。</noscript>
     <div id="notice" role="status"></div>
+    <section class="panel" id="balance51" aria-labelledby="balance51-title">
+      <div class="head">
+        <h2 id="balance51-title">第 51 轮 · NPC 跨步长的半精度误判从 604 次降到 16 次</h2>
+        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run51.md">方法、计时和剩余错误 ↗</a>
+      </div>
+      <p class="key">同一份 NPC 模型在 10 μs 训练，冻结后用于 5 μs 的三组真实轨迹。每行均为 719,982 次判断，列出原方向单步的 X / S 错误次数。S 已包含 X。</p>
+      <div id="balance51-results">
+        <div class="series40-row">
+          <div><small>5 μs · 输入精度</small><strong>原始精度</strong></div>
+          <div><small>本轮</small><strong>7 / 7</strong></div><div><small>第 50 轮</small>7 / 7</div>
+          <div><small>论文手工法</small>1,495 / 3,679</div><div><small>误通 / 漏通</small>1 / 6</div>
+        </div>
+        <div class="series40-row">
+          <div><small>5 μs · 输入精度</small><strong>半精度</strong></div>
+          <div><small>本轮 · 超限</small><strong>16 / 16</strong></div><div><small>第 50 轮</small>604 / 604</div>
+          <div><small>论文手工法</small>1,495 / 3,679</div><div><small>误通 / 漏通</small>8 / 8</div>
+        </div>
+        <div class="series40-row">
+          <div><small>5 μs · 输入精度</small><strong>四位有效数字</strong></div>
+          <div><small>本轮 · 超限</small><strong>12 / 12</strong></div><div><small>第 50 轮</small>376 / 376</div>
+          <div><small>论文手工法</small>1,495 / 3,679</div><div><small>误通 / 漏通</small>3 / 9</div>
+        </div>
+      </div>
+      <p class="key">原精度下，NPC、TNPC、ANPC 历史留出分别错 2 / 2、2 / 2、0 / 1 次。三个拓扑的 84 项均满足手工对照和 X 容差，镜像映回差异为零。半精度跨步长仍有 6 次手工判断正确而软件判断错误。TNPC、ANPC、储能 VSC 缺少真实第二步长，整体待验。</p>
+      <details class="key">
+        <summary>查看端口重构与三个拓扑的完整记录</summary>
+        <p>程序自动找出镜像支路，用回路电压差估计历史量的不确定度，再用支路电流校核端口电流。三台机器分别从零搜索并复跑，99 份模型和对应的 C99 导出逐一复现。历史录波回放仍需独立激励和闭环验证。</p>
+        <a class="study" href="run51.csv" download>完整条件 ↓</a>
+        <a class="study" href="run51-devices.csv" download>工况和器件 ↓</a>
+        <a class="study" href="run51-controls.csv" download>开发对照 ↓</a>
+        <a class="study" href="run51-control-devices.csv" download>对照逐器件 ↓</a>
+        <a class="study" href="run51.json" download>模型校验和计时 ↓</a>
+      </details>
+    </section>
+    <aside class="desktop" id="balance51-download">
+      <div><strong>Lab 51 研究预览 · Windows x64</strong><span>完整解压后双击运行。可离线搜索、导出 C99 并核对镜像和状态递推。建议保留原始精度和正负零。</span></div>
+      <a href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/download/v0.2.0-lab51-preview/PortSwitch-SR-Lab51-x64.zip">下载端口重构预览 ↓</a>
+    </aside>
     <section class="panel" id="margin50" aria-labelledby="margin50-title">
       <div class="head">
         <h2 id="margin50-title">第 50 轮 · NPC 开发集少 1 次误导通、3 次电流路径误判</h2>

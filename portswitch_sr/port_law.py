@@ -285,7 +285,7 @@ def _resize(law, ratio):
     return np.array([B, A, C, D, E])
 
 
-def _memory(I, u, law, scale, signal, last):
+def _memory(I, u, law, scale, signal, last, radius=None):
     """Observe a changing parallel conductance using only completed (I,U) samples.
 
     Under constant G the residual has the factor U-a*U1-d*U2. Avoid division
@@ -305,8 +305,9 @@ def _memory(I, u, law, scale, signal, last):
         if k:
             drift = it - h[k-1] - b*ut
             error = drift - g*ut
+            bound = 0. if radius is None else float(radius[k])
             # A load change can be observable even with no change in gates.
-            if g and abs(error) > threshold and abs(drift) < .5*abs(error):
+            if g and abs(error) > threshold + (b+g)*bound and abs(drift) < .5*abs(error):
                 g = 0.
                 older = it
                 up = ut
@@ -316,13 +317,17 @@ def _memory(I, u, law, scale, signal, last):
                     g = candidate
                     older = it - g*ut
                     up = ut
-            elif g and abs(ut) > 0 and abs(it) > threshold:
-                du = ut-a*up-d*upp
-                if abs(du) > .5*max(abs(ut), abs(up), abs(upp)):
-                    change = error / du
-                    if abs(change) < .5*g:
-                        older -= change*up
-                        g += change
+            elif g:
+                if radius is not None:
+                    ut += max(-bound, min(bound, error/(g+b)))
+                    error = it - h[k-1] - (g+b)*ut
+                if ut and abs(it) > threshold:
+                    du = ut-a*up-d*upp
+                    if abs(du) > .5*max(abs(ut), abs(up), abs(upp)):
+                        change = error / du
+                        if abs(change) < .5*g:
+                            older -= change*up
+                            g += change
         current = it-g*ut
         h[k] = a*current+c*ut+d*older+e*up
         admittance[k] = g
@@ -410,6 +415,10 @@ def _solve(model, gate, Y, rows, previous, steady, shunt):
 
 def _basis(model):
     basis = (model['correction'] or {}).get('basis')
+    if 'balance' in model:
+        if model['schema'] == 'port-law-v4' and (basis in _SCALES or basis is None):
+            return basis
+        raise ValueError("Invalid observer schema")
     if model['schema'] == 'port-law-v2' and basis is None:
         return None
     if model['schema'] == 'port-law-v3' and basis in _SCALES:
@@ -432,10 +441,15 @@ def predict(model, x, dt, diagnostics=False):
         raise ValueError("Invalid gates or forward drops")
     if not np.array_equal(last[1:], gates[:-1]):
         raise ValueError("Reset at trajectory boundaries and provide contiguous gate history")
-    u = _port(rails, v, model['network']['path'], flip)
+    radius = branch = None
+    if 'balance' in model:
+        from .port_balance import observe, prior_signs
+        I, u, radius, branch = observe(model, x, rails, v, I, flip)
+    else:
+        u = _port(rails, v, model['network']['path'], flip)
     ratio = dt/model['step']
     law = _resize(np.array(model['law']), ratio)
-    h, g = _memory(I, u, law, model['scale'], model['signal'], last)
+    h, g = _memory(I, u, law, model['scale'], model['signal'], last, radius)
     corr = model['correction']
     if corr:
         margin, eligible, edge = _reverse(v, vf, gates, last)
@@ -443,6 +457,8 @@ def predict(model, x, dt, diagnostics=False):
         slope = np.where(edge, np.where(margin <= cut, corr['low'], corr['high']), corr['held'])
         h += np.where(eligible & (g == 0), slope*I*ratio**2, 0.)
     y = np.full_like(I, law[0])
+    if branch is not None:
+        v = prior_signs(v, branch, flip, gates, last, vf, I)
     # Select the same orientation of each orbit, then undo that permutation.
     fields = np.column_stack((I, rails[:, 0]-rails[:, 1], v-v[:, flip], gates-gates[:, flip],
                               last-last[:, flip], h))
@@ -467,8 +483,11 @@ def predict(model, x, dt, diagnostics=False):
     return result
 
 
-def search(data, symmetries, *, relative=False):
+def search(data, symmetries, *, relative=False, balance=None):
     """Rank by training X, S, order, correction use, then optional electrical loss."""
+    if balance is not None:
+        from .port_balance import attach
+        return attach(search(data, symmetries, relative=relative), balance)
     trials = []
     modes = (None, 'legacy') + (_SCALES if relative else ())
     for order, mode in product((1, 2), modes):
@@ -510,6 +529,7 @@ def main():
     train.add_argument('symmetry', type=Path, help="JSON list of declared symmetries")
     train.add_argument('output', type=Path)
     train.add_argument('--relative', action='store_true', help='Search invariant reverse-margin scales')
+    train.add_argument('--balance', action='store_true', help='Reconcile redundant port measurements')
     replay = commands.add_parser('predict')
     replay.add_argument('model', type=Path)
     replay.add_argument('inputs', type=Path, help="NPZ with X and names for a single trajectory")
@@ -517,7 +537,8 @@ def main():
     replay.add_argument('output', type=Path)
     args = parser.parse_args()
     if args.action == 'fit':
-        model = search(Trace.read(args.train), json.loads(args.symmetry.read_bytes()), relative=args.relative)
+        model = search(Trace.read(args.train), json.loads(args.symmetry.read_bytes()),
+                       relative=args.relative or args.balance, balance='signed' if args.balance else None)
         with args.output.open('x', encoding='utf8') as f:
             json.dump(model, f, indent=2, allow_nan=False)
     else:

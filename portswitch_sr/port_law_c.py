@@ -31,6 +31,13 @@ def export(model):
     if not 1 <= n <= 8 or len(set(names)) != len(names):
         raise ValueError("Expected a frozen split-bus cell")
     _, _, flip = reversal(names, model["channels"], model["symmetries"])
+    mode, pair, weights = 0, [0, 0], []
+    if "balance" in model:
+        from .port_balance import checked
+        observer = checked(model, flip)
+        pair = observer['pair']
+        weights = observer['weights']
+        mode = ('path', 'bounded', 'dual', 'signed').index(observer['mode']) + 1
     path = np.asarray(model["network"]["path"])
     if path.ndim != 1 or not len(path) or path.dtype.kind not in 'iu' or np.any(path >= n) or np.any(path < 0):
         raise ValueError("Invalid positive path")
@@ -64,6 +71,10 @@ def export(model):
     def ints(values):
         return "{" + ", ".join(str(int(x)) for x in values) + "}"
 
+    dual = "".join(f"        projected += {_numbers(w)}*(ice[{int(j)}]-ice[{int(k)}]);\n"
+                   for j, k, w in weights)
+    columns_i = [names.index(f'ice{j+1}_prev') if mode >= 3 else 0 for j in range(n)]
+
     # Only validated numbers enter the generated source. Model strings are never emitted.
     out = [
         "/* PortSwitch-SR. C99, binary64. Compile without fast-math or FP contraction. */",
@@ -74,6 +85,8 @@ def export(model):
         f"static const int ps_gate[] = {ints(columns('G',''))};",
         f"static const int ps_last[] = {ints(columns('G','_prev'))};",
         f"static const int ps_v[] = {ints([names.index(f'vce{i+1}_prev') for i in range(n)])};",
+        f"static const int ps_ice[] = {ints(columns_i)};",
+        f"enum {{ PS_MODE={mode}, PS_J={int(pair[0])}, PS_K={int(pair[1])} }};",
         f"static const int ps_input[] = {ints([names.index(k) for k in ('Udcp1_prev','Udcn1_prev','io_prev','vfvd')])};",
         f"static const double ps_base[5] = {_numbers(law)};",
         f"static const double ps_scale[3] = {_numbers(params)};",
@@ -85,7 +98,7 @@ def export(model):
         ",\n".join(ints(row) for row in states) + "};",
         "static const double ps_maps[PS_COUNT][PS_N+1][4] = {",
         ",\n".join(_numbers(row) for row in np.concatenate([V, U[:, None]], axis=1)) + "};",
-        _RUNTIME.replace("@LIMIT@", {
+        _RUNTIME.replace("@DUAL@", dual).replace("@LIMIT@", {
             None: "ps_corr[1]",
             "voltage": "ps_corr[1]",
             "current": "ps_corr[1]*fabs(i)",
@@ -98,7 +111,7 @@ _RUNTIME = r"""
 /* One independent context per cell. Do not share it between trajectories. */
 typedef struct {
     double ratio2, b, a, c, d, e;
-    double g, older, up, upp, h;
+    double g, older, up, upp, h, rho;
     unsigned int prior, gate;
     int started;
 } ps_context;
@@ -126,24 +139,31 @@ int ps_init(ps_context *ctx, double dt) {
 
 static inline double ps_max(double a, double b) { return a > b ? a : b; }
 
-static inline void ps_observe(ps_context *s, double i, double u, int same) {
+static inline void ps_observe(ps_context *s, double i, double u, int same, double radius) {
     double g=s->g, older=s->older, up=s->up, threshold=.001*ps_scale[2];
     if (!s->started) {
         older=i; up=u;
     } else {
         double drift=i-s->h-s->b*u, error=drift-g*u;
-        if (g && fabs(error)>threshold && fabs(drift)<.5*fabs(error)) {
+        if (g && fabs(error)>threshold+(s->b+g)*radius && fabs(drift)<.5*fabs(error)) {
             g=0.; older=i; up=u;
         } else if (!g && fabs(error)>threshold && u) {
             double candidate=drift/u;
             if (candidate>ps_scale[1] && ((same && fabs(u)<fabs(up)) || i/u>ps_scale[1])) {
                 g=candidate; older=i-g*u; up=u;
             }
-        } else if (g && u && fabs(i)>threshold) {
-            double du=u-s->a*up-s->d*s->upp;
-            if (fabs(du)>.5*ps_max(fabs(u),ps_max(fabs(up),fabs(s->upp)))) {
-                double change=error/du;
-                if (fabs(change)<.5*g) { older-=change*up; g+=change; }
+        } else if (g) {
+            if (PS_MODE>=2) {
+                double shift=error/(g+s->b);
+                u+=shift>radius ? radius : (shift < -radius ? -radius : shift);
+                error=i-s->h-(g+s->b)*u;
+            }
+            if (u && fabs(i)>threshold) {
+                double du=u-s->a*up-s->d*s->upp;
+                if (fabs(du)>.5*ps_max(fabs(u),ps_max(fabs(up),fabs(s->upp)))) {
+                    double change=error/du;
+                    if (fabs(change)<.5*g) { older-=change*up; g+=change; }
+                }
             }
         }
     }
@@ -209,7 +229,8 @@ static int ps_fallback(const double *x, double delta, const int *gate,
 int ps_step(ps_context *ctx, const double *row, signed char *out) {
     if (!ctx || !row || !out || !(ctx->b>0.)) return -1;
     ps_context t=*ctx;
-    const double p=row[ps_input[0]], n=row[ps_input[1]], i=row[ps_input[2]], f=row[ps_input[3]];
+    const double p=row[ps_input[0]], n=row[ps_input[1]], f=row[ps_input[3]];
+    double i=row[ps_input[2]];
     if (!(f>=0.) || !isfinite(f) || !isfinite(p) || !isfinite(n) || !isfinite(i)) return -1;
     unsigned int gates=0, last=0;
     double raw[PS_N], margin=-DBL_MAX;
@@ -225,12 +246,36 @@ int ps_step(ps_context *ctx, const double *row, signed char *out) {
     }
     if (t.started && last!=t.gate) return -2;
     int edge=t.started && last!=t.prior, held=last==gates;
-    double top=0., bottom=0.;
+    double top=0., bottom=0., ct=fabs(p), cb=fabs(n);
     for (int j=0;j<PS_PATH;j++) {
         top+=raw[ps_path[j]]; bottom+=raw[ps_flip[ps_path[j]]];
+        ct+=fabs(raw[ps_path[j]]); cb+=fabs(raw[ps_flip[ps_path[j]]]);
     }
-    double u=.5*((p-top)-(n-bottom));
-    ps_observe(&t,i,u,!edge);
+    double u=.5*((p-top)-(n-bottom)), radius=0.;
+    if (PS_MODE) {
+        int l=ps_flip[PS_K], r=ps_flip[PS_J];
+        double x1=raw[PS_J]-raw[PS_K], x2=raw[l]-raw[r];
+        double a=fabs(raw[PS_J])+fabs(raw[PS_K]), b=fabs(raw[l])+fabs(raw[r]);
+        u=a<b ? x1 : (a>b ? x2 : .5*(x1+x2));
+        if (PS_MODE>=2) {
+            double hi=ps_max(ps_max(x1,x2),ps_max(p-top,bottom-n));
+            double neg=ps_max(ps_max(-x1,-x2),ps_max(top-p,n-bottom));
+            double amp=ps_max(ps_max(a,b),ps_max(ct,cb));
+            if (amp) t.rho=ps_max(t.rho,(hi+neg)/amp);
+            radius=t.rho*(2.*(a<b?a:b)+t.rho*(fabs(p)+fabs(n)));
+            if (!isfinite(radius)) return -3;
+        }
+    }
+    double ice[PS_N]={0};
+    if (PS_MODE>=3) {
+        double projected=0.;
+        for (int j=0;j<PS_N;j++) {
+            ice[j]=row[ps_ice[j]];
+            if (!isfinite(ice[j])) return -1;
+        }
+@DUAL@        i=.5*(i+projected);
+    }
+    ps_observe(&t,i,u,!edge,radius);
     t.started=1; t.prior=last; t.gate=gates;
     double h=t.h;
     if (PS_CORRECT && held && margin>0. && t.g==0.) {
@@ -238,6 +283,19 @@ int ps_step(ps_context *ctx, const double *row, signed char *out) {
         h+=slope*i*t.ratio2;
     }
     if (!isfinite(h) || !isfinite(u) || !isfinite(t.g)) return -3;
+    if (PS_MODE==4 && !i && !f && held) {
+        /* Use matched signs only for the prior-state classifier. */
+        for (int j=0;j<PS_N;j++) {
+            int k=ps_flip[j];
+            if (j<k && ((gates>>j)&(gates>>k)&1u)
+                && !raw[j] && !raw[k] && !ice[j] && !ice[k]
+                && !!signbit(raw[j])!=!!signbit(raw[k])
+                && !!signbit(raw[j])==!!signbit(ice[j])
+                && !!signbit(raw[k])==!!signbit(ice[k])) {
+                raw[j]=copysign(1.,raw[j]); raw[k]=copysign(1.,raw[k]);
+            }
+        }
+    }
     double direction=i ? i : p-n;
     for (int j=0;j<PS_N && !direction;j++) direction=raw[j]-raw[ps_flip[j]];
     for (int k=0;k<2 && !direction;k++) {

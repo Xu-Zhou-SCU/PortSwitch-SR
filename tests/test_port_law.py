@@ -8,6 +8,7 @@ import unittest
 import numpy as np
 
 from portswitch_sr.mirror import mirror
+from portswitch_sr.port_balance import _geometry, attach, checked, observe, prior_signs
 from portswitch_sr.physics import Trace
 from portswitch_sr.port_law import (_memory, _partition, _resize, _switch_loss,
                                     predict, search, step)
@@ -41,6 +42,57 @@ def fixture():
 
 
 class PortLaw(unittest.TestCase):
+    def test_dual_projection_and_prefix(self):
+        flip = np.array([1, 0])
+        network = dict(N=[[2**-.5], [-2**-.5]], H=np.zeros((2, 2)),
+                       w=[2**.5], alpha=[0, 0], path=[0])
+        cfg = _geometry(network, flip, 'signed')
+        model = dict(network=network, names=['ice1_prev', 'ice2_prev'], balance=cfg)
+        v = np.array([[.1, .2], [.05, .05], [90., 70.]])
+        rails = np.array([[0., .3], [.04, .05], [0., 40.]])
+        x = np.array([[.5, -.5], [0., 0.], [6., 12.]])
+        i = np.array([-.4, 0., 3.2])
+        result = observe(model, x, rails, v, i, flip)
+        np.testing.assert_allclose(result[0], [-.45, 0., 3.1])
+        np.testing.assert_allclose(result[1], [-.1, 0., 20.])
+        self.assertTrue(np.all(result[2] >= 0))
+        reverse = observe(model, x[:, flip], rails[:, flip], v[:, flip], -i, flip)
+        prefix = observe(model, x[:2], rails[:2], v[:2], i[:2], flip)
+        for j in range(4):
+            np.testing.assert_array_equal(prefix[j], result[j][:2])
+            expected = [-result[0], -result[1], result[2], x[:, flip]][j]
+            np.testing.assert_array_equal(reverse[j], expected)
+        cfg['weights'][0][2] = np.nextafter(cfg['weights'][0][2], 1.)
+        self.assertEqual(checked(model, flip), cfg)
+        cfg['weights'][0][2] += 1
+        with self.assertRaises(ValueError):
+            observe(model, x, rails, v, i, flip)
+
+    def test_missing_internal_path(self):
+        t, spec = fixture()
+        model = search(t, spec, relative=True)
+        with self.assertRaisesRegex(ValueError, 'internal voltage path'):
+            attach(model)
+        self.assertNotIn('balance', model)
+
+    def test_signed_zero_needs_both_measurements(self):
+        v = np.tile([0., -0.], (8, 1))
+        v[1] = 0.
+        branch = v.copy()
+        branch[2] = 0.
+        branch[3, 0] = 1.
+        gates = np.ones_like(v)
+        gates[4, 1] = 0.
+        last = gates.copy()
+        last[5, 0] = 0.
+        vf, i = np.zeros((2, len(v)))
+        vf[6], i[7] = .1, .1
+        before = v.tobytes()
+        out = prior_signs(v, branch, np.array([1, 0]), gates, last, vf, i)
+        np.testing.assert_array_equal(out[0], [1., -1.])
+        self.assertEqual(out[1:].tobytes(), v[1:].tobytes())
+        self.assertEqual(before, v.tobytes())
+
     def test_homogeneous_margin(self):
         # A change of scale moves the raw margin across the boundary, but not m/|I-h|.
         t = np.arange(160)

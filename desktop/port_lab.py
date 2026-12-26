@@ -49,9 +49,10 @@ def write(path, obj):
         json.dump(obj, f, indent=2, allow_nan=False, ensure_ascii=False)
 
 
-def fit_file(source, out, native=False, relative=False):
+def fit_file(source, out, native=False, relative=False, balance=False):
     data = Trace.read(source)
-    model = search(data, infer_symmetry(data), relative=relative)
+    model = search(data, infer_symmetry(data), relative=relative,
+                   balance='signed' if balance else None)
     if native:
         from portswitch_sr.port_law_c import export
         code = export(model)
@@ -68,9 +69,11 @@ def fit_file(source, out, native=False, relative=False):
     digest = hashlib.sha256((out/'model.json').read_bytes()).hexdigest()
     b, a, c, d, e = model['law']
     lines = [
-        ('PortSwitch-SR Lab 50' if relative else 'PortSwitch-SR Lab 48') +
+        ('PortSwitch-SR Lab 51' if balance else
+         'PortSwitch-SR Lab 50' if relative else 'PortSwitch-SR Lab 48') +
         ' | calibration interval (s) = '+str(model['step']),
-        'U = (P - sum(V[path]) - N + sum(V[mirror(path)]))/2',
+        ('Uprev = internal voltage difference with minimum sum of absolute drops (average ties)'
+         if balance else 'U = (P - sum(V[path]) - N + sum(V[mirror(path)]))/2'),
         'path (zero-based) = '+str(model['network']['path']),
         'J = I - G*U',
         f'J[k] = ({b}) U[k] + ({a}) J[k-1] + ({c}) U[k-1] + ({d}) J[k-2] + ({e}) U[k-2] + correction',
@@ -79,6 +82,12 @@ def fit_file(source, out, native=False, relative=False):
         'The complete model includes the network, state inequalities, observer and step conversion.',
         'Use model.json with this version of the application for inference.',
         'SHA256 '+digest]
+    if balance:
+        lines.extend(['schema = '+model['schema'], 'observer = '+json.dumps(model['balance']),
+                      'Iprev = mean(measured current, sum(weight * (I[j] - I[k])))',
+                      'Limit previous voltage adjustment by causal loop disagreement.',
+                      'Preserve signed zeros of branch voltages and currents.',
+                      'Calibration scores below precede observer attachment.'])
     if relative:
         lines.extend(['selection = '+json.dumps(model['selection']),
                       'calibration scores = '+json.dumps(model['training'])])
@@ -115,7 +124,8 @@ def evaluate(model_file, source, out):
         for j in range(len(flip)):
             history[1:, trace.names.index(f's{j+1}_prev')] = z[:-1, j]
         feedback = predict(model, history, dt)
-        if not np.array_equal(z, mirrored) or not np.array_equal(z, feedback):
+        reverse_feedback = predict(model, history[:, idx]*sign, dt)[:, flip]
+        if any(not np.array_equal(z, trial) for trial in (mirrored, feedback, reverse_feedback)):
             raise ValueError('镜像映回或状态递推不一致。')
         truth = trace.y[k]
         y[k] = z
@@ -136,13 +146,14 @@ def evaluate(model_file, source, out):
             f"漏通 {totals['false_off']:,}）　S 错 {totals['s_errors']:,} 次。镜像映回与递推一致。")
 
 
-def window(native=False, relative=False):
+def window(native=False, relative=False, balance=False):
     import tkinter as tk
     from tkinter import filedialog, ttk
     from datetime import datetime
 
     root = tk.Tk()
-    root.title('PortSwitch-SR · 相对裕量研究预览 50' if relative else
+    root.title('PortSwitch-SR · 端口重构研究预览 51' if balance else
+               'PortSwitch-SR · 相对裕量研究预览 50' if relative else
                'PortSwitch-SR · 逐拍导出研究预览 49' if native else 'PortSwitch-SR · 端口推断研究预览 48')
     box = ttk.Frame(root, padding=24)
     box.pack(expand=True, fill='both')
@@ -174,7 +185,7 @@ def window(native=False, relative=False):
 
         def work():
             try:
-                msg = (fit_file(Path(source), folder, native, relative) if train else
+                msg = (fit_file(Path(source), folder, native, relative, balance) if train else
                        evaluate(Path(model), Path(source), folder))
                 completed.put((True, msg))
             except Exception as exc:
@@ -209,14 +220,16 @@ def window(native=False, relative=False):
     ttk.Label(box, textvariable=status, wraplength=540, justify='left').pack(anchor='w')
     ttk.Separator(box).pack(fill='x', pady=15)
     ttk.Label(box, text='研究预览  ·  回放使用历史电气量  ·  尚未完成闭环验证').pack(anchor='w')
-    if relative:
+    if balance:
+        ttk.Label(box, text='建议使用原始精度并保留正负零。低精度下仍有整组错误超限。').pack(anchor='w')
+    elif relative:
         ttk.Label(box, text='请保留原始输入精度。半精度和四位有效数字下的错误次数超限。').pack(anchor='w')
     root.mainloop()
 
 
-def main(native=False, relative=False):
+def main(native=False, relative=False, balance=False):
     if len(sys.argv) == 1:
-        window(native, relative)
+        window(native, relative, balance)
     else:
         parser = argparse.ArgumentParser()
         commands = parser.add_subparsers(dest='action', required=True)
@@ -229,7 +242,7 @@ def main(native=False, relative=False):
         check.add_argument('output', type=Path)
         args = parser.parse_args()
         if args.action == 'fit':
-            fit_file(args.source, args.output, native, relative)
+            fit_file(args.source, args.output, native, relative, balance)
         else:
             evaluate(args.model, args.source, args.output)
 
