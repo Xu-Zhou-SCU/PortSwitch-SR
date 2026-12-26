@@ -13,7 +13,7 @@ from portswitch_sr.port_boundary import _distance, calibrate
 from portswitch_sr.physics import Trace
 from portswitch_sr.port_law import (_memory, _partition, _resize, _switch_loss,
                                     predict, search, step)
-from portswitch_sr.port_law_c import export
+from portswitch_sr.port_law_c import _tables, export
 
 
 def fixture():
@@ -68,6 +68,41 @@ def internal_port():
 
 
 class PortLaw(unittest.TestCase):
+    def test_mixed_radix(self):
+        from itertools import product
+        for active in ([True], [True, False, True], [True, False, True, True] * 2, [True] * 8):
+            n = len(active)
+            flip = list(reversed(range(n))) if active == active[::-1] else list(range(n))
+            codes, swap = _tables(active, flip)
+            self.assertEqual(len(codes), 1 << n)
+            for bits in range(1 << n):
+                expected = sum(((bits >> j) & 1) << k for j, k in enumerate(flip))
+                self.assertEqual(swap[bits], expected)
+                self.assertEqual(swap[expected], bits)
+            for i, digits in enumerate(product(*(range(3 if g else 2) for g in active))):
+                neg = sum((v == 1) << j for j, v in enumerate(digits))
+                pos = sum((v == 2) << j for j, v in enumerate(digits))
+                self.assertEqual(i, codes[neg] + 2 * codes[pos])
+
+    def test_packed_export(self):
+        data, spec = fixture()
+        model = search(data, spec)
+        self.assertEqual(export(model), export(model, packed=False))
+        # Add a fixed passive channel. Odd widths must disable paired loads.
+        model['channels'].append('S3')
+        model['names'].append('vce3_prev')
+        model['symmetries'][0]['channels'].append(3)
+        model['passive'].append(True)
+        model['slopes'].append([.001, 1., 1.])
+        net = model['network']
+        net['N'].append([0.] * len(net['w']))
+        for row in net['H']:
+            row.append(0.)
+        src = export(model, packed=True)
+        self.assertIn('#if 0 && !defined(PS_FORCE_SCALAR)', src)
+        self.assertNotIn('@', src)
+        self.assertIn('PS_COUNT=18', src)
+
     def test_active_distance(self):
         data, spec = fixture()
         m = search(data, spec)
@@ -272,15 +307,20 @@ class PortLaw(unittest.TestCase):
         data, spec = fixture()
         model = search(data, spec)
         self.check_stream(data, spec, model)
+        self.check_stream(data, spec, model, packed=True)
         data, spec, base = internal_port()
         model = calibrate(base, data, 'joint')
         model['boundary']['gains'] = [.01, -.02]
+        self.assertEqual(export(model), export(model, packed=True))
         self.check_stream(data, spec, model)
+        self.check_stream(data, spec, model, force_scalar=True)
+        self.check_stream(data, spec, model, packed=False)
 
-    def check_stream(self, data, spec, model):
+    def check_stream(self, data, spec, model, packed=None, force_scalar=False):
         # Use a single compiled executable at both intervals and in both directions.
         harness = r"""
 #include <stdio.h>
+#include <string.h>
 int main(int argc, char **argv) {
     double row[PS_INPUTS];
     signed char states[PS_N];
@@ -291,10 +331,20 @@ int main(int argc, char **argv) {
     FILE *inputs=fopen("rows.bin","rb");
     if (!inputs) return 6;
     while (fread(row,sizeof(double),PS_INPUTS,inputs)==PS_INPUTS) {
+        ps_context before;
+        memcpy(&before,&ctx,sizeof(ctx));
+        int idx[]={ps_gate[0],ps_v[1],ps_input[3],ps_last[1]};
+        double invalid[]={2.,NAN,INFINITY,-1.};
+        for (int j=0;j<4;j++) {
+            double save=row[idx[j]];
+            row[idx[j]]=invalid[j];
+            if (ps_step(&ctx,row,states)!=-1 || memcmp(&before,&ctx,sizeof(ctx))) return 7;
+            row[idx[j]]=save;
+        }
         if (!first) {
             int i=ps_last[0];
             row[i]=1.-row[i];
-            if (ps_step(&ctx,row,states) != -2) return 4;
+            if (ps_step(&ctx,row,states) != -2 || memcmp(&before,&ctx,sizeof(ctx))) return 4;
             row[i]=1.-row[i];
         }
         first=0;
@@ -307,7 +357,8 @@ int main(int argc, char **argv) {
 """
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
-            (folder/'cell.c').write_text(export(model)+harness, encoding='ascii')
+            header = '#define PS_FORCE_SCALAR 1\n' if force_scalar else ''
+            (folder/'cell.c').write_text(header+export(model, packed=packed)+harness, encoding='ascii')
             subprocess.run(['gcc', '-O2', '-std=c99', '-ffp-contract=off',
                             'cell.c', '-lm', '-o', 'cell.exe'], cwd=folder, check=True)
             for dt, flag in [(1e-5, '1'), (5e-6, '2')]:

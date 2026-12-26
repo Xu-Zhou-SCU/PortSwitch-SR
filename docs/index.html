@@ -53,6 +53,52 @@
     </section>
     <noscript>请开启 JavaScript 以查看模型核验结果与项目进度。</noscript>
     <div id="notice" role="status"></div>
+    <section class="panel" id="packed53" aria-labelledby="packed53-title">
+      <div class="head">
+        <h2 id="packed53-title">第 53 轮 · 导出的 C 每步用时减少 16% 至 26%</h2>
+        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run53.md">计时方法与剩余误判 ↗</a>
+      </div>
+      <p class="key">12 条轨迹逐条与第 52 轮交错计时。双精度成对计算后，864 项回放的每一拍 X、S 都与上一版一致。下表给出原精度单步错误次数，以及编译后整组器件每步的平均用时。界面仍用原来的计算方式。</p>
+      <div id="packed53-results">
+        <div class="series40-row">
+          <div><small>10 μs · 历史留出</small><strong>NPC</strong></div>
+          <div><small>X / S</small><strong>1 / 1</strong></div><div><small>误通 / 漏通</small>1 / 0</div>
+          <div><small>第 52 轮 → 本轮</small>128.8 → 100.3 ns</div><div><small>手工法 X / S</small>837 / 1,547</div>
+        </div>
+        <div class="series40-row">
+          <div><small>5 μs · 历史留出</small><strong>TNPC</strong></div>
+          <div><small>X / S</small><strong>1 / 1</strong></div><div><small>误通 / 漏通</small>1 / 0</div>
+          <div><small>第 52 轮 → 本轮</small>92.2 → 74.0 ns</div><div><small>手工法 X / S</small>7,206 / 8,212</div>
+        </div>
+        <div class="series40-row">
+          <div><small>50 μs · 历史留出</small><strong>ANPC</strong></div>
+          <div><small>X / S</small><strong>0 / 1</strong></div><div><small>误通 / 漏通</small>0 / 0</div>
+          <div><small>第 52 轮 → 本轮</small>122.7 → 94.5 ns</div><div><small>手工法 X / S</small>0 / 54</div>
+        </div>
+        <div class="series40-row">
+          <div><small>10 → 5 μs · 真实迁移</small><strong>NPC</strong></div>
+          <div><small>X / S</small><strong>7 / 7</strong></div><div><small>误通 / 漏通</small>2 / 5</div>
+          <div><small>三组分别计时</small>99.2–106.2 ns</div><div><small>手工法 X / S</small>1,495 / 3,679</div>
+        </div>
+      </div>
+      <p class="key">NPC 迁移的 7 次错误中，手工法判对了 2 次。事后用实测值复查，两次漏通均对电流记忆项敏感。预测时无法取得这些后续测量值，两次错误仍计入总数。半精度和四位有效数字下分别错 13 和 12 次，均超限。</p>
+      <details class="key">
+        <summary>查看验证范围、拟合对照与数据下载</summary>
+        <p>另查同为 10 μs 的 NPC 历史记录。门极相同，钳位二极管的标签不同。同一冻结模型在三组共 359,982 次判断中错 8 / 8 次，手工单步错 878 / 3,004 次。半精度 X 错 11 次，超限。该记录单列，未计为独立激励或跨步长验证。</p>
+        <p>手工 C 仍更快。TNPC 论文拟合对照在留出集错 302 / 322 次。原精度 84 项全部符合手工比较和 X 容差，镜像映回差异为零。TNPC、ANPC、储能 VSC 尚缺真实第二步长，闭环待验。储能 VSC 沿用第 45 轮，同一步长变门极仍超限。</p>
+        <a class="study" href="run53.csv" download>完整条件 ↓</a>
+        <a class="study" href="run53-devices.csv" download>工况与器件 ↓</a>
+        <a class="study" href="run53-controls.csv" download>开发对照 ↓</a>
+        <a class="study" href="run53-control-devices.csv" download>对照逐器件 ↓</a>
+        <a class="study" href="run53.json" download>模型校验与计时 ↓</a>
+        <a class="study" href="run53-alternate.csv" download>同一步长补测 ↓</a>
+        <a class="study" href="run53-alternate-devices.csv" download>补测逐器件 ↓</a>
+      </details>
+    </section>
+    <aside class="desktop" id="packed53-download">
+      <div><strong>Lab 53 研究预览 · Windows x64</strong><span>完整解压后双击运行。离线学习并导出支持 SSE2 和通用 C99 的代码。建议保留原始精度和正负零。</span></div>
+      <a href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/download/v0.2.0-lab53-preview/PortSwitch-SR-Lab53-x64.zip">下载并行判别预览 ↓</a>
+    </aside>
     <section class="panel" id="boundary52" aria-labelledby="boundary52-title">
       <div class="head">
         <h2 id="boundary52-title">第 52 轮 · NPC 和 TNPC 历史留出各少错一次</h2>

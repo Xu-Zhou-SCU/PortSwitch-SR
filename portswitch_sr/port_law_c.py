@@ -23,8 +23,31 @@ def _numbers(x):
     return "{" + ", ".join(_numbers(v) for v in arr) + "}"
 
 
-def export(model):
-    """Return C99 text. No target step, traces, or physical state are required."""
+def _tables(active, flip):
+    """Mixed-radix state offsets and mirror permutation for a single bit set."""
+    stride = 1
+    offsets = [0] * len(active)
+    for j in reversed(range(len(active))):
+        offsets[j] = stride
+        stride *= 3 if active[j] else 2
+
+    def expand(weights):
+        values = [0]
+        for w in weights:
+            values += [v + w for v in values]
+        return values
+
+    return expand(offsets), expand([1 << int(k) for k in flip])
+
+
+def export(model, *, packed=None):
+    """Return streaming C. v5 defaults to paired arithmetic with a C99 fallback.
+
+    Set packed=False for the original scalar source. Compile the paired
+    source with -DPS_FORCE_SCALAR to test its portable path on SSE2 hosts.
+    """
+    if packed is None:
+        packed = model["schema"] == "port-law-v5"
     names = model["names"]
     n = len(model["channels"])
     basis = _basis(model)
@@ -80,10 +103,20 @@ def export(model):
     smooth = variant in ('history', 'joint') and d != 0.
     rails = variant in ('rails', 'joint')
 
+    tables = []
+    if packed:
+        codes, swap = _tables(active, flip)
+        tables = [
+            f"static const unsigned short ps_codes[] = {ints(codes)};",
+            f"static const unsigned short ps_swap[] = {ints(swap)};",
+            _PACKED_HEADER.replace("@EVEN@", str(int(n % 2 == 0))),
+        ]
+
     # Only validated numbers enter the generated source. Model strings are never emitted.
     out = [
         "/* PortSwitch-SR. C99, binary64. Compile without fast-math or FP contraction. */",
         "#include <math.h>", "#include <float.h>", "#include <stddef.h>",
+        *tables,
         f"enum {{ PS_N={n}, PS_INPUTS={len(names)}, PS_PATH={len(path)}, PS_COUNT={len(states)} }};",
         f"static const int ps_flip[] = {ints(flip)};",
         f"static const int ps_path[] = {ints(path)};",
@@ -105,13 +138,118 @@ def export(model):
         ",\n".join(ints(row) for row in states) + "};",
         "static const double ps_maps[PS_COUNT][PS_N+1][4] = {",
         ",\n".join(_numbers(row) for row in np.concatenate([V, U[:, None]], axis=1)) + "};",
-        _RUNTIME.replace("@DUAL@", dual).replace("@LIMIT@", {
+        _runtime(packed).replace("@DUAL@", dual).replace("@LIMIT@", {
             None: "ps_corr[1]",
             "voltage": "ps_corr[1]",
             "current": "ps_corr[1]*fabs(i)",
             "memory": "ps_corr[1]*fabs(i-h)",
         }[basis])]
     return "\n".join(out)
+
+
+_PACKED_HEADER = r"""
+#if @EVEN@ && !defined(PS_FORCE_SCALAR) && (defined(__SSE2__) || defined(_M_X64) || (defined(_M_IX86_FP) && _M_IX86_FP >= 2))
+#include <emmintrin.h>
+#define PS_PAIRS 1
+#else
+#define PS_PAIRS 0
+#endif
+#if defined(__GNUC__) && __GNUC__ >= 8 && !defined(__clang__)
+#define PS_UNROLL _Pragma("GCC unroll 8")
+#else
+#define PS_UNROLL
+#endif
+"""
+
+
+def _runtime(packed):
+    text = _RUNTIME
+    for tag, (scalar, paired) in _PARTS.items():
+        text = text.replace(tag, paired if packed else scalar)
+    return text.replace("@UNROLL@", "PS_UNROLL " if packed else "")
+
+
+_DOT = r"""    for (int j=0;j<PS_N;j++) {
+        v[j]=ps_dot(m[j],x)+update*m[j][2];
+        if (!isfinite(v[j])) return -3;
+    }
+"""
+
+_PARTS = {
+    "@TRIAL@": (_DOT, r"""#if PS_PAIRS
+    /* Keep the two partial sums (0+2, 1+3) in ps_dot order. */
+    __m128d valid=_mm_setzero_pd(), fac=_mm_set1_pd(update);
+    __m128d a=_mm_loadu_pd(x), b=_mm_loadu_pd(x+2);
+    PS_UNROLL
+    for (int j=0;j<PS_N;j+=2) {
+        __m128d t=_mm_loadu_pd(m[j]+2), u=_mm_loadu_pd(m[j+1]+2);
+        __m128d l=_mm_add_pd(_mm_mul_pd(a,_mm_loadu_pd(m[j])),_mm_mul_pd(b,t));
+        __m128d h=_mm_add_pd(_mm_mul_pd(a,_mm_loadu_pd(m[j+1])),_mm_mul_pd(b,u));
+        __m128d d=_mm_add_pd(_mm_unpacklo_pd(l,h),_mm_unpackhi_pd(l,h));
+        __m128d z=_mm_add_pd(d,_mm_mul_pd(fac,_mm_unpacklo_pd(t,u)));
+        _mm_storeu_pd(v+j,z);
+        __m128d mag=_mm_andnot_pd(_mm_set1_pd(-0.),z);
+        valid=_mm_or_pd(valid,_mm_cmpnle_pd(mag,_mm_set1_pd(DBL_MAX)));
+    }
+    if (_mm_movemask_pd(valid)) return -3;
+#else
+@DOT@#endif
+""".replace("@DOT@", _DOT)),
+    "@INDEX@": (r"""static inline int ps_index(const double *v, double f, const int *gate) {
+    int index=0;
+    for (int j=0;j<PS_N;j++)
+        index=index*(ps_gate[j]<0 ? 2 : 3)+ps_class(v[j],f,gate[j]);
+    return index;
+}
+
+""", r"""/* The negative drop contributes digit 1. Only an enabled positive
+   drop contributes digit 2. Passive channels have no gate bit. */
+static inline int ps_index(const double *v, double f, unsigned int gate, int swap) {
+    unsigned int neg=0, pos=0;
+#if PS_PAIRS
+    __m128d lo=_mm_set1_pd(-f), hi=_mm_set1_pd(f);
+    PS_UNROLL
+    for (int j=0;j<PS_N;j+=2) {
+        __m128d a=_mm_loadu_pd(v+j);
+        neg|=(unsigned)_mm_movemask_pd(_mm_cmplt_pd(a,lo))<<j;
+        pos|=(unsigned)_mm_movemask_pd(_mm_cmpgt_pd(a,hi))<<j;
+    }
+#else
+    for (int j=0;j<PS_N;j++) {
+        neg|=(unsigned)(v[j]<-f)<<j;
+        pos|=(unsigned)(v[j]>f)<<j;
+    }
+#endif
+    if (swap) { neg=ps_swap[neg]; pos=ps_swap[pos]; }
+    return ps_codes[neg]+2*ps_codes[gate & pos];
+}
+
+"""),
+    "@ORIENT@": (r"""    int swap=direction<0., gate[PS_N];
+    double prev[PS_N], v[PS_N], x[4]={swap?n:p, swap?p:n, swap?-h:h, f};
+    for (int j=0;j<PS_N;j++) {
+        int k=swap ? ps_flip[j] : j;
+        prev[j]=raw[k]; gate[j]=(gates>>k)&1u;
+    }
+""", r"""    int swap=direction<0.;
+    unsigned int mask=swap ? ps_swap[gates] : gates;
+    double v[PS_N], x[4]={swap?n:p, swap?p:n, swap?-h:h, f};
+"""),
+    "@INITIAL@": ('ps_index(prev,f,gate)', 'ps_index(raw,f,mask,swap)'),
+    "@NEXT@": ('ps_index(v,f,gate)', 'ps_index(v,f,mask,0)'),
+    "@FALLBACK@": (r"""    if (!done && ps_fallback(x,delta,gate,prev,held,tol,result)) return -3;
+""", r"""    if (!done) {
+        int gate[PS_N];
+        double prev[PS_N];
+        PS_UNROLL
+        for (int j=0;j<PS_N;j++) {
+            prev[j]=raw[swap ? ps_flip[j] : j];
+            gate[j]=(mask>>j)&1u;
+        }
+        if (ps_fallback(x,delta,gate,prev,held,tol,result)) return -3;
+    }
+"""),
+}
 
 
 _RUNTIME = r"""
@@ -195,36 +333,25 @@ static inline int ps_trial(int id, double delta, const double *x, double *v) {
     double den=1.-delta*m[PS_N][2];
     if (!(den>0.)) return -3;
     double update=delta*ps_dot(m[PS_N],x)/den;
-    for (int j=0;j<PS_N;j++) {
-        v[j]=ps_dot(m[j],x)+update*m[j][2];
-        if (!isfinite(v[j])) return -3;
-    }
-    return 0;
+@TRIAL@    return 0;
 }
 
 static inline int ps_class(double v, double f, int gate) {
     return v < -f ? 1 : (gate && v > f ? 2 : 0);
 }
 
-static inline int ps_index(const double *v, double f, const int *gate) {
-    int index=0;
-    for (int j=0;j<PS_N;j++)
-        index=index*(ps_gate[j]<0 ? 2 : 3)+ps_class(v[j],f,gate[j]);
-    return index;
-}
-
-/* Enumerate only if the active-set iteration stalls or approaches zero. */
+@INDEX@/* Enumerate only if the active-set iteration stalls or approaches zero. */
 static int ps_fallback(const double *x, double delta, const int *gate,
                        const double *prev, int held, double tol, signed char *out) {
     double best=DBL_MAX, v[PS_N], f=x[3];
     int pick=-1;
     for (int id=0;id<PS_COUNT;id++) {
         int feasible=1;
-        for (int j=0;j<PS_N;j++) if (!gate[j] && ps_digits[id][j]==2) feasible=0;
+        @UNROLL@for (int j=0;j<PS_N;j++) if (!gate[j] && ps_digits[id][j]==2) feasible=0;
         if (!feasible) continue;
         if (ps_trial(id,delta,x,v)) return -3;
         double worst=-DBL_MAX;
-        for (int j=0;j<PS_N;j++) {
+        @UNROLL@for (int j=0;j<PS_N;j++) {
             int q=ps_digits[id][j];
             double loss=q==1 ? v[j]+f : q==2 ? f-v[j] : (gate[j] ? fabs(v[j])-f : -v[j]-f);
             worst=ps_max(worst,loss);
@@ -234,7 +361,7 @@ static int ps_fallback(const double *x, double delta, const int *gate,
     double peak=1e-15;
     for (int j=0;j<4;j++) peak=ps_max(peak,fabs(x[j]));
     if (pick<0 || best>1e-8*peak || ps_trial(pick,delta,x,v)) return -3;
-    for (int j=0;j<PS_N;j++)
+    @UNROLL@for (int j=0;j<PS_N;j++)
         out[j]=(held && f==0. && fabs(v[j])<tol) ? ps_class(prev[j],0.,gate[j]) : ps_digits[pick][j];
     return 0;
 }
@@ -248,7 +375,7 @@ int ps_step(ps_context *ctx, const double *row, signed char *out) {
     if (!(f>=0.) || !isfinite(f) || !isfinite(p) || !isfinite(n) || !isfinite(i)) return -1;
     unsigned int gates=0, last=0;
     double raw[PS_N], margin=-DBL_MAX;
-    for (int j=0;j<PS_N;j++) {
+    @UNROLL@for (int j=0;j<PS_N;j++) {
         raw[j]=row[ps_v[j]];
         if (!isfinite(raw[j])) return -1;
         if (ps_gate[j]<0) continue;
@@ -283,7 +410,7 @@ int ps_step(ps_context *ctx, const double *row, signed char *out) {
     double ice[PS_N]={0};
     if (PS_MODE>=3) {
         double projected=0.;
-        for (int j=0;j<PS_N;j++) {
+        @UNROLL@for (int j=0;j<PS_N;j++) {
             ice[j]=row[ps_ice[j]];
             if (!isfinite(ice[j])) return -1;
         }
@@ -301,7 +428,7 @@ int ps_step(ps_context *ctx, const double *row, signed char *out) {
     if (!isfinite(h) || !isfinite(u) || !isfinite(t.g) || !isfinite(p) || !isfinite(n)) return -3;
     if (PS_MODE==4 && !i && !f && held) {
         /* Use matched signs only for the prior-state classifier. */
-        for (int j=0;j<PS_N;j++) {
+        @UNROLL@for (int j=0;j<PS_N;j++) {
             int k=ps_flip[j];
             if (j<k && ((gates>>j)&(gates>>k)&1u)
                 && !raw[j] && !raw[k] && !ice[j] && !ice[k]
@@ -320,35 +447,28 @@ int ps_step(ps_context *ctx, const double *row, signed char *out) {
             direction=(int)((bits>>j)&1u)-(int)((bits>>ps_flip[j])&1u);
     }
     if (!direction) direction=h;
-    int swap=direction<0., gate[PS_N];
-    double prev[PS_N], v[PS_N], x[4]={swap?n:p, swap?p:n, swap?-h:h, f};
-    for (int j=0;j<PS_N;j++) {
-        int k=swap ? ps_flip[j] : j;
-        prev[j]=raw[k]; gate[j]=(gates>>k)&1u;
-    }
-    double delta=t.g+(t.b-ps_base[0]);
+@ORIENT@    double delta=t.g+(t.b-ps_base[0]);
     double tol=128.*DBL_EPSILON*ps_max(fabs(p),fabs(n));
-    int id=ps_index(prev,f,gate), done=0;
+    int id=@INITIAL@, done=0;
     signed char result[PS_N];
     for (int iteration=0;iteration<6;iteration++) {
         if (ps_trial(id,delta,x,v)) return -3;
-        int next=ps_index(v,f,gate);
+        int next=@NEXT@;
         if (next==id) {
             int tiny=0;
-            if (!f) for (int j=0;j<PS_N;j++) tiny|=fabs(v[j])<=tol;
+            if (!f) @UNROLL@for (int j=0;j<PS_N;j++) tiny|=fabs(v[j])<=tol;
             if (!tiny) {
-                for (int j=0;j<PS_N;j++) result[j]=ps_digits[id][j];
+                @UNROLL@for (int j=0;j<PS_N;j++) result[j]=ps_digits[id][j];
                 done=1;
             }
             break;
         }
         id=next;
     }
-    if (!done && ps_fallback(x,delta,gate,prev,held,tol,result)) return -3;
-    if (!direction) {
-        for (int j=0;j<PS_N;j++) if (result[j]!=result[ps_flip[j]]) return -4;
+@FALLBACK@    if (!direction) {
+        @UNROLL@for (int j=0;j<PS_N;j++) if (result[j]!=result[ps_flip[j]]) return -4;
     }
-    for (int j=0;j<PS_N;j++) out[j]=result[swap ? ps_flip[j] : j];
+    @UNROLL@for (int j=0;j<PS_N;j++) out[j]=result[swap ? ps_flip[j] : j];
     *ctx=t;
     return 0;
 }
@@ -370,8 +490,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("model", type=Path)
     parser.add_argument("output", type=Path)
+    choice = parser.add_mutually_exclusive_group()
+    choice.add_argument("--packed", action="store_true", default=None, help="emit paired C with scalar fallback")
+    choice.add_argument("--legacy", dest="packed", action="store_false", help="emit the original scalar C")
     args = parser.parse_args()
-    source = export(json.loads(args.model.read_bytes()))
+    source = export(json.loads(args.model.read_bytes()), packed=args.packed)
     with args.output.open("x", encoding="ascii", newline="\n") as f:
         f.write(source)
 
