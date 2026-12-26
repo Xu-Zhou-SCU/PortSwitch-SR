@@ -285,7 +285,7 @@ def _resize(law, ratio):
     return np.array([B, A, C, D, E])
 
 
-def _memory(I, u, law, scale, signal, last, radius=None):
+def _memory(I, u, law, scale, signal, last, radius=None, smooth=False):
     """Observe a changing parallel conductance using only completed (I,U) samples.
 
     Under constant G the residual has the factor U-a*U1-d*U2. Avoid division
@@ -321,6 +321,12 @@ def _memory(I, u, law, scale, signal, last, radius=None):
                 if radius is not None:
                     ut += max(-bound, min(bound, error/(g+b)))
                     error = it - h[k-1] - (g+b)*ut
+                    # A more precise observation can constrain the older
+                    # dynamic current before we advance the recurrence.
+                    if smooth and a and radius[k-1] > bound:
+                        limit = g*radius[k-1]
+                        shift = max(-limit, min(limit, error/a))
+                        older += shift*(1.-bound/radius[k-1])
                 if ut and abs(it) > threshold:
                     du = ut-a*up-d*upp
                     if abs(du) > .5*max(abs(ut), abs(up), abs(upp)):
@@ -415,6 +421,12 @@ def _solve(model, gate, Y, rows, previous, steady, shunt):
 
 def _basis(model):
     basis = (model['correction'] or {}).get('basis')
+    if 'boundary' in model:
+        from .port_boundary import checked
+        checked(model)
+        if basis is None or basis in _SCALES:
+            return basis
+        raise ValueError("Invalid boundary margin scale")
     if 'balance' in model:
         if model['schema'] == 'port-law-v4' and (basis in _SCALES or basis is None):
             return basis
@@ -449,13 +461,25 @@ def predict(model, x, dt, diagnostics=False):
         u = _port(rails, v, model['network']['path'], flip)
     ratio = dt/model['step']
     law = _resize(np.array(model['law']), ratio)
-    h, g = _memory(I, u, law, model['scale'], model['signal'], last, radius)
+    boundary = model.get('boundary', {})
+    mode = boundary.get('mode')
+    h, g = _memory(I, u, law, model['scale'], model['signal'], last, radius,
+                   smooth=mode in ('history', 'joint'))
+    steady = (gates == last).all(axis=1)
+    if mode in ('rails', 'joint'):
+        path = model['network']['path']
+        rails = np.column_stack((v[:, path].sum(axis=1) + u,
+                                 v[:, flip[path]].sum(axis=1) - u))
     corr = model['correction']
     if corr:
         margin, eligible, edge = _reverse(v, vf, gates, last)
         cut = corr['cut'] if basis is None else corr['cut'] * _reference(basis, I, h)
         slope = np.where(edge, np.where(margin <= cut, corr['low'], corr['high']), corr['held'])
         h += np.where(eligible & (g == 0), slope*I*ratio**2, 0.)
+    if mode in ('bias', 'joint'):
+        held, switched = boundary['gains']
+        gain = np.where(steady, held, switched)
+        h += np.where((I*u > 0.) & (g == 0.), gain*I*ratio**2, 0.)
     y = np.full_like(I, law[0])
     if branch is not None:
         v = prior_signs(v, branch, flip, gates, last, vf, I)
@@ -465,7 +489,6 @@ def predict(model, x, dt, diagnostics=False):
     change = fields[np.arange(len(fields)), (fields != 0).argmax(axis=1)] < 0
     rails[change] = rails[change, ::-1]
     v[change] = v[change][:, flip]
-    steady = (gates == last).all(axis=1)
     gates[change] = gates[change][:, flip]
     h[change] *= -1
     rows = np.column_stack((rails, h, vf))
@@ -483,8 +506,14 @@ def predict(model, x, dt, diagnostics=False):
     return result
 
 
-def search(data, symmetries, *, relative=False, balance=None):
+def search(data, symmetries, *, relative=False, balance=None, boundary=None):
     """Rank by training X, S, order, correction use, then optional electrical loss."""
+    if boundary is not None:
+        if balance not in (None, 'signed'):
+            raise ValueError("Boundary calibration requires the signed observer")
+        from .port_boundary import calibrate
+        base = search(data, symmetries, relative=True, balance='signed')
+        return calibrate(base, data, boundary)
     if balance is not None:
         from .port_balance import attach
         return attach(search(data, symmetries, relative=relative), balance)
@@ -530,6 +559,7 @@ def main():
     train.add_argument('output', type=Path)
     train.add_argument('--relative', action='store_true', help='Search invariant reverse-margin scales')
     train.add_argument('--balance', action='store_true', help='Reconcile redundant port measurements')
+    train.add_argument('--boundary', action='store_true', help='Fit mirrored switching boundaries')
     replay = commands.add_parser('predict')
     replay.add_argument('model', type=Path)
     replay.add_argument('inputs', type=Path, help="NPZ with X and names for a single trajectory")
@@ -538,7 +568,8 @@ def main():
     args = parser.parse_args()
     if args.action == 'fit':
         model = search(Trace.read(args.train), json.loads(args.symmetry.read_bytes()),
-                       relative=args.relative or args.balance, balance='signed' if args.balance else None)
+                       relative=args.relative or args.balance, balance='signed' if args.balance else None,
+                       boundary='joint' if args.boundary else None)
         with args.output.open('x', encoding='utf8') as f:
             json.dump(model, f, indent=2, allow_nan=False)
     else:

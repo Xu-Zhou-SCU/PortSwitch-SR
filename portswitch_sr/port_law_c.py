@@ -74,6 +74,11 @@ def export(model):
     dual = "".join(f"        projected += {_numbers(w)}*(ice[{int(j)}]-ice[{int(k)}]);\n"
                    for j, k, w in weights)
     columns_i = [names.index(f'ice{j+1}_prev') if mode >= 3 else 0 for j in range(n)]
+    boundary = model.get('boundary', {})
+    variant = boundary.get('mode')
+    gains = boundary.get('gains', [0., 0.])
+    smooth = variant in ('history', 'joint') and d != 0.
+    rails = variant in ('rails', 'joint')
 
     # Only validated numbers enter the generated source. Model strings are never emitted.
     out = [
@@ -86,6 +91,8 @@ def export(model):
         f"static const int ps_last[] = {ints(columns('G','_prev'))};",
         f"static const int ps_v[] = {ints([names.index(f'vce{i+1}_prev') for i in range(n)])};",
         f"static const int ps_ice[] = {ints(columns_i)};",
+        f"enum {{ PS_SMOOTH={int(smooth)}, PS_RAILS={int(rails)}, PS_BIAS={int(any(gains))} }};",
+        f"static const double ps_bias[2] = {_numbers(gains)};",
         f"enum {{ PS_MODE={mode}, PS_J={int(pair[0])}, PS_K={int(pair[1])} }};",
         f"static const int ps_input[] = {ints([names.index(k) for k in ('Udcp1_prev','Udcn1_prev','io_prev','vfvd')])};",
         f"static const double ps_base[5] = {_numbers(law)};",
@@ -111,7 +118,7 @@ _RUNTIME = r"""
 /* One independent context per cell. Do not share it between trajectories. */
 typedef struct {
     double ratio2, b, a, c, d, e;
-    double g, older, up, upp, h, rho;
+    double g, older, up, upp, h, rho, previous_radius;
     unsigned int prior, gate;
     int started;
 } ps_context;
@@ -157,6 +164,12 @@ static inline void ps_observe(ps_context *s, double i, double u, int same, doubl
                 double shift=error/(g+s->b);
                 u+=shift>radius ? radius : (shift < -radius ? -radius : shift);
                 error=i-s->h-(g+s->b)*u;
+                if (PS_SMOOTH && s->a && s->previous_radius>radius) {
+                    double limit=g*s->previous_radius;
+                    double move=error/s->a;
+                    move=move>limit ? limit : (move < -limit ? -limit : move);
+                    older+=move*(1.-radius/s->previous_radius);
+                }
             }
             if (u && fabs(i)>threshold) {
                 double du=u-s->a*up-s->d*s->upp;
@@ -170,6 +183,7 @@ static inline void ps_observe(ps_context *s, double i, double u, int same, doubl
     double j=i-g*u;
     s->h=s->a*j+s->c*u+s->d*older+s->e*up;
     s->older=j; s->upp=up; s->up=u; s->g=g;
+    if (PS_SMOOTH) s->previous_radius=radius;
 }
 
 static inline double ps_dot(const double *p, const double *x) {
@@ -229,7 +243,7 @@ static int ps_fallback(const double *x, double delta, const int *gate,
 int ps_step(ps_context *ctx, const double *row, signed char *out) {
     if (!ctx || !row || !out || !(ctx->b>0.)) return -1;
     ps_context t=*ctx;
-    const double p=row[ps_input[0]], n=row[ps_input[1]], f=row[ps_input[3]];
+    double p=row[ps_input[0]], n=row[ps_input[1]], f=row[ps_input[3]];
     double i=row[ps_input[2]];
     if (!(f>=0.) || !isfinite(f) || !isfinite(p) || !isfinite(n) || !isfinite(i)) return -1;
     unsigned int gates=0, last=0;
@@ -276,13 +290,15 @@ int ps_step(ps_context *ctx, const double *row, signed char *out) {
 @DUAL@        i=.5*(i+projected);
     }
     ps_observe(&t,i,u,!edge,radius);
+    if (PS_RAILS) { p=top+u; n=bottom-u; }
     t.started=1; t.prior=last; t.gate=gates;
     double h=t.h;
     if (PS_CORRECT && held && margin>0. && t.g==0.) {
         double slope=edge ? (margin<=@LIMIT@ ? ps_corr[2] : ps_corr[3]) : ps_corr[0];
         h+=slope*i*t.ratio2;
     }
-    if (!isfinite(h) || !isfinite(u) || !isfinite(t.g)) return -3;
+    if (PS_BIAS && i*u>0. && t.g==0.) h+=ps_bias[!held]*i*t.ratio2;
+    if (!isfinite(h) || !isfinite(u) || !isfinite(t.g) || !isfinite(p) || !isfinite(n)) return -3;
     if (PS_MODE==4 && !i && !f && held) {
         /* Use matched signs only for the prior-state classifier. */
         for (int j=0;j<PS_N;j++) {

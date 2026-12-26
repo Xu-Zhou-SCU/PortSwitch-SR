@@ -49,10 +49,10 @@ def write(path, obj):
         json.dump(obj, f, indent=2, allow_nan=False, ensure_ascii=False)
 
 
-def fit_file(source, out, native=False, relative=False, balance=False):
+def fit_file(source, out, native=False, relative=False, balance=False, boundary=False):
     data = Trace.read(source)
     model = search(data, infer_symmetry(data), relative=relative,
-                   balance='signed' if balance else None)
+                   balance='signed' if balance else None, boundary='joint' if boundary else None)
     if native:
         from portswitch_sr.port_law_c import export
         code = export(model)
@@ -69,7 +69,7 @@ def fit_file(source, out, native=False, relative=False, balance=False):
     digest = hashlib.sha256((out/'model.json').read_bytes()).hexdigest()
     b, a, c, d, e = model['law']
     lines = [
-        ('PortSwitch-SR Lab 51' if balance else
+        ('PortSwitch-SR Lab 52' if boundary else 'PortSwitch-SR Lab 51' if balance else
          'PortSwitch-SR Lab 50' if relative else 'PortSwitch-SR Lab 48') +
         ' | calibration interval (s) = '+str(model['step']),
         ('Uprev = internal voltage difference with minimum sum of absolute drops (average ties)'
@@ -88,6 +88,13 @@ def fit_file(source, out, native=False, relative=False, balance=False):
                       'Limit previous voltage adjustment by causal loop disagreement.',
                       'Preserve signed zeros of branch voltages and currents.',
                       'Calibration scores below precede observer attachment.'])
+    if boundary:
+        lines.extend(['boundary = '+json.dumps(model['boundary']),
+                      'Reconstruct rails from path drops plus Uprev or minus Uprev.',
+                      'Use a smaller voltage radius to constrain the older dynamic current.',
+                      'For Iprev * Uprev > 0 and G = 0, add to the current memory:',
+                      'gains[gate_changed] * Iprev * (dt / calibration interval)^2.',
+                      'Other corrections below use their own guards.'])
     if relative:
         lines.extend(['selection = '+json.dumps(model['selection']),
                       'calibration scores = '+json.dumps(model['training'])])
@@ -146,13 +153,14 @@ def evaluate(model_file, source, out):
             f"漏通 {totals['false_off']:,}）　S 错 {totals['s_errors']:,} 次。镜像映回与递推一致。")
 
 
-def window(native=False, relative=False, balance=False):
+def window(native=False, relative=False, balance=False, boundary=False):
     import tkinter as tk
     from tkinter import filedialog, ttk
     from datetime import datetime
 
     root = tk.Tk()
-    root.title('PortSwitch-SR · 端口重构研究预览 51' if balance else
+    root.title('PortSwitch-SR · 导通边界研究预览 52' if boundary else
+               'PortSwitch-SR · 端口重构研究预览 51' if balance else
                'PortSwitch-SR · 相对裕量研究预览 50' if relative else
                'PortSwitch-SR · 逐拍导出研究预览 49' if native else 'PortSwitch-SR · 端口推断研究预览 48')
     box = ttk.Frame(root, padding=24)
@@ -185,7 +193,7 @@ def window(native=False, relative=False, balance=False):
 
         def work():
             try:
-                msg = (fit_file(Path(source), folder, native, relative, balance) if train else
+                msg = (fit_file(Path(source), folder, native, relative, balance, boundary) if train else
                        evaluate(Path(model), Path(source), folder))
                 completed.put((True, msg))
             except Exception as exc:
@@ -227,9 +235,9 @@ def window(native=False, relative=False, balance=False):
     root.mainloop()
 
 
-def main(native=False, relative=False, balance=False):
+def main(native=False, relative=False, balance=False, boundary=False):
     if len(sys.argv) == 1:
-        window(native, relative, balance)
+        window(native, relative, balance, boundary)
     else:
         parser = argparse.ArgumentParser()
         commands = parser.add_subparsers(dest='action', required=True)
@@ -242,7 +250,7 @@ def main(native=False, relative=False, balance=False):
         check.add_argument('output', type=Path)
         args = parser.parse_args()
         if args.action == 'fit':
-            fit_file(args.source, args.output, native, relative, balance)
+            fit_file(args.source, args.output, native, relative, balance, boundary)
         else:
             evaluate(args.model, args.source, args.output)
 

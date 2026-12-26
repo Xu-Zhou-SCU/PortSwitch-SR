@@ -9,6 +9,7 @@ import numpy as np
 
 from portswitch_sr.mirror import mirror
 from portswitch_sr.port_balance import _geometry, attach, checked, observe, prior_signs
+from portswitch_sr.port_boundary import _distance, calibrate
 from portswitch_sr.physics import Trace
 from portswitch_sr.port_law import (_memory, _partition, _resize, _switch_loss,
                                     predict, search, step)
@@ -41,7 +42,76 @@ def fixture():
     return Trace(data, names, np.array(state[1:]), ['S1', 'S2'], np.zeros(len(data)), t[1:]*1e-5), sym
 
 
+def internal_port():
+    """Synthetic split supply with two internal drops differing by U."""
+    t = np.arange(96)
+    supply = np.column_stack([1.+.2*np.cos(t), 1.-.1*np.cos(t)])
+    u = .3*np.sin(t+.1)
+    v = np.column_stack([supply[:, 0]-u, supply[:, 1]+u, u*.5, -u*.5])
+    names = ('G1 G2 G3 G4 G1_prev G2_prev G3_prev G4_prev Udcp1_prev Udcn1_prev '
+             'vce1_prev vce2_prev vce3_prev vce4_prev ice1_prev ice2_prev ice3_prev '
+             'ice4_prev io_prev s1_prev s2_prev s3_prev s4_prev vfvd').split()
+    spec = [dict(channels=[2, 1, 4, 3], reverse=['io'], ports=dict(Udcp1='Udcn1', Udcn1='Udcp1'))]
+    gates = np.ones((len(t), 4))
+    gates[:, 0] = (t % 3 != 0)
+    last = np.roll(gates, 1, axis=0)
+    x = np.column_stack([gates, last, supply, v, v*.02, u*.04, last, np.full(len(t), .001)])
+    channels = ['S1', 'S2', 'S3', 'S4']
+    data = Trace(x, names, (2*gates).astype(np.int8), channels, np.zeros(len(t)), t*1e-5)
+    n, _ = np.linalg.qr([[-1., 0.], [1., 0.], [0., 1.], [-1., 1.]])
+    net = dict(N=n.tolist(), H=np.eye(2, 4).tolist(), w=(n[2]-n[3]).tolist(),
+               alpha=[0., 0.], path=[0])
+    m = dict(schema='port-law-v2', names=names, channels=channels, symmetries=spec,
+             step=1e-5, network=net, slopes=[[.001, 1., 1.]]*4, passive=[False]*4,
+             law=[.1, .8, .01, -.05, .001], scale=1., signal=.5, correction=None)
+    return data, spec, attach(m)
+
+
 class PortLaw(unittest.TestCase):
+    def test_active_distance(self):
+        data, spec = fixture()
+        m = search(data, spec)
+        rhs = np.array([[1., 1., .2, 0.]])
+        # Equal unit slopes and b = 0.1 give U = -0.2 / 2.1.
+        # The first boundary occurs when |U| reaches 1.
+        gate = np.ones((1, 2))
+        np.testing.assert_allclose(_distance(m, gate, gate*2, rhs), [1.9])
+        with self.assertRaises(ValueError):
+            _distance(m, gate*0, gate*2, rhs)
+
+    def test_boundary_mirrors_and_prefix(self):
+        data, spec, base = internal_port()
+        model = calibrate(base, data, 'joint')
+        self.assertNotIn('boundary', base)
+        self.assertEqual(model['schema'], 'port-law-v5')
+        self.assertEqual(model['boundary'], calibrate(base, mirror(data, spec), 'joint')['boundary'])
+        for dt in (1e-5, 5e-6):
+            y = predict(model, data.X, dt)
+            z = predict(model, mirror(data, spec).X, dt)
+            np.testing.assert_array_equal(y, z[:, [1, 0, 3, 2]])
+            np.testing.assert_array_equal(y[:53], predict(model, data.X[:53], dt))
+        for gains in ([1.], [0., float('nan')], ['a', 'b']):
+            bad = dict(model, boundary=dict(mode='joint', gains=gains))
+            with self.assertRaises(ValueError):
+                export(bad)
+            with self.assertRaises(ValueError):
+                predict(bad, data.X, 1e-5)
+        with self.assertRaises(ValueError):
+            calibrate(base, data, 'unknown')
+
+    def test_history_correction_is_causal(self):
+        i = np.array([.01, .02, .05, .02, .012])
+        u = np.array([.02, .001, .003, .0007, .0004])
+        radius = np.array([.001, .01, .01, .0001, .00001])
+        last = np.ones((5, 2))
+        law = np.array([.1, .8, .01, -.05, .001])
+        plain = _memory(i, u, law, 1., .5, last, radius)[0]
+        h = _memory(i, u, law, 1., .5, last, radius, smooth=True)[0]
+        self.assertTrue(np.any(h != plain))
+        for k in (1, 3, 4):
+            z = _memory(i[:k], u[:k], law, 1., .5, last[:k], radius[:k], smooth=True)[0]
+            np.testing.assert_array_equal(h[:k], z)
+
     def test_dual_projection_and_prefix(self):
         flip = np.array([1, 0])
         network = dict(N=[[2**-.5], [-2**-.5]], H=np.zeros((2, 2)),
@@ -201,6 +271,13 @@ class PortLaw(unittest.TestCase):
     def test_streaming(self):
         data, spec = fixture()
         model = search(data, spec)
+        self.check_stream(data, spec, model)
+        data, spec, base = internal_port()
+        model = calibrate(base, data, 'joint')
+        model['boundary']['gains'] = [.01, -.02]
+        self.check_stream(data, spec, model)
+
+    def check_stream(self, data, spec, model):
         # Use a single compiled executable at both intervals and in both directions.
         harness = r"""
 #include <stdio.h>

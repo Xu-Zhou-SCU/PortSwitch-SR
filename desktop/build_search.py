@@ -17,6 +17,7 @@ def main():
     version.add_argument('--port-stream', action='store_true', help='Build the C99 export preview')
     version.add_argument('--port-relative', action='store_true', help='Build the relative margin preview')
     version.add_argument('--port-balance', action='store_true', help='Build the dual port observer preview')
+    version.add_argument('--port-boundary', action='store_true', help='Build the boundary calibration preview')
     args = cli.parse_args()
     if sys.platform != 'win32' or platform.machine().lower() not in ('amd64', 'x86_64'):
         cli.error('Use x64 Python on Windows x64')
@@ -32,6 +33,8 @@ def main():
         stem, entry = 'PortSwitch-SR-Lab50-x64', here/'port_relative.py'
     if args.port_balance:
         stem, entry = 'PortSwitch-SR-Lab51-x64', here/'port_balance_lab.py'
+    if args.port_boundary:
+        stem, entry = 'PortSwitch-SR-Lab52-x64', here/'port_boundary_lab.py'
     app = out/stem/(stem+'.exe')
     notices = out/'NOTICES.txt'
     base = Path(sys.base_prefix)
@@ -46,7 +49,7 @@ def main():
         for label, p in sources:
             handle.write(label+'\n\n'+p.read_text(encoding='utf-8-sig')+'\n\n')
     configs = []
-    if args.port_lab or args.port_stream or args.port_relative or args.port_balance:
+    if args.port_lab or args.port_stream or args.port_relative or args.port_balance or args.port_boundary:
         configs.extend(['--exclude-module', 'scipy'])
     else:
         for name in ('tnpc', 'npc', 'anpc', 'vsc'):

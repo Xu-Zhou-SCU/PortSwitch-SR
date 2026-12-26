@@ -53,6 +53,49 @@
     </section>
     <noscript>请开启 JavaScript 以查看模型核验结果与项目进度。</noscript>
     <div id="notice" role="status"></div>
+    <section class="panel" id="boundary52" aria-labelledby="boundary52-title">
+      <div class="head">
+        <h2 id="boundary52-title">第 52 轮 · NPC 和 TNPC 历史留出各少错一次</h2>
+        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run52.md">导通边界、误判与耗时 ↗</a>
+      </div>
+      <p class="key">下表列出原精度、原方向单步回放的 X / S 错误次数。X 判断通断，S 还区分二极管与 IGBT 的电流路径。每项都包括该集合的全部工况和器件。</p>
+      <div id="boundary52-results">
+        <div class="series40-row">
+          <div><small>10 μs · 119,994 次</small><strong>NPC 留出</strong></div>
+          <div><small>本轮</small><strong>1 / 1</strong></div><div><small>第 51 轮</small>2 / 2</div>
+          <div><small>论文手工法</small>837 / 1,547</div><div><small>误通 / 漏通</small>1 / 0</div>
+        </div>
+        <div class="series40-row">
+          <div><small>5 μs · 240,000 次</small><strong>TNPC 留出</strong></div>
+          <div><small>本轮</small><strong>1 / 1</strong></div><div><small>第 51 轮</small>2 / 2</div>
+          <div><small>论文手工法</small>7,206 / 8,212</div><div><small>论文拟合对照</small>302 / 322</div>
+        </div>
+        <div class="series40-row">
+          <div><small>50 μs · 24,000 次</small><strong>ANPC 留出</strong></div>
+          <div><small>本轮</small><strong>0 / 1</strong></div><div><small>第 51 轮</small>0 / 1</div>
+          <div><small>论文手工法</small>0 / 54</div><div><small>误通 / 漏通</small>0 / 0</div>
+        </div>
+        <div class="series40-row">
+          <div><small>10 → 5 μs · 719,982 次</small><strong>NPC 真实迁移</strong></div>
+          <div><small>本轮</small><strong>7 / 7</strong></div><div><small>第 51 轮</small>7 / 7</div>
+          <div><small>论文手工法</small>1,495 / 3,679</div><div><small>误通 / 漏通</small>2 / 5</div>
+        </div>
+      </div>
+      <p class="key">同一 NPC 模型跨步长少一次漏通，多一次误通。新增误通处手工法也误通。镜像映回 X、S 均无差异。半精度迁移从 16 次降到 13 次，四位有效数字仍错 12 次，两项均超限。TNPC、ANPC、储能 VSC 尚缺真实第二步长。</p>
+      <details class="key">
+        <summary>查看训练、对照与低精度回归</summary>
+        <p>三台机器独立搜索，原精度 84 项的 X 与 S 均优于手工或同为零错。半精度 NPC 留出和四位有效数字 TNPC 留出各有一个原先零错的通道出现误判。尚需独立激励与闭环验证。</p>
+        <a class="study" href="run52.csv" download>完整条件 ↓</a>
+        <a class="study" href="run52-devices.csv" download>工况与器件 ↓</a>
+        <a class="study" href="run52-controls.csv" download>开发对照 ↓</a>
+        <a class="study" href="run52-control-devices.csv" download>对照逐器件 ↓</a>
+        <a class="study" href="run52.json" download>模型校验和计时 ↓</a>
+      </details>
+    </section>
+    <aside class="desktop" id="boundary52-download">
+      <div><strong>Lab 52 研究预览 · Windows x64</strong><span>完整解压后双击运行。离线搜索、导出逐拍 C99，再用同一模型回放。建议使用原始精度并保留正负零。</span></div>
+      <a href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/download/v0.2.0-lab52-preview/PortSwitch-SR-Lab52-x64.zip">下载导通边界预览 ↓</a>
+    </aside>
     <section class="panel" id="balance51" aria-labelledby="balance51-title">
       <div class="head">
         <h2 id="balance51-title">第 51 轮 · NPC 跨步长的半精度误判从 604 次降到 16 次</h2>
