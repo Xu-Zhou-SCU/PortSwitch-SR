@@ -12,7 +12,9 @@ import sys
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('output', type=Path)
-    cli.add_argument('--port-lab', action='store_true', help='Build the split-bus research preview')
+    version = cli.add_mutually_exclusive_group()
+    version.add_argument('--port-lab', action='store_true', help='Build the split-bus research preview')
+    version.add_argument('--port-stream', action='store_true', help='Build the C99 export preview')
     args = cli.parse_args()
     if sys.platform != 'win32' or platform.machine().lower() not in ('amd64', 'x86_64'):
         cli.error('Use x64 Python on Windows x64')
@@ -22,6 +24,8 @@ def main():
     out.mkdir(parents=True, exist_ok=False)
     stem = 'PortSwitch-SR-Lab48-x64' if args.port_lab else 'PortSwitch-SR-Search-x64'
     entry = here/('port_lab.py' if args.port_lab else 'reproduce.py')
+    if args.port_stream:
+        stem, entry = 'PortSwitch-SR-Lab49-x64', here/'port_stream.py'
     app = out/stem/(stem+'.exe')
     notices = out/'NOTICES.txt'
     base = Path(sys.base_prefix)
@@ -36,7 +40,7 @@ def main():
         for label, p in sources:
             handle.write(label+'\n\n'+p.read_text(encoding='utf-8-sig')+'\n\n')
     configs = []
-    if args.port_lab:
+    if args.port_lab or args.port_stream:
         configs.extend(['--exclude-module', 'scipy'])
     else:
         for name in ('tnpc', 'npc', 'anpc', 'vsc'):

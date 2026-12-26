@@ -1,4 +1,8 @@
 import json
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
 import unittest
 
 import numpy as np
@@ -6,6 +10,7 @@ import numpy as np
 from portswitch_sr.mirror import mirror
 from portswitch_sr.physics import Trace
 from portswitch_sr.port_law import _memory, _resize, predict, search, step
+from portswitch_sr.port_law_c import export
 
 
 def fixture():
@@ -75,3 +80,59 @@ class PortLaw(unittest.TestCase):
             predict(model, data.X, 0)
         with self.assertRaises(ValueError):
             predict(model, data.X[::2], 1e-5)
+
+    def test_port_export(self):
+        data, spec = fixture()
+        model = search(data, spec)
+        source = export(model)
+        self.assertEqual(source, export(json.loads(json.dumps(model))))
+        self.assertIn('int ps_step(', source)
+        self.assertNotIn('malloc(', source)
+        with self.assertRaises(ValueError):
+            export(dict(model, signal=float("inf")))
+        with self.assertRaises(ValueError):
+            export(dict(model, network=dict(model['network'], path=[-1])))
+
+    @unittest.skipUnless(shutil.which('gcc'), "GCC required for C99 streaming checks")
+    def test_streaming(self):
+        data, spec = fixture()
+        model = search(data, spec)
+        # Use a single compiled executable at both intervals and in both directions.
+        harness = r"""
+#include <stdio.h>
+int main(int argc, char **argv) {
+    double row[PS_INPUTS];
+    signed char states[PS_N];
+    ps_context ctx = {0};
+    if (argc != 2 || ps_init(&ctx,0.) != -1) return 2;
+    if (ps_init(&ctx,argv[1][0]=='1' ? 1e-5 : 5e-6)) return 3;
+    int first=1;
+    FILE *inputs=fopen("rows.bin","rb");
+    if (!inputs) return 6;
+    while (fread(row,sizeof(double),PS_INPUTS,inputs)==PS_INPUTS) {
+        if (!first) {
+            int i=ps_last[0];
+            row[i]=1.-row[i];
+            if (ps_step(&ctx,row,states) != -2) return 4;
+            row[i]=1.-row[i];
+        }
+        first=0;
+        if (ps_step(&ctx,row,states)) return 5;
+        for (int j=0;j<PS_N;j++) printf("%d ", (int)states[j]);
+    }
+    fclose(inputs);
+    return 0;
+}
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder/'cell.c').write_text(export(model)+harness, encoding='ascii')
+            subprocess.run(['gcc', '-O2', '-std=c99', '-ffp-contract=off',
+                            'cell.c', '-lm', '-o', 'cell.exe'], cwd=folder, check=True)
+            for dt, flag in [(1e-5, '1'), (5e-6, '2')]:
+                for d in [data, mirror(data, spec)]:
+                    (folder/'rows.bin').write_bytes(d.X.tobytes())
+                    res = subprocess.run([str(folder/'cell.exe'), flag], cwd=folder,
+                                         stdout=subprocess.PIPE, check=True)
+                    states = np.fromstring(res.stdout.decode('ascii'), dtype=int, sep=' ')
+                    np.testing.assert_array_equal(states.reshape(d.y.shape), predict(model, d.X, dt))

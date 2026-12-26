@@ -49,11 +49,22 @@ def write(path, obj):
         json.dump(obj, f, indent=2, allow_nan=False, ensure_ascii=False)
 
 
-def fit_file(source, out):
+def fit_file(source, out, native=False):
     data = Trace.read(source)
     model = search(data, infer_symmetry(data))
+    if native:
+        from portswitch_sr.port_law_c import export
+        code = export(model)
     out.mkdir(parents=True, exist_ok=False)
     write(out/'model.json', model)
+    if native:
+        with (out/'port_step.c').open('x', encoding='ascii', newline='\n') as f:
+            f.write(code)
+        write(out/'columns.json', dict(inputs=model['names'], outputs=model['channels'],
+                                       states={'off': 0, 'diode': 1, 'igbt': 2},
+                                       seconds=model['step'], model_sha256=hashlib.sha256(
+                                           (out/'model.json').read_bytes()).hexdigest(),
+                                       source_sha256=hashlib.sha256(code.encode('ascii')).hexdigest()))
     digest = hashlib.sha256((out/'model.json').read_bytes()).hexdigest()
     b, a, c, d, e = model['law']
     lines = [
@@ -69,7 +80,8 @@ def fit_file(source, out):
         'SHA256 '+digest]
     with (out/'law.txt').open('x', encoding='utf8') as f:
         f.write('\n'.join(lines)+'\n')
-    return f"已生成 model.json 和 law.txt。镜像配对后共 {model['paired_rows']:,} 行。"
+    extra = '、port_step.c 和 columns.json' if native else ''
+    return f"已生成 model.json 和 law.txt{extra}。镜像配对后共 {model['paired_rows']:,} 行。"
 
 
 def evaluate(model_file, source, out):
@@ -112,13 +124,13 @@ def evaluate(model_file, source, out):
             f"漏通 {totals['false_off']:,}）　S 错 {totals['s_errors']:,} 次。镜像映回与递推一致。")
 
 
-def window():
+def window(native=False):
     import tkinter as tk
     from tkinter import filedialog, ttk
     from datetime import datetime
 
     root = tk.Tk()
-    root.title('PortSwitch-SR · 端口推断研究预览 48')
+    root.title('PortSwitch-SR · 逐拍导出研究预览 49' if native else 'PortSwitch-SR · 端口推断研究预览 48')
     box = ttk.Frame(root, padding=24)
     box.pack(expand=True, fill='both')
     ttk.Label(box, text='双母线开关状态推断', font=('Microsoft YaHei UI', 17, 'bold')).pack(anchor='w')
@@ -149,7 +161,7 @@ def window():
 
         def work():
             try:
-                msg = fit_file(Path(source), folder) if train else evaluate(Path(model), Path(source), folder)
+                msg = fit_file(Path(source), folder, native) if train else evaluate(Path(model), Path(source), folder)
                 completed.put((True, msg))
             except Exception as exc:
                 completed.put((False, str(exc)))
@@ -172,7 +184,7 @@ def window():
     controls = ttk.Frame(box)
     controls.pack(fill='x')
     buttons = []
-    for label, fn in [('搜索并冻结模型', lambda: start(True)), ('用冻结模型回放', lambda: start(False)),
+    for label, fn in [('搜索并导出 C99' if native else '搜索并冻结模型', lambda: start(True)), ('用冻结模型回放', lambda: start(False)),
                       ('打开结果目录', lambda: os.startfile(folder))]:
         btn = ttk.Button(controls, text=label, command=fn, padding=(12, 8))
         btn.pack(side='left', padx=(0, 9))
@@ -186,9 +198,9 @@ def window():
     root.mainloop()
 
 
-if __name__ == '__main__':
+def main(native=False):
     if len(sys.argv) == 1:
-        window()
+        window(native)
     else:
         parser = argparse.ArgumentParser()
         commands = parser.add_subparsers(dest='action', required=True)
@@ -201,6 +213,10 @@ if __name__ == '__main__':
         check.add_argument('output', type=Path)
         args = parser.parse_args()
         if args.action == 'fit':
-            fit_file(args.source, args.output)
+            fit_file(args.source, args.output, native)
         else:
             evaluate(args.model, args.source, args.output)
+
+
+if __name__ == '__main__':
+    main()

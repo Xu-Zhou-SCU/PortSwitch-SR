@@ -2,6 +2,8 @@
 
 [研究进展 / Live progress](https://xu-zhou-scu.github.io/PortSwitch-SR/) · [中文说明](GUIDE.zh.md) · [Model snapshots](models)
 
+**[Windows x64 · Lab 49 research preview](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-lab49-preview)** exports the frozen split-bus model as a standalone C99 step function. The compiled code reproduced every tested NPC, TNPC and ANPC state, including signed mirrors and the recorded NPC 10 → 5 μs transfer. On the six historical traces, compiled batch replay took 70–106 ns per full cell step, 41.7–50.8× faster than the NumPy reference. The manual C comparator remains faster. The GUI uses NumPy. Other topologies still need a second measured step. [Interface and limits](docs/run49.md) · [Error counts](docs/run49.csv) · [Progress](https://xu-zhou-scu.github.io/PortSwitch-SR/#stream49)
+
 **[Windows x64 · Lab 48 research preview](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-lab48-preview)** supports automatic offline mirror discovery, search and replay for split-bus NPC, TNPC and ANPC traces. One frozen NPC model made 2 conduction errors on the 10 μs holdout and 7 on the historical 5 μs transfer set. The manual baseline made 837 and 1,495 respectively. A second measured step is still missing for the other topologies. [Usage and limits](docs/run48.md) · [Counts](docs/run48.csv) · [Dashboard](https://xu-zhou-scu.github.io/PortSwitch-SR/#port48)
 
 Discover explicit converter switching rules from recorded port responses. This research preview provides a shared Python trainer, a PySR backend, four newly fitted models and portable scalar kernels. The same search code handles different numbers of gates and switch groups. Each fit learns its own expressions.

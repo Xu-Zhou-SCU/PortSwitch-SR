@@ -53,6 +53,47 @@
     </section>
     <noscript>请开启 JavaScript 以查看模型核验结果与项目进度。</noscript>
     <div id="notice" role="status"></div>
+    <section class="panel" id="stream49" aria-labelledby="stream49-title">
+      <div class="head">
+        <h2 id="stream49-title">第 49 轮 · 导出逐拍 C99，保留同一份冻结模型</h2>
+        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run49.md">接入方式与逐项验证 ↗</a>
+      </div>
+      <p class="key">NPC、TNPC、ANPC 在原精度下共核对 84 项，逐项优于论文手工法或保持零错。编译后与原模型的 X、S 差异均为零。下表为历史留出及迁移的原向单步结果，每格依次为 X / S 错误次数。</p>
+      <div id="stream49-results">
+        <div class="series40-row">
+          <div><small>NPC · 10 → 5 μs</small><strong>三组真实迁移</strong></div>
+          <div><small>软件</small><strong>7 / 7</strong></div><div><small>手工法</small>1,495 / 3,679</div>
+          <div><small>编译后每拍</small>96.9–106.1 ns</div><div><small>相对 NumPy</small>43.0–44.9 倍</div>
+        </div>
+        <div class="series40-row">
+          <div><small>NPC · 10 μs</small><strong>原步长</strong></div>
+          <div><small>软件</small><strong>2 / 2</strong></div><div><small>手工法</small>837 / 1,547</div>
+          <div><small>编译后每拍</small>100.0 ns</div><div><small>相对 NumPy</small>41.7 倍</div>
+        </div>
+        <div class="series40-row">
+          <div><small>TNPC · 5 μs</small><strong>原步长</strong></div>
+          <div><small>软件</small><strong>2 / 2</strong></div><div><small>手工法</small>7,206 / 8,212</div>
+          <div><small>编译后每拍</small>70.2 ns</div><div><small>相对 NumPy</small>50.8 倍</div>
+        </div>
+        <div class="series40-row">
+          <div><small>ANPC · 50 μs</small><strong>原步长</strong></div>
+          <div><small>软件</small><strong>0 / 1</strong></div><div><small>手工法</small>0 / 54</div>
+          <div><small>编译后每拍</small>97.9 ns</div><div><small>相对 NumPy</small>41.8 倍</div>
+        </div>
+      </div>
+      <p class="key">计时为本机批量回放、全器件每拍均摊。手工 C 仍快约 2.2–3.8 倍。桌面回放仍使用 NumPy。TNPC 的论文拟合对照另计为 302 / 322。三种拓扑仍缺真实第二步长，降精度存在超限，四类联合验收待完成。</p>
+      <details class="key">
+        <summary>核对各个种子、方向、精度和回放方式</summary>
+        <p>3 个运行环境分别验证 7 个完整集合、2 个方向、2 种回放。同一 NPC 模型跨两个步长、原向和镜像共用一份编译文件。跨平台重新导出时部分浮点系数存在微小差异，已逐项复核预测。</p>
+        <a class="study" href="run49.csv" download>完整计数 ↓</a>
+        <a class="study" href="run49-devices.csv" download>逐器件计数 ↓</a>
+        <a class="study" href="run49.json" download>模型校验与计时 ↓</a>
+      </details>
+    </section>
+    <aside class="desktop" id="stream49-download">
+      <div><strong>Lab 49 研究预览 · Windows x64</strong><span>完整解压后双击运行。离线搜索并导出模型、方程、C99 源码及列顺序。编译需自备 C 编译器。</span></div>
+      <a href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/download/v0.2.0-lab49-preview/PortSwitch-SR-Lab49-x64.zip">下载逐拍导出版 ↓</a>
+    </aside>
     <section class="panel" id="port48" aria-labelledby="port48-title">
       <div class="head">
         <h2 id="port48-title">同一份 NPC 模型通过两种步长的原精度回放</h2>
