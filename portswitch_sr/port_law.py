@@ -476,7 +476,7 @@ def predict(model, x, dt, diagnostics=False):
     if 'edge' in model:
         from .port_edge import adjustment
         from .port_resolution import uncertainty
-        err = None if ri is None else uncertainty(ri, radius, law)
+        err = None if ri is None else uncertainty(ri, radius, law, model.get('resolution'))
         delta = adjustment(model, I, u, law[0], h, g, radius, v, vf, gates, last, error=err)
     steady = (gates == last).all(axis=1)
     if mode in ('rails', 'joint'):
@@ -576,7 +576,7 @@ def main():
     train.add_argument('--balance', action='store_true', help='Reconcile redundant port measurements')
     train.add_argument('--boundary', action='store_true', help='Fit mirrored switching boundaries')
     residual = train.add_mutually_exclusive_group()
-    residual.add_argument('--resolution', choices=('sign', 'spread', 'forward', 'reciprocal'),
+    residual.add_argument('--resolution', choices=('sign', 'spread', 'forward', 'reciprocal', 'instant', 'local', 'rms', 'deferred'),
                           help='Fit a guarded residual and attach a dual measurement observer')
     residual.add_argument('--edge', choices=('edge', 'guard', 'soft', 'bounded'),
                        help='Experimental paired residual after a gate transition')

@@ -1,7 +1,9 @@
 """Causal current and voltage consistency for a paired split-bus observer."""
 import numpy as np
 
-METHODS = ('sign', 'spread', 'forward', 'reciprocal')
+LOCAL = ('instant', 'local', 'rms')
+MODES = (*LOCAL, 'deferred')
+METHODS = ('sign', 'spread', 'forward', 'reciprocal', *MODES)
 
 
 def attach(model, mode):
@@ -55,9 +57,9 @@ def resolve(model, rails, voltage, current, vf, last, flip, branch, dual, rho, u
     scale += abs(current)
     discrepancy = abs(current-dual)/np.maximum(scale, .001*model['signal'])
     eta = np.maximum.accumulate(discrepancy)
-    ri = .5*scale*eta
+    ri = .5*abs(current-dual) if mode in LOCAL else .5*scale*eta
     eps = np.finfo(float).eps
-    if mode in ('forward', 'reciprocal'):
+    if mode in ('forward', 'reciprocal', *MODES):
         table, passive = slopes(model)
         forward = eta*eta > np.maximum(rho, eps)
         if forward.any():
@@ -65,7 +67,7 @@ def resolve(model, rails, voltage, current, vf, last, flip, branch, dual, rho, u
             i[forward] = sum(w*(alt[:, j]-alt[:, k]) for j, k, w in weights)
             ri[forward] = .5*scale[forward]*rho[forward]
         inverse = rho*rho > np.maximum(eta, eps)
-        if mode == 'reciprocal' and inverse.any():
+        if mode in ('reciprocal', *MODES) and inverse.any():
             v = _device(table, passive, branch[inverse], vf[inverse], last[inverse], True)
             voltage = voltage.copy()
             voltage[inverse] = v
@@ -79,10 +81,15 @@ def resolve(model, rails, voltage, current, vf, last, flip, branch, dual, rho, u
     return i, u, radius, branch, voltage, ri
 
 
-def uncertainty(ri, radius, law):
+def uncertainty(ri, radius, law, mode=None):
     """Propagate two measured lag scales into the one-step innovation."""
     def previous(x):
         return np.r_[x[0], x[:-1]]
     b, a, c, d, e = abs(law)
+    if mode == 'instant':
+        return ri+b*radius
+    if mode == 'rms':
+        rh = ((a*ri)**2+(c*radius)**2)+((d*previous(ri))**2+(e*previous(radius))**2)
+        return np.sqrt((ri**2+(b*radius)**2)+previous(rh))
     rh = (a*ri+c*radius)+(d*previous(ri)+e*previous(radius))
     return ri+b*radius+previous(rh)

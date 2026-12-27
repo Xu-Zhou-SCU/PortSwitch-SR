@@ -29,7 +29,26 @@ def measurements(x, names):
             yield name+suffix, copy
 
 
-def audit(model, trace):
+def unit_sweep(x, names):
+    """Round in eight equivalent unit systems, then restore the original units.
+
+    The sweep spans one binary or decimal exponent interval. Both voltage
+    and current use the same positive conversion. Gates, state and time
+    retain their recorded values. The zero shift is the original stress case.
+    """
+    inputs = fields(names)['both']
+    for label, fmt, radix in [('fp16', 'binary16', 2.), ('sig4', 'sig4', 10.)]:
+        for k in range(8):
+            scale = radix**(-k/8)
+            copy = np.array(x, dtype=np.float64, copy=True)
+            for j in inputs:
+                copy[:, j] = quant(copy[:, j]*scale, fmt)/scale
+            if not np.isfinite(copy).all():
+                raise ValueError("Non-finite converted observation")
+            yield f'{label}_unit{k}', copy
+
+
+def audit(model, trace, *, sweep=False):
     if trace.time is None or trace.names != model['names'] or trace.channels != model['channels']:
         raise ValueError("Expected recorded times and the same input and device order as training")
     idx, sign, flip = reversal(trace.names, trace.channels, model['symmetries'])
@@ -40,7 +59,8 @@ def audit(model, trace):
         raise ValueError("Supply each simulation step as its own complete evaluation set")
     dt = steps.pop()
     result = []
-    for fmt, values in measurements(trace.X, trace.names):
+    generate = unit_sweep if sweep else measurements
+    for fmt, values in generate(trace.X, trace.names):
         totals = {}
         for group, mask in groups:
             x, y = values[mask], trace.y[mask]
@@ -74,11 +94,13 @@ def audit(model, trace):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--unit-sweep', action='store_true',
+                        help='Run sixteen joint rounding checks across measurement units')
     for name in ('model', 'trace', 'output'):
         parser.add_argument(name, type=Path)
     args = parser.parse_args()
     raw = args.model.read_bytes()
-    report = audit(json.loads(raw), Trace.read(args.trace))
+    report = audit(json.loads(raw), Trace.read(args.trace), sweep=args.unit_sweep)
     report['model_sha256'] = sha256(raw).hexdigest()
     report['data_sha256'] = sha256(args.trace.read_bytes()).hexdigest()
     with args.output.open('x', encoding='utf8') as f:

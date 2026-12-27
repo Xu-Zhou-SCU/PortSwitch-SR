@@ -71,6 +71,65 @@ def internal_port():
 
 
 class PortLaw(unittest.TestCase):
+    def test_local_innovation_scales(self):
+        ri = np.array([1., 2., 3., 4.])
+        ru = np.array([.25, .5, 1., 2.])
+        law = np.array([2., -3., .5, -1., -.25])
+        prefix = uncertainty(ri, ru, law)
+        for name in ('local', 'deferred'):
+            np.testing.assert_array_equal(prefix, uncertainty(ri, ru, law, name))
+        np.testing.assert_array_equal(uncertainty(ri, ru, law, 'instant'), ri+2*ru)
+        rss = uncertainty(ri, ru, law, 'rms')
+        self.assertAlmostEqual(rss[2], np.linalg.norm([3., 2., 6., .25, 1., .0625]))
+        for name in OBSERVERS:
+            np.testing.assert_array_equal(uncertainty(ri, ru, law, name)[:3],
+                                          uncertainty(ri[:3], ru[:3], law, name))
+
+    def test_current_error_returns_to_zero_after_isolated_disagreement(self):
+        from portswitch_sr.port_resolution import resolve
+        data, spec, base = internal_port()
+        model = fit_edge(calibrate(base, data, 'joint'), data, 'guard')
+        branch = np.ones((3, 4))
+        samples = (np.ones((3, 2)), branch, np.array([1., 1.125, 1.]),
+                   np.ones(3), np.zeros_like(branch), np.array([1, 0, 3, 2]),
+                   branch, np.ones(3), np.full(3, .05), np.zeros(3), np.zeros(3))
+        for name in ('instant', 'local', 'rms', 'deferred', 'reciprocal'):
+            m = attach_observer(model, name)
+            scale = resolve(m, *samples)[-1]
+            self.assertEqual(scale[0], 0.)
+            self.assertAlmostEqual(scale[1], .0625)
+            self.assertEqual(scale[2] > 0., name in ('deferred', 'reciprocal'))
+
+    def test_compiled_scale_uses_gate_history(self):
+        data, spec, base = internal_port()
+        model = fit_edge(calibrate(base, data, 'joint'), data, 'guard')
+        instant = export(attach_observer(model, 'instant'))
+        self.assertNotIn('ctx->rh', instant)
+        self.assertNotIn('old_i', instant)
+        for name in ('local', 'deferred', 'rms'):
+            code = export(attach_observer(model, name))
+            self.assertIn('if (!held)', code)
+            self.assertIn('ctx->rh', code)
+            self.assertIn('last!=t.gate', code)
+
+    def test_unit_sweep(self):
+        from examples.port_pressure import audit, measurements, unit_sweep
+        data, spec, base = internal_port()
+        model = attach_observer(fit_edge(calibrate(base, data, 'joint'), data, 'guard'), 'instant')
+        original = data.X.tobytes()
+        before = dict(measurements(data.X, data.names))
+        groups = dict(unit_sweep(data.X, data.names))
+        self.assertEqual(len(groups), 16)
+        for fmt in ('fp16', 'sig4'):
+            self.assertEqual(groups[fmt+'_unit0'].tobytes(), before[fmt].tobytes())
+        for x in groups.values():
+            np.testing.assert_array_equal(x[:, :8], data.X[:, :8])
+            np.testing.assert_array_equal(x[:, -5:], data.X[:, -5:])
+        result = audit(model, data, sweep=True)['conditions']
+        self.assertEqual(len(result), 64)
+        self.assertTrue(all(row['x_difference'] == row['s_difference'] == 0 for row in result))
+        self.assertEqual(original, data.X.tobytes())
+
     def test_independent_sensor_audit(self):
         from examples.port_pressure import audit
         data, spec, base = internal_port()
