@@ -2,6 +2,8 @@
 
 [研究进展 / Live progress](https://xu-zhou-scu.github.io/PortSwitch-SR/) · [中文说明](GUIDE.zh.md) · [Model snapshots](models)
 
+**[Round 59 · Sensitivity to partial rounding](docs/run59.md)** found that a small joint voltage and current perturbation can cause more false turn-ons than full rounding. A bounded current correction brought worst-case TNPC conduction errors from 11 to 9 across development unit conversions. It introduced errors on previously clean NPC devices in the new stress tests. The Lab 56 preview stays unchanged. Use original-precision inputs. [Measurement diagnostic](examples/port_displacement.py) · [Frozen model results](docs/run59-held.csv)
+
 **[Round 58 · Signed port errors and TNPC symmetry](docs/run58.md)** traced 13,014 of 13,015 orientation disagreements in the archived TNPC manual rule to one gate combination. Software predictions agreed after mapping both orientations to the same devices. The new signed correction kept five conduction errors on original-precision NPC transfer, but increased errors under joint rounding. Lab 56 remains the desktop preview. [Gate and device counts](docs/run58-gate-devices.csv)
 
 **[Round 57 · Measurement uncertainty](docs/run57.md)** tested a shorter current correction. On NPC 10 → 5 μs transfer it retained the five original-precision errors. With both fields rounded to half precision, it fixed two missed diode events and introduced four false turn-ons. The experimental rule was rejected. The [unit conversion audit](examples/port_pressure.py) checks how rounding changes with measurement units. [Results by orientation](docs/run57-reference.csv)

@@ -577,7 +577,8 @@ def main():
     train.add_argument('--boundary', action='store_true', help='Fit mirrored switching boundaries')
     residual = train.add_mutually_exclusive_group()
     residual.add_argument('--resolution', choices=('sign', 'spread', 'forward', 'reciprocal', 'instant', 'local', 'rms', 'deferred',
-                                                    'transport', 'triple', 'consensus', 'hybrid'),
+                                                    'transport', 'triple', 'consensus', 'hybrid',
+                                                    'bracket', 'winsor', 'biweight', 'cauchy'),
                           help='Fit a guarded residual and attach a dual measurement observer')
     residual.add_argument('--edge', choices=('edge', 'guard', 'soft', 'bounded'),
                        help='Experimental paired residual after a gate transition')

@@ -1,5 +1,30 @@
 """C99 emission for the optional paired measurement observer."""
-from .port_resolution import JOINT, LOCAL, MODES, SIGNED, slopes
+from .port_resolution import JOINT, LOCAL, MODES, ROBUST, SIGNED, slopes
+
+
+def _limited(mode):
+    """C99 update in the same operation order as the array observer."""
+    code = """            double half=.5*fabs(row[ps_input[2]]-projected);
+            double delta=third-i, dist=fabs(delta);
+"""
+    if mode == 'bracket':
+        return code + "            if (dist<half) i+=delta/3.;\n"
+    if mode == 'winsor':
+        return code + "            i+=(dist>half ? copysign(half,delta) : delta)/3.;\n"
+    if mode == 'biweight':
+        return code + """            if (dist<half) {
+                double ratio=dist/half, taper=1.-ratio*ratio;
+                i+=(delta/3.)*(taper*taper);
+            }
+"""
+    if mode == 'cauchy':
+        return code + """            if (half>0.) {
+                double ratio=dist<half ? dist/half : half/dist;
+                double square=ratio*ratio, w=(dist<half ? 1. : square)/(1.+square);
+                i+=(delta/3.)*w;
+            }
+"""
+    raise ValueError("Unknown bounded current estimator")
 
 
 def emit(model, weights, numbers, dual):
@@ -106,7 +131,9 @@ def emit(model, weights, numbers, dual):
 """
             for j, k, w in weights:
                 code += f'            third+={numbers(w)}*(alt[{j}]-alt[{k}]);\n'
-            if mode == 'consensus':
+            if mode in ROBUST:
+                code += _limited(mode)
+            elif mode == 'consensus':
                 code += """            double direct=row[ps_input[2]];
             double lo=direct<projected?direct:projected, hi=direct>projected?direct:projected;
             i=third<lo?lo:third>hi?hi:third;

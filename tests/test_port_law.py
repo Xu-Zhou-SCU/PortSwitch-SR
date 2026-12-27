@@ -112,6 +112,47 @@ class PortLaw(unittest.TestCase):
             self.assertIn('ctx->rh', code)
             self.assertIn('last!=t.gate', code)
 
+    def test_limited_projection_is_odd_and_bounded(self):
+        from portswitch_sr.port_resolution import ROBUST, _limited
+        d = np.linspace(-3., 3., 101)
+        h = np.linspace(0., 1., 101)
+        for mode in ROBUST:
+            y = _limited(mode, d, h)
+            np.testing.assert_array_equal(y, -_limited(mode, -d, h))
+            self.assertTrue((abs(y) <= h/3. + 1.e-15).all())
+            self.assertTrue((y*d >= 0.).all())
+        with self.assertRaises(ValueError):
+            _limited('other', d, h)
+
+    def test_limited_projection_ties_and_outliers(self):
+        from portswitch_sr.port_resolution import _limited
+        d = np.array([0., 1., .5, 1., 2.])
+        h = np.array([0., 0., 1., 1., 1.])
+        with np.errstate(all='raise'):
+            for mode, expected in [
+                    ('bracket', [0., 0., 1./6., 0., 0.]),
+                    ('winsor', [0., 0., 1./6., 1./3., 1./3.]),
+                    ('biweight', [0., 0., .75**2/6., 0., 0.]),
+                    ('cauchy', [0., 0., 2./15., 1./6., 2./15.])]:
+                np.testing.assert_allclose(_limited(mode, d, h), expected)
+
+    def test_limited_projection_uses_independent_measurement(self):
+        from portswitch_sr.port_resolution import ROBUST, _limited, resolve
+        data, spec, base = internal_port()
+        model = fit_edge(calibrate(base, data, 'joint'), data, 'guard')
+        branch = np.ones((3, 4))
+        current = np.array([1.125, 1., .125])
+        other = np.array([1., 1., -.0625])
+        args = (np.ones((3, 2)), np.zeros_like(branch), current, np.zeros(3),
+                np.zeros_like(branch), np.array([1, 0, 3, 2]), branch, other,
+                np.full(3, .1), np.zeros(3), np.zeros(3))
+        center = .5*(current+other)
+        for name in ROBUST:
+            observed = resolve(attach_observer(model, name), *args)
+            expected = center+_limited(name, -center, .5*abs(current-other))
+            np.testing.assert_allclose(observed[0], expected)
+            self.assertFalse(isinstance(observed[-1], tuple))
+
     def test_transport_requires_three_consecutive_observations(self):
         from portswitch_sr.port_resolution import uncertainty
         # Opposite errors must change the result when they cancel through the lag.
@@ -162,6 +203,26 @@ class PortLaw(unittest.TestCase):
             np.testing.assert_array_equal(observed[0], x)
             if isinstance(observed[-1], tuple):
                 self.assertFalse(observed[-1][-1].any())
+
+    def test_displacement_checks_guard_and_mirror(self):
+        from examples.port_displacement import displacements, margins
+        from examples.port_pressure import measurements
+        data, spec, base = internal_port()
+        model = attach_observer(fit_edge(calibrate(base, data, 'joint'), data, 'guard'), 'biweight')
+        original = data.X.tobytes()
+        out = dict(displacements(data.X, data.names))
+        self.assertEqual(len(out), 30)
+        reference = dict(measurements(data.X, data.names))
+        for fmt, suffix in [('fp16', '16'), ('sig4', '4')]:
+            for field in ('both', 'current', 'voltage'):
+                target = reference[fmt if field == 'both' else field+suffix]
+                np.testing.assert_array_equal(out[f'{fmt}_{field}_1'], target)
+                np.testing.assert_array_equal(out[f'{fmt}_{field}_2'], data.X+(target-data.X)/2)
+        records = list(margins(model, data))
+        self.assertEqual(len(records), len(out))
+        self.assertTrue(all(r['applied'] <= r['radius_ok'] <= r['residual_ok']
+                            and r['mirror_differences'] == 0 for r in records))
+        self.assertEqual(data.X.tobytes(), original)
 
     def test_unit_sweep(self):
         from examples.port_pressure import audit, measurements, unit_sweep

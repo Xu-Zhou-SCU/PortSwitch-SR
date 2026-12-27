@@ -53,6 +53,83 @@
     </section>
     <noscript>请开启 JavaScript 以查看模型核验结果与项目进度。</noscript>
     <div id="notice" role="status"></div>
+    <section class="panel" id="round59" aria-labelledby="round59-title">
+      <div class="head">
+        <h2 id="round59-title">第 59 轮 · NPC 的小幅测量偏差也会触发误通</h2>
+        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run59.md">压力测试与复现 ↗</a>
+      </div>
+      <p class="key"><strong>保留 Lab 56，建议使用原始精度。</strong> 新的电流修正把 TNPC 开发集换算单位后的最坏 X 从 11 次降到 9 次，原精度结果没有变化。NPC 新增压力测试中有原本零错的器件发生误通，实验方案未采用。</p>
+      <p class="key">下表为 NPC 10 μs 开发交叉验证，每行共 239,988 个器件判断。把电压和电流从原始读数向四位有效数字的舍入值移动，驱动和仿真步长不变。移动八分之一时，实验方案错 74 次，全部为误通，其中 34 次手工法判对。</p>
+      <div id="round59-results">
+        <div class="series40-row">
+          <div><small>X 容差内</small><strong>原始精度</strong></div>
+          <div><small>本轮实验 X / S</small><strong>6 / 6</strong></div>
+          <div><small>误通 / 漏通</small>6 / 0</div>
+          <div><small>Lab 56 重新训练 X</small>6</div>
+          <div><small>手工判对、实验判错 X</small>0</div>
+        </div>
+        <div class="series40-row">
+          <div><small>X 超限</small><strong>偏差的 1/16</strong></div>
+          <div><small>本轮实验 X / S</small><strong>48 / 48</strong></div>
+          <div><small>误通 / 漏通</small>48 / 0</div>
+          <div><small>Lab 56 重新训练 X</small>48</div>
+          <div><small>手工判对、实验判错 X</small>30</div>
+        </div>
+        <div class="series40-row">
+          <div><small>X 超限</small><strong>偏差的 1/8</strong></div>
+          <div><small>本轮实验 X / S</small><strong>74 / 74</strong></div>
+          <div><small>误通 / 漏通</small>74 / 0</div>
+          <div><small>Lab 56 重新训练 X</small>54、68</div>
+          <div><small>手工判对、实验判错 X</small>34</div>
+        </div>
+        <div class="series40-row">
+          <div><small>X 容差内</small><strong>偏差的 1/4</strong></div>
+          <div><small>本轮实验 X / S</small><strong>7 / 7</strong></div>
+          <div><small>误通 / 漏通</small>7 / 0</div>
+          <div><small>Lab 56 重新训练 X</small>7</div>
+          <div><small>手工判对、实验判错 X</small>0</div>
+        </div>
+        <div class="series40-row">
+          <div><small>X 容差内</small><strong>偏差的 1/2</strong></div>
+          <div><small>本轮实验 X / S</small><strong>6 / 6</strong></div>
+          <div><small>误通 / 漏通</small>6 / 0</div>
+          <div><small>Lab 56 重新训练 X</small>6</div>
+          <div><small>手工判对、实验判错 X</small>0</div>
+        </div>
+        <div class="series40-row">
+          <div><small>X 容差内</small><strong>完整舍入</strong></div>
+          <div><small>本轮实验 X / S</small><strong>6 / 7</strong></div>
+          <div><small>误通 / 漏通</small>6 / 0</div>
+          <div><small>Lab 56 重新训练 X</small>6</div>
+          <div><small>手工判对、实验判错 X</small>0</div>
+        </div>
+      </div>
+      <p class="key">手工法和论文对照在表中各行均错 1,703 / 3,119 次。Lab 56 重训的 X 在偏差为 1/8 时，本机和 Intel 各错 54 次，AMD 错 68 次。相同模型在两个方向映回后逐拍一致，单步和递推一致。</p>
+      <p class="key"><strong>真实 10 → 5 μs 迁移</strong>　同一冻结模型原始精度仍错 5 / 5，误通 2、漏通 3。电压电流同时舍入到半精度或四位有效数字时分别错 13 / 13 和 12 / 12，均超限。TNPC、ANPC 和储能 VSC 仍缺真实第二步长。</p>
+      <p class="key"><a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-lab56-preview">Windows x64 研究预览 56 ↗</a>　原包离线复验中，NPC 10 μs 历史留出在原始精度错 1 次，加入半精度舍入偏差的 1/8 后错 12 次。</p>
+      <details class="key">
+        <summary>下载逐条件、逐器件错误与数值复核记录</summary>
+        <a class="study" href="run59.csv" download>完整评估 ↓</a>
+        <a class="study" href="run59-devices.csv" download>评估逐器件 ↓</a>
+        <a class="study" href="run59-checks.csv" download>模型和预测 ↓</a>
+        <a class="study" href="run59-reference.csv" download>手工与论文 ↓</a>
+        <a class="study" href="run59-fractions.csv" download>开发测量偏差 ↓</a>
+        <a class="study" href="run59-fraction-devices.csv" download>开发偏差逐器件 ↓</a>
+        <a class="study" href="run59-fraction-checks.csv" download>开发偏差复核 ↓</a>
+        <a class="study" href="run59-held.csv" download>冻结后追加验证 ↓</a>
+        <a class="study" href="run59-held-devices.csv" download>追加逐器件 ↓</a>
+        <a class="study" href="run59-held-checks.csv" download>追加复核 ↓</a>
+        <a class="study" href="run59-margins.csv" download>电压裕量 ↓</a>
+        <a class="study" href="run59-fine.csv" download>小幅偏差 ↓</a>
+        <a class="study" href="run59-coverage.csv" download>修正生效次数 ↓</a>
+        <a class="study" href="run59-controls.csv" download>开发对照 ↓</a>
+        <a class="study" href="run59-control-devices.csv" download>开发逐器件 ↓</a>
+        <a class="study" href="run59-units.csv" download>换算单位 ↓</a>
+        <a class="study" href="run59-unit-devices.csv" download>换算逐器件 ↓</a>
+        <a class="study" href="run59-unit-checks.csv" download>换算复核 ↓</a>
+        <a class="study" href="run59.json" download>计时与运算图 ↓</a>
+      </details>
+    </section>
     <section class="panel" id="signed58" aria-labelledby="signed58-title">
       <div class="head">
         <h2 id="signed58-title">第 58 轮 · TNPC 手工法的镜像差异集中在同一门极组合</h2>

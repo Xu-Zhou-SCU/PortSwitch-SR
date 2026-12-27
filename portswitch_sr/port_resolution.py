@@ -3,7 +3,8 @@ import numpy as np
 
 LOCAL = ('instant', 'local', 'rms')
 MODES = (*LOCAL, 'deferred')
-JOINT = ('transport', 'triple', 'consensus', 'hybrid')
+ROBUST = ('bracket', 'winsor', 'biweight', 'cauchy')
+JOINT = ('transport', 'triple', 'consensus', 'hybrid', *ROBUST)
 SIGNED = ('transport', 'hybrid')
 METHODS = ('sign', 'spread', 'forward', 'reciprocal', *MODES, *JOINT)
 
@@ -40,6 +41,28 @@ def _device(table, passive, x, vf, last, inverse):
     g = table[np.arange(len(off)), state]
     offset = f*np.where(passive, g, np.where(state == 1, g-off, off-g))
     return (x-offset)/g if inverse else g*x+offset
+
+
+def _limited(mode, delta, half):
+    """Odd correction bounded by one third of the current half-spread."""
+    distance = np.abs(delta)
+    inside = distance < half
+    if mode == 'winsor':
+        return np.clip(delta, -half, half)/3.
+    if mode == 'bracket':
+        return np.where(inside, delta/3., 0.)
+    # Ratios stay in [0, 1], including when observations coincide.
+    scale = np.maximum(distance, half)
+    ratio = np.divide(np.minimum(distance, half), scale,
+                      out=np.zeros_like(scale), where=scale > 0.)
+    square = ratio*ratio
+    if mode == 'biweight':
+        taper = 1.-square
+        return np.where(inside, (delta/3.)*(taper*taper), 0.)
+    if mode == 'cauchy':
+        weight = np.where(inside, 1., square)/(1.+square)
+        return (delta/3.)*weight
+    raise ValueError("Unknown bounded current estimator")
 
 
 def resolve(model, rails, voltage, current, vf, last, flip, branch, dual, rho, u, radius):
@@ -86,7 +109,10 @@ def resolve(model, rails, voltage, current, vf, last, flip, branch, dual, rho, u
             if mode != 'transport' and mixed.any():
                 alt = _device(table, passive, voltage[mixed], vf[mixed], last[mixed], False)
                 third = sum(w*(alt[:, j]-alt[:, k]) for j, k, w in weights)
-                if mode == 'consensus':
+                if mode in ROBUST:
+                    half = .5*abs(current[mixed]-dual[mixed])
+                    i[mixed] += _limited(mode, third-i[mixed], half)
+                elif mode == 'consensus':
                     lo = np.minimum(current[mixed], dual[mixed])
                     hi = np.maximum(current[mixed], dual[mixed])
                     i[mixed] = np.clip(third, lo, hi)
