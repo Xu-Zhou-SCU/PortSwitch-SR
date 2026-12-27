@@ -53,6 +53,56 @@
     </section>
     <noscript>请开启 JavaScript 以查看模型核验结果与项目进度。</noscript>
     <div id="notice" role="status"></div>
+    <section class="panel" id="signed58" aria-labelledby="signed58-title">
+      <div class="head">
+        <h2 id="signed58-title">第 58 轮 · TNPC 手工法的镜像差异集中在同一门极组合</h2>
+        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run58.md">逐器件分析与复现 ↗</a>
+      </div>
+      <p class="key">TNPC 历史留出中，手工法有 13,015 次 X 判断随方向改变。其中 13,014 次发生在 G3、G4 同时开通，G1、G2 关断时。两方向分别依据上拍 S3 或 S4 电流判断外侧支路。将镜像结果换回原坐标后，S1 相差 6,484 次，S2 相差 6,530 次。</p>
+      <p class="key"><strong>方向差异与对真值的错误分开统计。</strong> 在 240,000 次判断中，手工法、论文拟合对照与软件的 X 方向差异依次为 13,015、229、0 次。三者在原方向上的 X 错误依次为 7,206、302、1 次。</p>
+      <p class="key"><strong>继续使用 Lab 56 桌面版。</strong> 本轮实验保留电流和电压偏差的符号，沿用同一模型的两拍历史。在 NPC 真实 10 → 5 μs 迁移中，原始精度的结果与 Lab 56 一致。两种联合舍入都增加了误通。下表每行覆盖 719,982 次判断。</p>
+      <div id="signed58-results">
+        <div class="series40-row">
+          <div><small>X 容差内</small><strong>原始精度</strong></div>
+          <div><small>本轮实验 X / S</small><strong>5 / 5</strong></div>
+          <div><small>误通 / 漏通</small>2 / 3</div>
+          <div><small>Lab 56 X / S</small>5 / 5</div>
+          <div><small>修复 / 新增 X</small>0 / 0</div>
+        </div>
+        <div class="series40-row">
+          <div><small>X 超限</small><strong>同时半精度</strong></div>
+          <div><small>本轮实验 X / S</small><strong>15 / 15</strong></div>
+          <div><small>误通 / 漏通</small>11 / 4</div>
+          <div><small>Lab 56 X / S</small>13 / 13</div>
+          <div><small>修复 / 新增 X</small>2 / 4</div>
+        </div>
+        <div class="series40-row">
+          <div><small>X 超限</small><strong>同时四位有效数字</strong></div>
+          <div><small>本轮实验 X / S</small><strong>15 / 15</strong></div>
+          <div><small>误通 / 漏通</small>6 / 9</div>
+          <div><small>Lab 56 X / S</small>12 / 12</div>
+          <div><small>修复 / 新增 X</small>0 / 3</div>
+        </div>
+      </div>
+      <p class="key">NPC 迁移的手工法与论文对照在单步下各错 1,495 / 3,679 次，状态递推各错 1,497 / 3,681 次。软件镜像映回与递推均逐拍一致。TNPC、ANPC 和储能 VSC 仍缺真实第二步长。</p>
+      <p class="key">另一种三路电流平均方案把开发集改变计量单位后舍入的最坏 X 从 16 降至 14，却让原本零错的器件出现错误。该方案在开发阶段淘汰。<a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-lab56-preview">下载 Windows x64 研究预览 56 ↗</a></p>
+      <details class="key">
+        <summary>下载逐门极对照、错误次数和复核记录</summary>
+        <a class="study" href="run58-gates.csv" download>TNPC 门极组合 ↓</a>
+        <a class="study" href="run58-gate-devices.csv" download>TNPC 门极与器件 ↓</a>
+        <a class="study" href="run58-reference.csv" download>两项论文对照 ↓</a>
+        <a class="study" href="run58-coverage.csv" download>修正生效次数 ↓</a>
+        <a class="study" href="run58.csv" download>完整条件 ↓</a>
+        <a class="study" href="run58-devices.csv" download>工况与器件 ↓</a>
+        <a class="study" href="run58-checks.csv" download>模型与预测 ↓</a>
+        <a class="study" href="run58-controls.csv" download>开发对照 ↓</a>
+        <a class="study" href="run58-control-devices.csv" download>开发逐器件 ↓</a>
+        <a class="study" href="run58-units.csv" download>计量单位测试 ↓</a>
+        <a class="study" href="run58-unit-devices.csv" download>单位测试逐器件 ↓</a>
+        <a class="study" href="run58-unit-checks.csv" download>单位测试校验 ↓</a>
+        <a class="study" href="run58.json" download>计时、运算图及哈希 ↓</a>
+      </details>
+    </section>
     <section class="panel" id="local57" aria-labelledby="local57-title">
       <div class="head">
         <h2 id="local57-title">第 57 轮 · 简化计算修复两次漏通，也增加了误通</h2>

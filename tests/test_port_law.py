@@ -112,6 +112,57 @@ class PortLaw(unittest.TestCase):
             self.assertIn('ctx->rh', code)
             self.assertIn('last!=t.gate', code)
 
+    def test_transport_requires_three_consecutive_observations(self):
+        from portswitch_sr.port_resolution import uncertainty
+        # Opposite errors must change the result when they cancel through the lag.
+        law = np.array([.5, 2., -.25, -.5, .75])
+        scale = np.full(7, 5.)
+        di = np.array([1., 2., 4., 8., 1., 2., 4.])
+        du = np.array([3., 2., 1., 0., 3., 2., 1.])
+        active = np.array([True, True, True, False, True, True, True])
+        parts = (scale, di, du, active)
+        bound = uncertainty(scale, scale, law)
+        expected = bound.copy()
+        expected[[2, 6]] = abs((4.-.5)-(2.*2.-.25*2.-.5*1.+.75*3.))
+        for mode in ('transport', 'hybrid'):
+            np.testing.assert_allclose(uncertainty(parts, scale, law, mode), expected)
+            opposite = (scale, -di, -du, active)
+            np.testing.assert_allclose(uncertainty(opposite, scale, law, mode), expected)
+            short = tuple(v[:2] for v in parts)
+            np.testing.assert_allclose(uncertainty(short, scale[:2], law, mode), bound[:2])
+
+    def test_joint_measurement_estimators(self):
+        from portswitch_sr.port_resolution import resolve
+        data, spec, base = internal_port()
+        model = fit_edge(calibrate(base, data, 'joint'), data, 'guard')
+        # Zero branch voltage implies zero projected current. The other
+        # two observations have the same sign, so the median is the smaller.
+        branch = np.ones((3, 4))
+        current = np.full(3, 1.125)
+        other = np.ones(3)
+        args = (np.ones((3, 2)), np.zeros_like(branch), current, np.zeros(3),
+                np.zeros_like(branch), np.array([1, 0, 3, 2]), branch, other,
+                np.full(3, .05), np.zeros(3), np.zeros(3))
+        for name, expected in [('transport', 1.0625), ('triple', 2.125/3.),
+                               ('hybrid', 2.125/3.), ('consensus', 1.)]:
+            observed = resolve(attach_observer(model, name), *args)
+            np.testing.assert_allclose(observed[0], expected)
+            self.assertEqual(isinstance(observed[-1], tuple), name in ('hybrid', 'transport'))
+
+    def test_clean_measurements_keep_reciprocal_path(self):
+        from portswitch_sr.port_resolution import JOINT, resolve
+        data, spec, base = internal_port()
+        model = fit_edge(calibrate(base, data, 'joint'), data, 'guard')
+        for name in JOINT:
+            x = np.ones(3)
+            b = np.ones((3, 4))
+            samples = (np.ones((3, 2)), b, x, np.zeros(3), b, np.array([1, 0, 3, 2]),
+                       b, x, np.zeros(3), np.zeros(3), np.zeros(3))
+            observed = resolve(attach_observer(model, name), *samples)
+            np.testing.assert_array_equal(observed[0], x)
+            if isinstance(observed[-1], tuple):
+                self.assertFalse(observed[-1][-1].any())
+
     def test_unit_sweep(self):
         from examples.port_pressure import audit, measurements, unit_sweep
         data, spec, base = internal_port()

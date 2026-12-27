@@ -1,5 +1,5 @@
 """C99 emission for the optional paired measurement observer."""
-from .port_resolution import LOCAL, MODES, slopes
+from .port_resolution import JOINT, LOCAL, MODES, SIGNED, slopes
 
 
 def emit(model, weights, numbers, dual):
@@ -19,7 +19,7 @@ def emit(model, weights, numbers, dual):
         double ri=.5*norm*t.eta;
         i=.5*(i+projected);
 """
-    if mode in ('forward', 'reciprocal', *MODES):
+    if mode in ('forward', 'reciprocal', *MODES, *JOINT):
         table, _ = slopes(model)
         default['PROPERTY'] = 'static const double ps_g[PS_N][3] = '+numbers(table)+';\n'
         code += """        if (t.eta*t.eta>ps_max(t.rho,DBL_EPSILON)) {
@@ -37,7 +37,7 @@ def emit(model, weights, numbers, dual):
         code += """            ri=.5*norm*t.rho;
         }
 """
-    if mode in ('reciprocal', *MODES):
+    if mode in ('reciprocal', *MODES, *JOINT):
         code += """        if (t.rho*t.rho>ps_max(t.eta,DBL_EPSILON)) {
             margin=-DBL_MAX;
             for (int j=0;j<PS_N;j++) {
@@ -89,4 +89,45 @@ def emit(model, weights, numbers, dual):
 """
         else:
             code = code.replace('t.rh=(', 'if (!held) t.rh=(')
-    return dict(default, DUAL=code, STATE='    double eta, ri, ru, rh;\n', SHRINK=shrink)
+    state = '    double eta, ri, ru, rh;\n'
+    if mode in JOINT:
+        code += """\n        int mixed=t.eta*t.rho>DBL_EPSILON
+            && !(t.eta*t.eta>ps_max(t.rho,DBL_EPSILON))
+            && !(t.rho*t.rho>ps_max(t.eta,DBL_EPSILON));"""
+        if mode != 'transport':
+            code += """\n        if (mixed) {
+            double alt[PS_N], third=0.;
+            for (int j=0;j<PS_N;j++) {
+                int state=ps_class(raw[j],f,(last>>j)&1u);
+                double base=ps_g[j][0], g=ps_g[j][state];
+                double shift=ps_gate[j]<0 ? g : state==1 ? g-base : base-g;
+                alt[j]=g*raw[j]+f*shift;
+            }
+"""
+            for j, k, w in weights:
+                code += f'            third+={numbers(w)}*(alt[{j}]-alt[{k}]);\n'
+            if mode == 'consensus':
+                code += """            double direct=row[ps_input[2]];
+            double lo=direct<projected?direct:projected, hi=direct>projected?direct:projected;
+            i=third<lo?lo:third>hi?hi:third;
+"""
+            else:
+                code += "            i=(2.*i+third)/3.;\n"
+            code += "        }"
+        if mode in SIGNED:
+            state += '    double di, du, dh;\n    unsigned int mixed;\n'
+            code += """\n        t.mixed=((ctx->mixed<<1)|(unsigned int)mixed)&7u;
+        if (mixed) {
+            int left=ps_flip[PS_K], right=ps_flip[PS_J];
+            double center=.5*((raw[PS_J]-raw[PS_K])+(raw[left]-raw[right]));
+            t.di=.5*(row[ps_input[2]]-projected);
+            t.du=u-center;
+            t.dh=(t.a*t.di+t.c*t.du)+(t.d*ctx->di+t.e*ctx->du);
+            if (!isfinite(t.dh)) return -3;
+        }"""
+            shrink = shrink.replace('            z=copysign', """            if (t.mixed==7u) {
+                double projected_error=fabs((t.di-t.b*t.du)-ctx->dh);
+                if (projected_error<err) err=projected_error;
+            }
+            z=copysign""")
+    return dict(default, DUAL=code, STATE=state, SHRINK=shrink)

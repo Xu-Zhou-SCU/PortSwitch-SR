@@ -3,7 +3,9 @@ import numpy as np
 
 LOCAL = ('instant', 'local', 'rms')
 MODES = (*LOCAL, 'deferred')
-METHODS = ('sign', 'spread', 'forward', 'reciprocal', *MODES)
+JOINT = ('transport', 'triple', 'consensus', 'hybrid')
+SIGNED = ('transport', 'hybrid')
+METHODS = ('sign', 'spread', 'forward', 'reciprocal', *MODES, *JOINT)
 
 
 def attach(model, mode):
@@ -59,7 +61,7 @@ def resolve(model, rails, voltage, current, vf, last, flip, branch, dual, rho, u
     eta = np.maximum.accumulate(discrepancy)
     ri = .5*abs(current-dual) if mode in LOCAL else .5*scale*eta
     eps = np.finfo(float).eps
-    if mode in ('forward', 'reciprocal', *MODES):
+    if mode in ('forward', 'reciprocal', *MODES, *JOINT):
         table, passive = slopes(model)
         forward = eta*eta > np.maximum(rho, eps)
         if forward.any():
@@ -67,7 +69,7 @@ def resolve(model, rails, voltage, current, vf, last, flip, branch, dual, rho, u
             i[forward] = sum(w*(alt[:, j]-alt[:, k]) for j, k, w in weights)
             ri[forward] = .5*scale[forward]*rho[forward]
         inverse = rho*rho > np.maximum(eta, eps)
-        if mode in ('reciprocal', *MODES) and inverse.any():
+        if mode in ('reciprocal', *MODES, *JOINT) and inverse.any():
             v = _device(table, passive, branch[inverse], vf[inverse], last[inverse], True)
             voltage = voltage.copy()
             voltage[inverse] = v
@@ -78,6 +80,24 @@ def resolve(model, rails, voltage, current, vf, last, flip, branch, dual, rho, u
             u[inverse] = np.where(a < b, up, np.where(a > b, un, .5*(up+un)))
             er = eta[inverse]
             radius[inverse] = er*(2*np.minimum(a, b)+er*abs(rails[inverse]).sum(axis=1))
+        if mode in JOINT:
+            # Both measurement groups contribute only when neither dominates.
+            mixed = (eta*rho > eps) & ~forward & ~inverse
+            if mode != 'transport' and mixed.any():
+                alt = _device(table, passive, voltage[mixed], vf[mixed], last[mixed], False)
+                third = sum(w*(alt[:, j]-alt[:, k]) for j, k, w in weights)
+                if mode == 'consensus':
+                    lo = np.minimum(current[mixed], dual[mixed])
+                    hi = np.maximum(current[mixed], dual[mixed])
+                    i[mixed] = np.clip(third, lo, hi)
+                else:
+                    i[mixed] = (2*i[mixed]+third)/3.
+            if mode in SIGNED:
+                j, k = model['balance']['pair']
+                p, q = flip[k], flip[j]
+                center = .5*((voltage[:, j]-voltage[:, k])+(voltage[:, p]-voltage[:, q]))
+                # Both displacements reverse with the physical port.
+                ri = (ri, .5*(current-dual), u-center, mixed)
     return i, u, radius, branch, voltage, ri
 
 
@@ -85,6 +105,15 @@ def uncertainty(ri, radius, law, mode=None):
     """Propagate two measured lag scales into the one-step innovation."""
     def previous(x):
         return np.r_[x[0], x[:-1]]
+    if isinstance(ri, tuple):
+        bound, di, du, active = ri
+        b, a, c, d, e = law
+        history = (a*di+c*du)+(d*previous(di)+e*previous(du))
+        err = abs((di-b*du)-previous(history))
+        envelope = uncertainty(bound, radius, law)
+        use = active & previous(active) & previous(previous(active))
+        use[:2] = False
+        return np.where(use, np.minimum(err, envelope), envelope)
     b, a, c, d, e = abs(law)
     if mode == 'instant':
         return ri+b*radius
