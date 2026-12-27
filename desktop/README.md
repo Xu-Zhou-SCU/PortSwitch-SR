@@ -1,5 +1,13 @@
 # PortSwitch-SR 桌面版
 
+## 端口对偶研究预览 56
+
+[下载 Windows x64 ZIP](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/download/v0.2.0-lab56-preview/PortSwitch-SR-Lab56-x64.zip) · [SHA256SUMS](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/download/v0.2.0-lab56-preview/SHA256SUMS.txt) · [误差及限制](../docs/run56.md)
+
+完整解压后双击 `PortSwitch-SR-Lab56-x64.exe`。先用“搜索并导出 C99”选择训练 NPZ 和新目录，再用“用冻结模型回放”选择生成的模型和目标轨迹。程序从训练数据识别镜像，无需联网或安装 Python。未签名，包内不含训练数据或预训练公式。构建命令为 `python desktop/build_search.py --port-resolution build56`，需指定全新目录。
+
+本版支持 NPC、TNPC 和 ANPC。原精度下仅 NPC 完成真实第二步长回放。两类电气量同时舍入时仍可能超过 9 错。请保留原始精度和正负零。
+
 ## 双母线原精度研究预览 55
 
 [下载 Windows x64 ZIP](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/download/v0.2.0-lab55-preview/PortSwitch-SR-Lab55-x64.zip) · [核对文件哈希](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/download/v0.2.0-lab55-preview/SHA256SUMS.txt) · [验证报告](../docs/run55.md)

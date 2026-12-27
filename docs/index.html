@@ -53,6 +53,76 @@
     </section>
     <noscript>请开启 JavaScript 以查看模型核验结果与项目进度。</noscript>
     <div id="notice" role="status"></div>
+    <section class="panel" id="dual56" aria-labelledby="dual56-title">
+      <div class="head">
+        <h2 id="dual56-title">第 56 轮 · 电流或电压单独舍入时，逐拍结果恢复到原精度水平</h2>
+        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run56.md">对偶重构、计时与限制 ↗</a>
+      </div>
+      <p class="key">同一冻结模型利用支路伏安关系重构端口量。只将电流或电压舍入到半精度或四位有效数字时，三种拓扑的 720 项逐轨迹核对均与原精度预测一致。原精度已有的错误仍然存在。</p>
+      <p class="key"><strong>NPC 真实 10 → 5 μs 迁移</strong>　每行均为全部 719,982 次判断，展示原方向单步错误。手工和论文对照相同，X / S 错 1,495 / 3,679 次。软件在单步、状态递推及镜像映回后逐拍一致。</p>
+      <div id="dual56-results">
+        <div class="series40-row">
+          <div><small>X 容差内</small><strong>原始精度</strong></div>
+          <div><small>Lab 56 X / S</small><strong>5 / 5</strong></div>
+          <div><small>误通 / 漏通</small>2 / 3</div>
+          <div><small>Lab 55 X / S</small>5 / 5</div>
+          <div><small>修复 / 新增 X</small>0 / 0</div>
+        </div>
+        <div class="series40-row">
+          <div><small>X 容差内</small><strong>仅电流半精度</strong></div>
+          <div><small>Lab 56 X / S</small><strong>5 / 5</strong></div>
+          <div><small>误通 / 漏通</small>2 / 3</div>
+          <div><small>Lab 55 X / S</small>7 / 7</div>
+          <div><small>修复 / 新增 X</small>2 / 0</div>
+        </div>
+        <div class="series40-row">
+          <div><small>X 容差内</small><strong>仅电压半精度</strong></div>
+          <div><small>Lab 56 X / S</small><strong>5 / 5</strong></div>
+          <div><small>误通 / 漏通</small>2 / 3</div>
+          <div><small>Lab 55 X / S</small>15 / 15</div>
+          <div><small>修复 / 新增 X</small>11 / 1</div>
+        </div>
+        <div class="series40-row">
+          <div><small>X 容差内</small><strong>仅电流四位</strong></div>
+          <div><small>Lab 56 X / S</small><strong>5 / 5</strong></div>
+          <div><small>误通 / 漏通</small>2 / 3</div>
+          <div><small>Lab 55 X / S</small>13 / 13</div>
+          <div><small>修复 / 新增 X</small>8 / 0</div>
+        </div>
+        <div class="series40-row">
+          <div><small>X 容差内</small><strong>仅电压四位</strong></div>
+          <div><small>Lab 56 X / S</small><strong>5 / 5</strong></div>
+          <div><small>误通 / 漏通</small>2 / 3</div>
+          <div><small>Lab 55 X / S</small>6 / 6</div>
+          <div><small>修复 / 新增 X</small>2 / 1</div>
+        </div>
+        <div class="series40-row">
+          <div><small>X 超限</small><strong>两者半精度</strong></div>
+          <div><small>Lab 56 X / S</small><strong>13 / 13</strong></div>
+          <div><small>误通 / 漏通</small>7 / 6</div>
+          <div><small>Lab 55 X / S</small>15 / 15</div>
+          <div><small>修复 / 新增 X</small>4 / 2</div>
+        </div>
+        <div class="series40-row">
+          <div><small>X 超限</small><strong>两者四位</strong></div>
+          <div><small>Lab 56 X / S</small><strong>12 / 12</strong></div>
+          <div><small>误通 / 漏通</small>3 / 9</div>
+          <div><small>Lab 55 X / S</small>16 / 16</div>
+          <div><small>修复 / 新增 X</small>4 / 0</div>
+        </div>
+      </div>
+      <p class="key"><strong>同时舍入仍超限。</strong>半精度修复 4 次误通，但再次漏判 2 次手工正确的导通。四位有效数字减少 4 次误通。两种压力下的 X 次数分别与第 53 轮持平。原精度留出 NPC、TNPC、ANPC 的 X / S 仍为 1 / 1、1 / 1、0 / 1。计算开销增加。</p>
+      <p class="key" id="dual56-download"><a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/download/v0.2.0-lab56-preview/PortSwitch-SR-Lab56-x64.zip">下载 Windows x64 研究预览 56 ↗</a>　解压后双击。建议保留原始精度。TNPC、ANPC、储能 VSC 的真实第二步长仍待测，储能 VSC 未包含在本包内。</p>
+      <details class="key">
+        <summary>下载三个拓扑全部条件、逐工况结果和复核记录</summary>
+        <a class="study" href="run56.csv" download>完整条件 ↓</a>
+        <a class="study" href="run56-devices.csv" download>工况和器件 ↓</a>
+        <a class="study" href="run56-checks.csv" download>模型与预测校验 ↓</a>
+        <a class="study" href="run56-controls.csv" download>开发对照 ↓</a>
+        <a class="study" href="run56-control-devices.csv" download>开发逐器件 ↓</a>
+        <a class="study" href="run56.json" download>计算量与计时 ↓</a>
+      </details>
+    </section>
     <section class="panel" id="edge55" aria-labelledby="edge55-title">
       <div class="head">
         <h2 id="edge55-title">第 55 轮 · NPC 跨步长少了两次漏导通</h2>

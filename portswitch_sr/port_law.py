@@ -420,6 +420,8 @@ def _solve(model, gate, Y, rows, previous, steady, shunt):
 
 
 def _basis(model):
+    if 'resolution' in model and 'edge' not in model:
+        raise ValueError("Measurement observer requires an edge residual")
     if 'edge' in model and 'boundary' not in model:
         raise ValueError("Edge residual requires a boundary model")
     basis = (model['correction'] or {}).get('basis')
@@ -455,10 +457,14 @@ def predict(model, x, dt, diagnostics=False):
         raise ValueError("Invalid gates or forward drops")
     if not np.array_equal(last[1:], gates[:-1]):
         raise ValueError("Reset at trajectory boundaries and provide contiguous gate history")
-    radius = branch = None
+    radius = branch = ri = None
     if 'balance' in model:
         from .port_balance import observe, prior_signs
-        I, u, radius, branch = observe(model, x, rails, v, I, flip)
+        if 'resolution' in model:
+            I, u, radius, branch, v, ri = observe(model, x, rails, v, I, flip,
+                                                  resolve_inputs=(vf, last))
+        else:
+            I, u, radius, branch = observe(model, x, rails, v, I, flip)
     else:
         u = _port(rails, v, model['network']['path'], flip)
     ratio = dt/model['step']
@@ -469,7 +475,9 @@ def predict(model, x, dt, diagnostics=False):
                    smooth=mode in ('history', 'joint'))
     if 'edge' in model:
         from .port_edge import adjustment
-        delta = adjustment(model, I, u, law[0], h, g, radius, v, vf, gates, last)
+        from .port_resolution import uncertainty
+        err = None if ri is None else uncertainty(ri, radius, law)
+        delta = adjustment(model, I, u, law[0], h, g, radius, v, vf, gates, last, error=err)
     steady = (gates == last).all(axis=1)
     if mode in ('rails', 'joint'):
         path = model['network']['path']
@@ -489,7 +497,7 @@ def predict(model, x, dt, diagnostics=False):
         h += delta
     y = np.full_like(I, law[0])
     if branch is not None:
-        v = prior_signs(v, branch, flip, gates, last, vf, I)
+        v = prior_signs(v, branch, flip, gates, last, vf, I, allow_current='resolution' in model)
     # Select the same orientation of each orbit, then undo that permutation.
     fields = np.column_stack((I, rails[:, 0]-rails[:, 1], v-v[:, flip], gates-gates[:, flip],
                               last-last[:, flip], h))
@@ -567,7 +575,10 @@ def main():
     train.add_argument('--relative', action='store_true', help='Search invariant reverse-margin scales')
     train.add_argument('--balance', action='store_true', help='Reconcile redundant port measurements')
     train.add_argument('--boundary', action='store_true', help='Fit mirrored switching boundaries')
-    train.add_argument('--edge', choices=('edge', 'guard', 'soft', 'bounded'),
+    residual = train.add_mutually_exclusive_group()
+    residual.add_argument('--resolution', choices=('sign', 'spread', 'forward', 'reciprocal'),
+                          help='Fit a guarded residual and attach a dual measurement observer')
+    residual.add_argument('--edge', choices=('edge', 'guard', 'soft', 'bounded'),
                        help='Experimental paired residual after a gate transition')
     replay = commands.add_parser('predict')
     replay.add_argument('model', type=Path)
@@ -579,10 +590,13 @@ def main():
         data = Trace.read(args.train)
         model = search(data, json.loads(args.symmetry.read_bytes()),
                        relative=args.relative or args.balance, balance='signed' if args.balance else None,
-                       boundary='joint' if args.boundary or args.edge else None)
-        if args.edge:
+                       boundary='joint' if args.boundary or args.edge or args.resolution else None)
+        if args.edge or args.resolution:
             from .port_edge import calibrate
-            model = calibrate(model, data, args.edge)
+            model = calibrate(model, data, args.edge or 'guard')
+            if args.resolution:
+                from .port_resolution import attach
+                model = attach(model, args.resolution)
         with args.output.open('x', encoding='utf8') as f:
             json.dump(model, f, indent=2, allow_nan=False)
     else:

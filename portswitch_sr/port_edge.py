@@ -10,7 +10,15 @@ METHODS = ('edge', 'guard', 'soft', 'bounded')
 
 def checked(model):
     cfg = model.get('edge')
-    if (model.get('schema') != 'port-law-v6' or not isinstance(cfg, dict)
+    version = 'port-law-v6'
+    if 'resolution' in model:
+        from .port_resolution import METHODS as resolutions, slopes
+        if (model['resolution'] not in resolutions or not isinstance(cfg, dict)
+                or cfg.get('method') != 'guard'):
+            raise ValueError("Invalid measurement observer")
+        slopes(model)
+        version = 'port-law-v7'
+    if (model.get('schema') != version or not isinstance(cfg, dict)
             or set(cfg) != {'method', 'gain', 'paired_samples'}
             or cfg['method'] not in METHODS
             or type(cfg['gain']) not in (float, int) or not -1 <= cfg['gain'] <= 1
@@ -37,10 +45,13 @@ def _offset(method, signal, i, u, b, raw, shunt, radius, margin, eligible, edge)
     return values
 
 
-def adjustment(model, i, u, b, raw, shunt, radius, v, vf, gates, last):
+def adjustment(model, i, u, b, raw, shunt, radius, v, vf, gates, last, *, error=None):
     cfg = checked(model)
-    return cfg['gain']*_offset(cfg['method'], model['signal'], i, u, b, raw, shunt,
-                               radius, *_reverse(v, vf, gates, last))
+    offset = _offset(cfg['method'], model['signal'], i, u, b, raw, shunt,
+                     radius, *_reverse(v, vf, gates, last))
+    if error is not None:
+        offset = np.copysign(np.maximum(0., abs(offset)-error), offset)
+    return cfg['gain']*offset
 
 
 def _examples(m, x, flip, method):

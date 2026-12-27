@@ -54,7 +54,7 @@ def _edge(model):
     return f"""    if (edge && held && margin>0. && !t.g && !ctx->g) {{
         double z=i-t.b*u-ctx->h;
         if (fabs(z)<=.001*ps_scale[2]) {{
-            double change={_numbers(cfg['gain'])}*(z*{factor});
+@SHRINK@            double change={_numbers(cfg['gain'])}*(z*{factor});
             h+=change;
         }}
     }}
@@ -68,7 +68,7 @@ def export(model, *, packed=None):
     source with -DPS_FORCE_SCALAR to test its portable path on SSE2 hosts.
     """
     if packed is None:
-        packed = model["schema"] in ("port-law-v5", "port-law-v6")
+        packed = model["schema"] in ("port-law-v5", "port-law-v6", "port-law-v7")
     names = model["names"]
     n = len(model["channels"])
     basis = _basis(model)
@@ -159,12 +159,15 @@ def export(model, *, packed=None):
         ",\n".join(ints(row) for row in states) + "};",
         "static const double ps_maps[PS_COUNT][PS_N+1][4] = {",
         ",\n".join(_numbers(row) for row in np.concatenate([V, U[:, None]], axis=1)) + "};",
-        _runtime(packed).replace("@EDGE@", _edge(model)).replace("@DUAL@", dual).replace("@LIMIT@", {
+        _runtime(packed).replace("@EDGE@", _edge(model)).replace("@LIMIT@", {
             None: "ps_corr[1]",
             "voltage": "ps_corr[1]",
             "current": "ps_corr[1]*fabs(i)",
             "memory": "ps_corr[1]*fabs(i-h)",
         }[basis])]
+    from .resolution_c import emit
+    for tag, value in emit(model, weights, _numbers, dual).items():
+        out[-1] = out[-1].replace('@'+tag+'@', value)
     return "\n".join(out)
 
 
@@ -275,10 +278,10 @@ static inline int ps_index(const double *v, double f, unsigned int gate, int swa
 
 _RUNTIME = r"""
 /* One independent context per cell. Do not share it between trajectories. */
-typedef struct {
+@PROPERTY@typedef struct {
     double ratio2, b, a, c, d, e;
     double g, older, up, upp, h, rho, previous_radius;
-    unsigned int prior, gate;
+@STATE@    unsigned int prior, gate;
     int started;
 } ps_context;
 
@@ -435,7 +438,7 @@ int ps_step(ps_context *ctx, const double *row, signed char *out) {
             ice[j]=row[ps_ice[j]];
             if (!isfinite(ice[j])) return -1;
         }
-@DUAL@        i=.5*(i+projected);
+@DUAL@
     }
     ps_observe(&t,i,u,!edge,radius);
     if (PS_RAILS) { p=top+u; n=bottom-u; }
@@ -447,12 +450,12 @@ int ps_step(ps_context *ctx, const double *row, signed char *out) {
     }
     if (PS_BIAS && i*u>0. && t.g==0.) h+=ps_bias[!held]*i*t.ratio2;
 @EDGE@    if (!isfinite(h) || !isfinite(u) || !isfinite(t.g) || !isfinite(p) || !isfinite(n)) return -3;
-    if (PS_MODE==4 && !i && !f && held) {
+    if (PS_MODE==4@CHECK@ && !f && held) {
         /* Use matched signs only for the prior-state classifier. */
         @UNROLL@for (int j=0;j<PS_N;j++) {
             int k=ps_flip[j];
             if (j<k && ((gates>>j)&(gates>>k)&1u)
-                && !raw[j] && !raw[k] && !ice[j] && !ice[k]
+                && !raw[j] && !raw[k] && @PAIR@
                 && !!signbit(raw[j])!=!!signbit(raw[k])
                 && !!signbit(raw[j])==!!signbit(ice[j])
                 && !!signbit(raw[k])==!!signbit(ice[k])) {

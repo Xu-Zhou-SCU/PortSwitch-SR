@@ -19,6 +19,7 @@ def main():
     version.add_argument('--port-balance', action='store_true', help='Build the dual port observer preview')
     version.add_argument('--port-packed', action='store_true', help='Build the paired streaming preview')
     version.add_argument('--port-edge', action='store_true', help='Build the gated residual research preview')
+    version.add_argument('--port-resolution', action='store_true', help='Build the dual measurement research preview')
     version.add_argument('--port-boundary', action='store_true', help='Build the boundary calibration preview')
     args = cli.parse_args()
     if sys.platform != 'win32' or platform.machine().lower() not in ('amd64', 'x86_64'):
@@ -39,6 +40,8 @@ def main():
         stem, entry = 'PortSwitch-SR-Lab53-x64', here/'port_packed_lab.py'
     if args.port_edge:
         stem, entry = 'PortSwitch-SR-Lab55-x64', here/'port_edge_lab.py'
+    if args.port_resolution:
+        stem, entry = 'PortSwitch-SR-Lab56-x64', here/'port_resolution_lab.py'
     if args.port_boundary:
         stem, entry = 'PortSwitch-SR-Lab52-x64', here/'port_boundary_lab.py'
     app = out/stem/(stem+'.exe')
@@ -56,7 +59,7 @@ def main():
             handle.write(label+'\n\n'+p.read_text(encoding='utf-8-sig')+'\n\n')
     configs = []
     if (args.port_lab or args.port_stream or args.port_relative or args.port_balance
-            or args.port_boundary or args.port_packed or args.port_edge):
+            or args.port_boundary or args.port_packed or args.port_edge or args.port_resolution):
         configs.extend(['--exclude-module', 'scipy'])
     else:
         for name in ('tnpc', 'npc', 'anpc', 'vsc'):

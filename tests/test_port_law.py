@@ -11,6 +11,8 @@ from portswitch_sr.mirror import mirror
 from portswitch_sr.port_balance import _geometry, attach, checked, observe, prior_signs
 from portswitch_sr.port_boundary import _distance, calibrate
 from portswitch_sr.port_edge import METHODS, _offset, calibrate as fit_edge
+from portswitch_sr.port_resolution import (METHODS as OBSERVERS, _device, uncertainty,
+                                          attach as attach_observer)
 from portswitch_sr.physics import Trace
 from portswitch_sr.port_law import (_memory, _partition, _resize, _switch_loss,
                                     predict, search, step)
@@ -69,6 +71,78 @@ def internal_port():
 
 
 class PortLaw(unittest.TestCase):
+    def test_independent_sensor_audit(self):
+        from examples.port_pressure import audit
+        data, spec, base = internal_port()
+        model = attach_observer(fit_edge(calibrate(base, data, 'joint'), data, 'guard'), 'reciprocal')
+        combined = Trace(np.vstack([data.X]*2), data.names, np.vstack([data.y]*2), data.channels,
+                         np.repeat([0, 1], len(data.X)), np.tile(data.time, 2))
+        rows = audit(model, combined)['conditions']
+        self.assertEqual(len(rows), 40)
+        self.assertEqual(len({r['precision'] for r in rows}), 10)
+        for row in rows:
+            self.assertEqual(row['labels'], combined.y.size)
+            self.assertEqual(len(row['devices']), 8)
+            self.assertEqual(row['x'], sum(v['fp']+v['fn'] for v in row['devices']))
+            self.assertEqual(row['s_difference']+row['x_difference'], 0)
+        combined.time[len(data.X):] *= 2
+        with self.assertRaises(ValueError):
+            audit(model, combined)
+
+    def test_branch_law_roundtrip(self):
+        vf = np.full(6, .15)
+        v = np.array([[-.3, -.3], [-.15, -.15], [-.05, -.05],
+                      [.15, .15], [.3, .3], [.3, .3]])
+        last = np.array([[1, 0]]*5+[[0, 0]])
+        passive = np.array([False, True])
+        table = np.array([[.01, 1., 2.], [.01, 1., 0.]])
+        current = _device(table, passive, v, vf, last, False)
+        self.assertAlmostEqual(current[4, 0], .3015)
+        self.assertAlmostEqual(current[5, 0], .003)
+        self.assertAlmostEqual(current[1, 1], 0.)
+        np.testing.assert_allclose(_device(table, passive, current, vf, last, True), v)
+
+    def test_propagate_two_completed_lags(self):
+        ri = np.array([1., 2., 3., 4.])
+        ru = np.array([.25, .5, 1., 2.])
+        law = np.array([2., -3., .5, -1., -.25])
+        z = uncertainty(ri, ru, law)
+        self.assertEqual(z[2], 3.+2.+6.+.25+1.+.0625)
+        np.testing.assert_array_equal(z[:3], uncertainty(ri[:3], ru[:3], law))
+
+    def test_signed_voltage_underflow_with_current(self):
+        v = np.tile([0., -0.], (4, 1))
+        gates = np.ones_like(v)
+        branch = np.array([[1e-16, -1e-16], [1e-16, -0.], [-1e-16, 1e-16], [0., -0.]])
+        args = (v, branch, np.array([1, 0]), gates, gates, np.zeros(4), np.ones(4))
+        self.assertEqual(prior_signs(*args).tobytes(), v.tobytes())
+        actual = prior_signs(*args, allow_current=True)
+        np.testing.assert_array_equal(actual[0], [1., -1.])
+        self.assertEqual(actual[1:].tobytes(), v[1:].tobytes())
+
+    def test_resolution_prefix_reversal_and_validation(self):
+        data, spec, base = internal_port()
+        m = fit_edge(calibrate(base, data, 'joint'), data, 'guard')
+        old = export(m)
+        original = data.X.tobytes()
+        for name in OBSERVERS:
+            a = attach_observer(m, name)
+            self.assertEqual(a['schema'], 'port-law-v7')
+            self.assertNotIn('@', export(a))
+            for dt in (5e-6, 1e-5):
+                y = predict(a, data.X, dt)
+                z = predict(a, mirror(data, spec).X, dt)
+                np.testing.assert_array_equal(y[:48], predict(a, data.X[:48], dt))
+                np.testing.assert_array_equal(y, z[:, [1, 0, 3, 2]])
+        self.assertEqual(original, data.X.tobytes())
+        self.assertEqual(old, export(m))
+        for bad in (dict(a, resolution='invalid'), dict(a, schema='port-law-v6'),
+                    dict(a, slopes=[[0., 1., 1.]]*4), dict(a, edge=dict(a['edge'], method='soft'))):
+            with self.assertRaises(ValueError):
+                predict(bad, data.X, 1e-5)
+            with self.assertRaises(ValueError):
+                export(bad)
+
     def test_edge_residual_causal_and_odd(self):
         i = np.array([0., 2., -2., 2., 2., 2., 2., 2., 3., 2.])
         g = np.zeros_like(i)
@@ -374,6 +448,11 @@ class PortLaw(unittest.TestCase):
         self.check_stream(data, spec, model, packed=False)
         for method in METHODS:
             candidate = fit_edge(model, data, method)
+            self.check_stream(data, spec, candidate)
+            self.check_stream(data, spec, candidate, force_scalar=True)
+        guard = fit_edge(model, data, 'guard')
+        for name in OBSERVERS:
+            candidate = attach_observer(guard, name)
             self.check_stream(data, spec, candidate)
             self.check_stream(data, spec, candidate, force_scalar=True)
 

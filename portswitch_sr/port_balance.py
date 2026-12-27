@@ -56,7 +56,7 @@ def checked(model, flip):
     return canonical
 
 
-def observe(model, x, rails, v, i, flip):
+def observe(model, x, rails, v, i, flip, *, resolve_inputs=None):
     """Choose the lower cancellation path, pooling ties without a direction bias."""
     cfg = checked(model, flip)
     j, k = cfg['pair']
@@ -93,21 +93,28 @@ def observe(model, x, rails, v, i, flip):
     dual = np.zeros_like(i)
     for j, k, weight in cfg['weights']:
         dual += weight*(branch[:, j]-branch[:, k])
+    if resolve_inputs is not None:
+        from .port_resolution import resolve
+        vf, last = resolve_inputs
+        return resolve(model, rails, v, i, vf, last, flip, branch, dual, rho, u, radius)
     return .5*(i+dual), u, radius, branch if cfg['mode'] == 'signed' else None
 
 
-def prior_signs(v, branch, flip, gates, last, vf, i):
+def prior_signs(v, branch, flip, gates, last, vf, i, *, allow_current=False):
     """Preserve one-sided limits only in the zero-drop, held-gate sign classifier.
 
-    Both mirrored branches must carry mutually opposite signed zeros, and
-    voltage and current must agree. No inferred value enters the observer.
+    Both voltage zeros must agree with their respective current signs.
+    An opt-in observer also accepts a pair of nonzero branch currents.
     """
-    active = (i == 0) & (vf == 0) & (gates == last).all(axis=1)
+    active = ((i == 0) | allow_current) & (vf == 0) & (gates == last).all(axis=1)
     if not active.any():
         return v
     voltage, current = v[active], branch[active]
     neg = np.signbit(voltage)
-    valid = ((voltage == 0) & (current == 0) & (gates[active] == 1)
+    supported = (current == 0) & (i[active, None] == 0)
+    if allow_current:
+        supported |= (current != 0) & (current[:, flip] != 0)
+    valid = ((voltage == 0) & supported & (gates[active] == 1)
              & (neg == np.signbit(current)))
     paired = valid & valid[:, flip] & (neg != neg[:, flip])
     prior = v.copy()
