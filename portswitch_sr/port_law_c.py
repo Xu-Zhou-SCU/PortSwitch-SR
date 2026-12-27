@@ -40,6 +40,27 @@ def _tables(active, flip):
     return expand(offsets), expand([1 << int(k) for k in flip])
 
 
+def _edge(model):
+    if 'edge' not in model:
+        return ""
+    from .port_edge import checked
+    cfg = checked(model)
+    factor = {
+        'edge': '1.',
+        'guard': '(margin>radius)',
+        'soft': '(margin/(margin+radius))',
+        'bounded': 'ps_max(0.,1.-radius/margin)',
+    }[cfg['method']]
+    return f"""    if (edge && held && margin>0. && !t.g && !ctx->g) {{
+        double z=i-t.b*u-ctx->h;
+        if (fabs(z)<=.001*ps_scale[2]) {{
+            double change={_numbers(cfg['gain'])}*(z*{factor});
+            h+=change;
+        }}
+    }}
+"""
+
+
 def export(model, *, packed=None):
     """Return streaming C. v5 defaults to paired arithmetic with a C99 fallback.
 
@@ -47,7 +68,7 @@ def export(model, *, packed=None):
     source with -DPS_FORCE_SCALAR to test its portable path on SSE2 hosts.
     """
     if packed is None:
-        packed = model["schema"] == "port-law-v5"
+        packed = model["schema"] in ("port-law-v5", "port-law-v6")
     names = model["names"]
     n = len(model["channels"])
     basis = _basis(model)
@@ -138,7 +159,7 @@ def export(model, *, packed=None):
         ",\n".join(ints(row) for row in states) + "};",
         "static const double ps_maps[PS_COUNT][PS_N+1][4] = {",
         ",\n".join(_numbers(row) for row in np.concatenate([V, U[:, None]], axis=1)) + "};",
-        _runtime(packed).replace("@DUAL@", dual).replace("@LIMIT@", {
+        _runtime(packed).replace("@EDGE@", _edge(model)).replace("@DUAL@", dual).replace("@LIMIT@", {
             None: "ps_corr[1]",
             "voltage": "ps_corr[1]",
             "current": "ps_corr[1]*fabs(i)",
@@ -425,7 +446,7 @@ int ps_step(ps_context *ctx, const double *row, signed char *out) {
         h+=slope*i*t.ratio2;
     }
     if (PS_BIAS && i*u>0. && t.g==0.) h+=ps_bias[!held]*i*t.ratio2;
-    if (!isfinite(h) || !isfinite(u) || !isfinite(t.g) || !isfinite(p) || !isfinite(n)) return -3;
+@EDGE@    if (!isfinite(h) || !isfinite(u) || !isfinite(t.g) || !isfinite(p) || !isfinite(n)) return -3;
     if (PS_MODE==4 && !i && !f && held) {
         /* Use matched signs only for the prior-state classifier. */
         @UNROLL@for (int j=0;j<PS_N;j++) {

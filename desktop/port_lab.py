@@ -49,10 +49,13 @@ def write(path, obj):
         json.dump(obj, f, indent=2, allow_nan=False, ensure_ascii=False)
 
 
-def fit_file(source, out, native=False, relative=False, balance=False, boundary=False, packed=False):
+def fit_file(source, out, native=False, relative=False, balance=False, boundary=False, packed=False, edge=False):
     data = Trace.read(source)
     model = search(data, infer_symmetry(data), relative=relative,
                    balance='signed' if balance else None, boundary='joint' if boundary else None)
+    if edge:
+        from portswitch_sr.port_edge import calibrate
+        model = calibrate(model, data, 'guard')
     if native:
         from portswitch_sr.port_law_c import export
         code = export(model, packed=packed)
@@ -69,7 +72,8 @@ def fit_file(source, out, native=False, relative=False, balance=False, boundary=
     digest = hashlib.sha256((out/'model.json').read_bytes()).hexdigest()
     b, a, c, d, e = model['law']
     lines = [
-        ('PortSwitch-SR Lab 53' if packed else 'PortSwitch-SR Lab 52' if boundary else 'PortSwitch-SR Lab 51' if balance else
+        ('PortSwitch-SR Lab 55' if edge else 'PortSwitch-SR Lab 53' if packed else
+         'PortSwitch-SR Lab 52' if boundary else 'PortSwitch-SR Lab 51' if balance else
          'PortSwitch-SR Lab 50' if relative else 'PortSwitch-SR Lab 48') +
         ' | calibration interval (s) = '+str(model['step']),
         ('Uprev = internal voltage difference with minimum sum of absolute drops (average ties)'
@@ -98,6 +102,13 @@ def fit_file(source, out, native=False, relative=False, balance=False, boundary=
                       'For Iprev * Uprev > 0 and G = 0, add to the current memory:',
                       'gains[gate_changed] * Iprev * (dt / calibration interval)^2.',
                       'Other corrections below use their own guards.'])
+    if edge:
+        lines.extend(['edge residual = '+json.dumps(model['edge']),
+                      'z = Iprev - b(dt)*Uprev - previous raw memory',
+                      'Gates must hold after a completed change, with no shunt at either observation.',
+                      'If reverse margin exceeds loop radius and abs(z) <= 0.001*signal,',
+                      'add gain*z to the current solve only. Keep observer history unchanged.',
+                      'Use original precision. Reduced-precision transfer can be worse than Lab 53.'])
     if relative:
         lines.extend(['selection = '+json.dumps(model['selection']),
                       'calibration scores = '+json.dumps(model['training'])])
@@ -156,13 +167,14 @@ def evaluate(model_file, source, out):
             f"漏通 {totals['false_off']:,}）　S 错 {totals['s_errors']:,} 次。镜像映回与递推一致。")
 
 
-def window(native=False, relative=False, balance=False, boundary=False, packed=False):
+def window(native=False, relative=False, balance=False, boundary=False, packed=False, edge=False):
     import tkinter as tk
     from tkinter import filedialog, ttk
     from datetime import datetime
 
     root = tk.Tk()
-    root.title('PortSwitch-SR · 并行判别研究预览 53' if packed else
+    root.title('PortSwitch-SR · 换流后修正研究预览 55' if edge else
+               'PortSwitch-SR · 并行判别研究预览 53' if packed else
                'PortSwitch-SR · 导通边界研究预览 52' if boundary else
                'PortSwitch-SR · 端口重构研究预览 51' if balance else
                'PortSwitch-SR · 相对裕量研究预览 50' if relative else
@@ -197,7 +209,7 @@ def window(native=False, relative=False, balance=False, boundary=False, packed=F
 
         def work():
             try:
-                msg = (fit_file(Path(source), folder, native, relative, balance, boundary, packed) if train else
+                msg = (fit_file(Path(source), folder, native, relative, balance, boundary, packed, edge) if train else
                        evaluate(Path(model), Path(source), folder))
                 completed.put((True, msg))
             except Exception as exc:
@@ -232,18 +244,22 @@ def window(native=False, relative=False, balance=False, boundary=False, packed=F
     ttk.Label(box, textvariable=status, wraplength=540, justify='left').pack(anchor='w')
     ttk.Separator(box).pack(fill='x', pady=15)
     ttk.Label(box, text='研究预览  ·  回放使用历史电气量  ·  尚未完成闭环验证').pack(anchor='w')
-    if packed:
+    if edge:
+        ttk.Label(box, text='仅建议使用原始精度。半精度及四位有效数字下，跨步长误差高于 Lab 53。',
+                  wraplength=540).pack(anchor='w')
+        ttk.Label(box, text='回放使用同一冻结模型。导出的 C 支持双精度并行计算。').pack(anchor='w')
+    elif packed:
         ttk.Label(box, text='导出的 C 支持 SSE2 双精度并行判别。界面回放仍用原算法。').pack(anchor='w')
-    if balance:
+    if balance and not edge:
         ttk.Label(box, text='建议使用原始精度并保留正负零。低精度下仍有整组错误超限。').pack(anchor='w')
-    elif relative:
+    elif relative and not edge:
         ttk.Label(box, text='请保留原始输入精度。半精度和四位有效数字下的错误次数超限。').pack(anchor='w')
     root.mainloop()
 
 
-def main(native=False, relative=False, balance=False, boundary=False, packed=False):
+def main(native=False, relative=False, balance=False, boundary=False, packed=False, edge=False):
     if len(sys.argv) == 1:
-        window(native, relative, balance, boundary, packed)
+        window(native, relative, balance, boundary, packed, edge)
     else:
         parser = argparse.ArgumentParser()
         commands = parser.add_subparsers(dest='action', required=True)
@@ -256,7 +272,7 @@ def main(native=False, relative=False, balance=False, boundary=False, packed=Fal
         check.add_argument('output', type=Path)
         args = parser.parse_args()
         if args.action == 'fit':
-            fit_file(args.source, args.output, native, relative, balance, boundary, packed)
+            fit_file(args.source, args.output, native, relative, balance, boundary, packed, edge)
         else:
             evaluate(args.model, args.source, args.output)
 

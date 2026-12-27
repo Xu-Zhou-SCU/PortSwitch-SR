@@ -17,7 +17,12 @@ def checked(model):
     options = model['boundary']
     mode = options['mode']
     gains = np.asarray(options['gains'])
-    if (model['schema'] != 'port-law-v5' or model['balance']['mode'] != 'signed'
+    if 'edge' in model or model['schema'] == 'port-law-v6':
+        from .port_edge import checked as check_edge
+        check_edge(model)
+    elif model['schema'] != 'port-law-v5':
+        raise ValueError("Invalid boundary calibration")
+    if (model['balance']['mode'] != 'signed'
             or mode not in _MODES or gains.shape != (2,) or gains.dtype.kind not in 'iuf'
             or not np.isfinite(gains).all()
             or (mode not in ('bias', 'joint') and gains.any())):

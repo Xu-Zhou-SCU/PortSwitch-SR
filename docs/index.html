@@ -53,6 +53,62 @@
     </section>
     <noscript>请开启 JavaScript 以查看模型核验结果与项目进度。</noscript>
     <div id="notice" role="status"></div>
+    <section class="panel" id="edge55" aria-labelledby="edge55-title">
+      <div class="head">
+        <h2 id="edge55-title">第 55 轮 · NPC 跨步长少了两次漏导通</h2>
+        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run55.md">全部错误、耗时与复现方法 ↗</a>
+      </div>
+      <p class="key">NPC 从 10 μs 迁移到真实 5 μs 录波，719,982 次判断中 X 错误从 7 次降到 5 次。余下 2 次误通和 3 次漏通，手工法在这 5 处也错。每个种子在两种步长上都使用同一份冻结模型。镜像映回、单步和状态递推的 X、S 逐拍一致。</p>
+      <div id="edge55-results">
+        <div class="series40-row">
+          <div><small>NPC · 原精度单步</small><strong>10 → 5 μs 迁移</strong></div>
+          <div><small>Lab 55 X / S</small><strong>5 / 5</strong></div>
+          <div><small>误通 / 漏通</small>2 / 3</div>
+          <div><small>手工 X / S</small>1,495 / 3,679</div>
+          <div><small>论文对照 X / S</small>1,495 / 3,679</div>
+        </div>
+        <div class="series40-row">
+          <div><small>NPC · 原精度单步</small><strong>10 μs 留出</strong></div>
+          <div><small>Lab 55 X / S</small><strong>1 / 1</strong></div>
+          <div><small>误通 / 漏通</small>1 / 0</div>
+          <div><small>手工 X / S</small>837 / 1,547</div>
+          <div><small>论文对照 X / S</small>837 / 1,547</div>
+        </div>
+        <div class="series40-row">
+          <div><small>TNPC · 原精度单步</small><strong>5 μs 留出</strong></div>
+          <div><small>Lab 55 X / S</small><strong>1 / 1</strong></div>
+          <div><small>误通 / 漏通</small>1 / 0</div>
+          <div><small>手工 X / S</small>7,206 / 8,212</div>
+          <div><small>论文对照 X / S</small>302 / 322</div>
+        </div>
+        <div class="series40-row">
+          <div><small>ANPC · 原精度单步</small><strong>50 μs 留出</strong></div>
+          <div><small>Lab 55 X / S</small><strong>0 / 1</strong></div>
+          <div><small>误通 / 漏通</small>0 / 0</div>
+          <div><small>手工 X / S</small>0 / 54</div>
+          <div><small>论文对照 X / S</small>0 / 54</div>
+        </div>
+        <div class="series40-row">
+          <div><small>NPC · 原精度单步</small><strong>10 μs 另存录波</strong></div>
+          <div><small>Lab 55 X / S</small><strong>7 / 7</strong></div>
+          <div><small>误通 / 漏通</small>5 / 2</div>
+          <div><small>手工 X / S</small>878 / 3,004</div>
+          <div><small>论文对照 X / S</small>878 / 3,004</div>
+        </div>
+      </div>
+      <p class="key">论文对照仅 TNPC 使用含拟合参数的 GateTreeV2。原精度开发折合计，NPC 的 X / S 从 7 / 7 降至 6 / 6，TNPC 保持 2 / 2，ANPC 保持 0 / 2。储能 VSC 仍沿用第 45 轮，另批录波见下方。</p>
+      <p class="key"><strong>低精度仍超限。</strong>同一 NPC 迁移的 X 错误在半精度下从 13 增至 15，四位有效数字下从 12 增至 16。另存录波半精度下 X 错 11 次。三类拓扑仍缺第二步长，尚未通过完整验收。</p>
+      <p class="key" id="edge55-download"><a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/download/v0.2.0-lab55-preview/PortSwitch-SR-Lab55-x64.zip">下载 Windows x64 研究预览 55 ↗</a>　完整解压后双击运行。仅支持 NPC、TNPC、ANPC，建议保留原始精度。</p>
+      <details class="key">
+        <summary>下载各工况错误次数、开发对照和模型校验记录</summary>
+        <a class="study" href="run55.csv" download>完整条件 ↓</a>
+        <a class="study" href="run55-devices.csv" download>逐工况和器件 ↓</a>
+        <a class="study" href="run55-controls.csv" download>开发对照 ↓</a>
+        <a class="study" href="run55-control-devices.csv" download>开发逐器件 ↓</a>
+        <a class="study" href="run55-checks.csv" download>模型与预测校验 ↓</a>
+        <a class="study" href="run55.json" download>计算量与计时 ↓</a>
+      </details>
+    </section>
     <section class="panel" id="physics54" aria-labelledby="physics54-title">
       <div class="head">
         <h2 id="physics54-title">第 54 轮 · 储能 VSC 的两批录波还存在器件特性差异</h2>

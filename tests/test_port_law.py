@@ -10,6 +10,7 @@ import numpy as np
 from portswitch_sr.mirror import mirror
 from portswitch_sr.port_balance import _geometry, attach, checked, observe, prior_signs
 from portswitch_sr.port_boundary import _distance, calibrate
+from portswitch_sr.port_edge import METHODS, _offset, calibrate as fit_edge
 from portswitch_sr.physics import Trace
 from portswitch_sr.port_law import (_memory, _partition, _resize, _switch_loss,
                                     predict, search, step)
@@ -68,6 +69,62 @@ def internal_port():
 
 
 class PortLaw(unittest.TestCase):
+    def test_edge_residual_causal_and_odd(self):
+        i = np.array([0., 2., -2., 2., 2., 2., 2., 2., 3., 2.])
+        g = np.zeros_like(i)
+        g[6] = 1.
+        radius = np.array([0., 1., 2., 3., 0., 0., 0., 0., 0., 0.])
+        edge = np.ones(len(i), dtype=bool)
+        edge[4] = False
+        reverse = np.ones(len(i), dtype=bool)
+        reverse[5] = False
+        def values(method, n=10, sign=1):
+            return _offset(method, 2000., sign*i[:n], i[:n]*0., 1., i[:n]*0.,
+                           g[:n], radius[:n], 2.+i[:n]*0., reverse[:n], edge[:n])
+        np.testing.assert_array_equal(values('guard'), [0, 2, 0, 0, 0, 0, 0, 0, 0, 2])
+        np.testing.assert_array_equal(values('bounded'), [0, 1, 0, 0, 0, 0, 0, 0, 0, 2])
+        np.testing.assert_allclose(values('soft')[:4], [0., 4./3., -1., .8])
+        np.testing.assert_array_equal(values('edge')[:4], [0., 2., -2., 2.])
+        for method in METHODS:
+            np.testing.assert_array_equal(values(method), -values(method, sign=-1))
+            np.testing.assert_array_equal(values(method)[:6], values(method, 6))
+
+    def test_edge_paired_and_frozen(self):
+        data, spec, base = internal_port()
+        joint = calibrate(base, data, 'joint')
+        old = export(joint)
+        for method in METHODS:
+            m = fit_edge(joint, data, method)
+            self.assertEqual(m['edge'], fit_edge(joint, mirror(data, spec), method)['edge'])
+            self.assertEqual(m['edge']['paired_samples'] % 2, 0)
+            self.assertEqual(export(m), export(json.loads(json.dumps(m))))
+            for dt in (1e-5, 5e-6):
+                y = predict(m, data.X, dt)
+                z = predict(m, mirror(data, spec).X, dt)
+                np.testing.assert_array_equal(y, z[:, [1, 0, 3, 2]])
+                np.testing.assert_array_equal(y[:43], predict(m, data.X[:43], dt))
+        self.assertEqual(old, export(joint))
+        self.assertNotIn('edge', joint)
+
+    def test_edge_reject_inconsistent(self):
+        data, spec, base = internal_port()
+        joint = calibrate(base, data, 'joint')
+        with self.assertRaises(ValueError):
+            fit_edge(base, data, 'guard')
+        with self.assertRaises(ValueError):
+            fit_edge(joint, data, 'unknown')
+        m = fit_edge(joint, data, 'guard')
+        bad = [dict(m, schema='port-law-v5'), dict(joint, schema='port-law-v6'),
+               dict(base, edge=m['edge']), dict(m, boundary=dict(mode='rails', gains=[0, 0]))]
+        for extra in (dict(method='other'), dict(gain=2), dict(gain=float('nan')),
+                      dict(paired_samples=65), dict(paired_samples=62, gain=1.)):
+            bad.append(dict(m, edge=dict(m['edge'], **extra)))
+        for model in bad:
+            with self.assertRaises(ValueError):
+                predict(model, data.X, 1e-5)
+            with self.assertRaises(ValueError):
+                export(model)
+
     def test_mixed_radix(self):
         from itertools import product
         for active in ([True], [True, False, True], [True, False, True, True] * 2, [True] * 8):
@@ -315,6 +372,10 @@ class PortLaw(unittest.TestCase):
         self.check_stream(data, spec, model)
         self.check_stream(data, spec, model, force_scalar=True)
         self.check_stream(data, spec, model, packed=False)
+        for method in METHODS:
+            candidate = fit_edge(model, data, method)
+            self.check_stream(data, spec, candidate)
+            self.check_stream(data, spec, candidate, force_scalar=True)
 
     def check_stream(self, data, spec, model, packed=None, force_scalar=False):
         # Use a single compiled executable at both intervals and in both directions.

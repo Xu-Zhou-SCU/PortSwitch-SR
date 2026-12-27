@@ -420,6 +420,8 @@ def _solve(model, gate, Y, rows, previous, steady, shunt):
 
 
 def _basis(model):
+    if 'edge' in model and 'boundary' not in model:
+        raise ValueError("Edge residual requires a boundary model")
     basis = (model['correction'] or {}).get('basis')
     if 'boundary' in model:
         from .port_boundary import checked
@@ -465,6 +467,9 @@ def predict(model, x, dt, diagnostics=False):
     mode = boundary.get('mode')
     h, g = _memory(I, u, law, model['scale'], model['signal'], last, radius,
                    smooth=mode in ('history', 'joint'))
+    if 'edge' in model:
+        from .port_edge import adjustment
+        delta = adjustment(model, I, u, law[0], h, g, radius, v, vf, gates, last)
     steady = (gates == last).all(axis=1)
     if mode in ('rails', 'joint'):
         path = model['network']['path']
@@ -480,6 +485,8 @@ def predict(model, x, dt, diagnostics=False):
         held, switched = boundary['gains']
         gain = np.where(steady, held, switched)
         h += np.where((I*u > 0.) & (g == 0.), gain*I*ratio**2, 0.)
+    if 'edge' in model:
+        h += delta
     y = np.full_like(I, law[0])
     if branch is not None:
         v = prior_signs(v, branch, flip, gates, last, vf, I)
@@ -560,6 +567,8 @@ def main():
     train.add_argument('--relative', action='store_true', help='Search invariant reverse-margin scales')
     train.add_argument('--balance', action='store_true', help='Reconcile redundant port measurements')
     train.add_argument('--boundary', action='store_true', help='Fit mirrored switching boundaries')
+    train.add_argument('--edge', choices=('edge', 'guard', 'soft', 'bounded'),
+                       help='Experimental paired residual after a gate transition')
     replay = commands.add_parser('predict')
     replay.add_argument('model', type=Path)
     replay.add_argument('inputs', type=Path, help="NPZ with X and names for a single trajectory")
@@ -567,9 +576,13 @@ def main():
     replay.add_argument('output', type=Path)
     args = parser.parse_args()
     if args.action == 'fit':
-        model = search(Trace.read(args.train), json.loads(args.symmetry.read_bytes()),
+        data = Trace.read(args.train)
+        model = search(data, json.loads(args.symmetry.read_bytes()),
                        relative=args.relative or args.balance, balance='signed' if args.balance else None,
-                       boundary='joint' if args.boundary else None)
+                       boundary='joint' if args.boundary or args.edge else None)
+        if args.edge:
+            from .port_edge import calibrate
+            model = calibrate(model, data, args.edge)
         with args.output.open('x', encoding='utf8') as f:
             json.dump(model, f, indent=2, allow_nan=False)
     else:

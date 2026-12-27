@@ -1,5 +1,17 @@
 # PortSwitch-SR 桌面版
 
+## 双母线原精度研究预览 55
+
+[下载 Windows x64 ZIP](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/download/v0.2.0-lab55-preview/PortSwitch-SR-Lab55-x64.zip) · [核对文件哈希](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/download/v0.2.0-lab55-preview/SHA256SUMS.txt) · [验证报告](../docs/run55.md)
+
+完整解压，双击 `PortSwitch-SR-Lab55-x64.exe`。选择“搜索并导出 C99”，指定训练 NPZ 和新目录。程序识别镜像关系，配对拟合后导出模型、公式、列顺序和 C99 源码。选择“用冻结模型回放”，指定同一份模型和含真实时间轴的验证 NPZ。无需联网、Python 或大模型。程序未签名，包内不含原始录波或预训练公式。
+
+本版支持 NPC、TNPC 和 ANPC。仅 NPC 已核实真实第二步长。保留原始精度和正负零。半精度与四位有效数字的跨步长误差高于第 53 轮，闭环验证尚未完成。
+
+在配置好构建依赖的 Windows x64 环境中，运行 `python desktop/build_search.py --port-edge build55`，使用全新输出目录。此前的构建选项和独立版本继续保留。
+
+## 早期桌面版本
+
 [下载 Windows x64 研究预览 dev36](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev36) · [实测与限制](../docs/run42.md) · [X 与 S 错误次数](https://xu-zhou-scu.github.io/PortSwitch-SR/#complement42) · [上版 dev35](https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-dev35)
 
 下载 PortSwitch-SR-Windows-x64.exe，双击运行。程序未做代码签名。可在 PowerShell 运行 Get-FileHash .\PortSwitch-SR-Windows-x64.exe -Algorithm SHA256，与同一版本的 SHA256SUMS.txt 核对。原始研究轨迹不随程序分发。
