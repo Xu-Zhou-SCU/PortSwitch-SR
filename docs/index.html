@@ -53,6 +53,54 @@
     </section>
     <noscript>请开启 JavaScript 以查看模型核验结果与项目进度。</noscript>
     <div id="notice" role="status"></div>
+    <section class="panel" id="physics54" aria-labelledby="physics54-title">
+      <div class="head">
+        <h2 id="physics54-title">第 54 轮 · 储能 VSC 的两批录波还存在器件特性差异</h2>
+        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run54.md">判据、剩余错误与复核方法 ↗</a>
+      </div>
+      <p class="key">此前按门极变化归类的 5 组记录和本轮补测的 2 组记录，步长均为 50 μs。逐器件核对发现，导通时电压随电流变化的斜率也变了。两批记录无法单独衡量门极变化的影响。以下列出同一冻结模型原方向、原精度的状态递推错误次数。</p>
+      <div id="physics54-results">
+        <div class="series40-row">
+          <div><small>原始器件特性</small><strong>历史留出 2 组</strong></div>
+          <div><small>软件 X / S</small><strong>5 / 10</strong></div>
+          <div><small>误通 / 漏通</small>5 / 0</div>
+          <div><small>手工 X / S</small>27 / 7,896</div>
+          <div><small>判断总数</small>395,964</div>
+        </div>
+        <div class="series40-row">
+          <div><small>另一批录波</small><strong>此前 5 组</strong></div>
+          <div><small>软件 X / S</small><strong>838 / 20,951</strong></div>
+          <div><small>误通 / 漏通</small>838 / 0</div>
+          <div><small>手工 X / S</small>912 / 24,464</div>
+          <div><small>判断总数</small>899,910</div>
+        </div>
+        <div class="series40-row">
+          <div><small>另一批录波</small><strong>补测 2 组</strong></div>
+          <div><small>软件 X / S</small><strong>13,833 / 45,682</strong></div>
+          <div><small>误通 / 漏通</small>13,826 / 7</div>
+          <div><small>手工 X / S</small>10,782 / 45,393</div>
+          <div><small>判断总数</small>359,964</div>
+        </div>
+        <div class="series40-row">
+          <div><small>含以上 5 + 2 组</small><strong>另一批共 7 组</strong></div>
+          <div><small>软件 X / S</small><strong>14,671 / 66,633</strong></div>
+          <div><small>误通 / 漏通</small>14,664 / 7</div>
+          <div><small>手工 X / S</small>11,694 / 69,857</div>
+          <div><small>判断总数</small>1,259,874</div>
+        </div>
+      </div>
+      <p class="key">补测 2 组的 X、S 递推均落后于手工法。7 组合计的 X 超限且多错 2,977 次。镜像映回 X、S 差异均为零。所有失分保留，未用于调参。储能 VSC 的真实第二步长仍待验证。</p>
+      <details class="key">
+        <summary>双母线开发试验与逐器件结果</summary>
+        <p>四种电流记忆修正中，两种将 NPC 原精度分组交叉验证的 X 从 7 次降至 6 次，但新增 1 次路径误判，四位有效数字的 X 从 6 次升至 10 次。保留 Lab 53，NPC 真实跨步长仍为 7 / 7。上次发布的 Windows 预览不含储能 VSC。</p>
+        <a class="study" href="run54.csv" download>储能 VSC 完整条件 ↓</a>
+        <a class="study" href="run54-devices.csv" download>储能 VSC 逐器件 ↓</a>
+        <a class="study" href="run54-branches.csv" download>器件斜率核验 ↓</a>
+        <a class="study" href="run54-controls.csv" download>开发对照 ↓</a>
+        <a class="study" href="run54-control-devices.csv" download>开发逐器件 ↓</a>
+        <a class="study" href="run54.json" download>校验和计时 ↓</a>
+      </details>
+    </section>
     <section class="panel" id="packed53" aria-labelledby="packed53-title">
       <div class="head">
         <h2 id="packed53-title">第 53 轮 · 导出的 C 每步用时减少 16% 至 26%</h2>

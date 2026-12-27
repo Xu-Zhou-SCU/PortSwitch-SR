@@ -2,6 +2,7 @@
 
     python examples/prepare_vsc.py data/raw --out data/vsc --test-count 2
     python examples/prepare_vsc.py single.csv --vfvd 0.00005 --out data/single
+    python examples/prepare_vsc.py archive --cumulative-upper --out data/archive
 
 Directories are scanned for Vfvd=<number>.csv files. Files are independent
 trajectories, sorted by numeric Vfvd. With --test-count N, the last N entire
@@ -17,6 +18,10 @@ s*_prev is the preceding measured 0/1/2 state for one-step scoring. For
 recursive evaluation initialize from the first s*_prev of EACH group,
 then replace it with the model's previous output. Targets y use 0/-1/+1
 for OFF/diode/IGBT. Input history uses 0/1/2 in the same order.
+
+Use --cumulative-upper only when upper probes report successive bus
+sums in the order 1, 3, 5. This option also checks all three bridge
+voltage sums against Udc and phase currents against branch differences.
 """
 import argparse
 import csv
@@ -25,7 +30,7 @@ from pathlib import Path
 import numpy as np
 
 
-def read_trace(path, vfvd, group):
+def read_trace(path, vfvd, group, *, cumulative_upper=False):
     with path.open(encoding="utf-8-sig", newline="") as f:
         header = next(csv.reader(f))
         values = np.loadtxt(f, delimiter=",", ndmin=2, comments=None)
@@ -59,9 +64,18 @@ def read_trace(path, vfvd, group):
     features.update({f"s{j}_prev": states[2:-1, j-1] for j in switches})
     ports = {f"vce{j}": signal(f"v{j}") for j in switches}
     ports.update({f"ice{j}": signal(f"i_ce{j}") for j in switches})
+    if cumulative_upper:
+        # Differencing must use the two original cumulative readings.
+        first, second, third = (ports[f"ice{j}"] for j in (1, 3, 5))
+        ports["ice3"], ports["ice5"] = second - first, third - second
     for up, low in ((1, 4), (3, 6), (5, 2)):
         io = signal(f"i_o_{up}{low}")
-        if not np.allclose(io, ports[f"ice{up}"] - ports[f"ice{low}"], rtol=1e-6, atol=1e-8):
+        if cumulative_upper:
+            total = ports[f"vce{up}"] + ports[f"vce{low}"]
+            if not np.allclose(total, signal("Udc"), rtol=0, atol=1e-11):
+                raise ValueError(f"{path}: check phase {up}/{low} voltage sum")
+        rtol, atol = (0., 1e-11) if cumulative_upper else (1e-6, 1e-8)
+        if not np.allclose(io, ports[f"ice{up}"] - ports[f"ice{low}"], rtol=rtol, atol=atol):
             raise ValueError(f"{path}: check phase {up}/{low} current orientation")
         ports[f"io{up}{low}"] = io
     ports["udc"] = signal("Udc")
@@ -95,6 +109,8 @@ def main():
     parser.add_argument("inputs", type=Path, nargs="+", help="CSV files or directories")
     parser.add_argument("--out", type=Path, required=True, help="output directory")
     parser.add_argument("--test-count", type=int, default=0, help="number of final traces to hold out")
+    parser.add_argument("--cumulative-upper", action="store_true",
+                        help="Convert cumulative upper bus probes 1, 3, 5 to branch currents")
     parser.add_argument("--vfvd", type=float, help="override voltage drop for a single trace")
     args = parser.parse_args()
     paths = [q.resolve() for p in args.inputs for q in (p.glob("Vfvd=*.csv") if p.is_dir() else [p])]
@@ -120,7 +136,7 @@ def main():
     traces = []
     for group, (vfvd, path) in enumerate(sorted(items)):
         print(f"group {group}: {path.name}, Vfvd={vfvd:g}")
-        traces.append(read_trace(path, vfvd, group))
+        traces.append(read_trace(path, vfvd, group, cumulative_upper=args.cumulative_upper))
     for name, subset in splits.items():
         save(args.out / f"{name}.npz", traces[subset])
 

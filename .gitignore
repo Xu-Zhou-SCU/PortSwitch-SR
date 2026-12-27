@@ -42,6 +42,11 @@ runs/
 !docs/run53-control-devices.csv
 !docs/run53-alternate.csv
 !docs/run53-alternate-devices.csv
+!docs/run54.csv
+!docs/run54-devices.csv
+!docs/run54-branches.csv
+!docs/run54-controls.csv
+!docs/run54-control-devices.csv
 !examples/*.csv
 !models/**/rules.csv
 .env*
