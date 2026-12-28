@@ -9,7 +9,8 @@ SIGNED = ('transport', 'hybrid')
 SHUNT = ('project', 'damp', 'envelope', 'variance')
 TRUST = ('trust_linear', 'trust_square', 'trust_ratio', 'trust_joint')
 PAIRED = ('pair_mean', 'pair_power', 'pair_kcl', 'pair_clip')
-LAG = (*TRUST, *PAIRED, 'lag_equal', 'lag_center', 'lag_budget', 'lag_joint')
+DUAL = ('dual_min', 'dual_gate', 'dual_joint', 'dual_state')
+LAG = (*TRUST, *PAIRED, *DUAL, 'lag_equal', 'lag_center', 'lag_budget', 'lag_joint')
 METHODS = ('sign', 'spread', 'forward', 'reciprocal', *MODES, *JOINT, *SHUNT, *LAG)
 
 
@@ -78,6 +79,29 @@ def _paired_measurements(mode, table, passive, v, branch, vf, last, rho, eta):
     else:
         current = branch
     return projected, current
+
+
+def _common_displacement(mode, first, second, radius, u, i, half):
+    """Take only a displacement supported by both paths in port coordinates.
+
+    Keep raw branch voltages for the rail reconstruction and state solver.
+    The ratio-preserving option scales both port quantities together inside
+    the original current bracket, without dividing by a zero port voltage.
+    """
+    small = np.minimum(abs(first), abs(second))
+    agree = ((first > 0.) & (second > 0.)) | ((first < 0.) & (second < 0.))
+    if mode == 'dual_gate':
+        agree &= np.maximum(abs(first), abs(second)) <= radius
+    limit = np.minimum(radius, .5*abs(u))
+    shift = np.where(agree, np.copysign(np.minimum(small, limit), first), 0.)
+    if mode != 'dual_state':
+        return shift, np.zeros_like(shift)
+    fraction = np.divide(shift, u, out=np.zeros_like(shift), where=u != 0.)
+    # Both limits are fractions <= 1/2. Avoid overflow at a small current.
+    bound = np.divide(np.minimum(half, abs(i)), abs(i),
+                      out=np.zeros_like(shift), where=i != 0.)
+    ratio = np.clip(fraction, -bound, bound)
+    return ratio*u, ratio*i
 
 
 def _limited(mode, delta, half):
@@ -164,6 +188,30 @@ def resolve(model, rails, voltage, current, vf, last, flip, branch, dual, rho, u
                         updated = np.clip(updated, lo, hi)
                     ri[mixed] += abs(updated-i[mixed])
                     i[mixed] = updated
+        if mode in DUAL:
+            mixed = (eta*rho > eps) & ~forward & ~inverse
+            if mixed.any():
+                raw = voltage[mixed]
+                v, balanced = _paired_measurements(
+                    'pair_kcl' if mode == 'dual_joint' else 'pair_power',
+                    table, passive, raw, branch[mixed], vf[mixed], last[mixed],
+                    rho[mixed], eta[mixed])
+                j, k = model['balance']['pair']
+                p, q = flip[k], flip[j]
+                # Subtract on the same path before comparing its reflection.
+                first = (v[:, j]-v[:, k])-(raw[:, j]-raw[:, k])
+                second = (v[:, p]-v[:, q])-(raw[:, p]-raw[:, q])
+                half = .5*abs(current[mixed]-dual[mixed])
+                du, di = _common_displacement(
+                    mode, first, second, radius[mixed], u[mixed], i[mixed], half)
+                if mode == 'dual_joint':
+                    port = sum(w*(balanced[:, j]-balanced[:, k]) for j, k, w in weights)
+                    change = .5*(port-dual[mixed])
+                    di = np.where(du != 0., np.clip(change, -half, half), 0.)
+                u[mixed] += du
+                radius[mixed] += abs(du)
+                i[mixed] += di
+                ri[mixed] += abs(di)
         if mode in JOINT:
             # Both measurement groups contribute only when neither dominates.
             mixed = (eta*rho > eps) & ~forward & ~inverse

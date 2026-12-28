@@ -204,6 +204,32 @@ class PortLaw(unittest.TestCase):
             if isinstance(observed[-1], tuple):
                 self.assertFalse(observed[-1][-1].any())
 
+    def test_common_displacement_requires_agreement_and_respects_polarity(self):
+        from portswitch_sr.port_resolution import DUAL, _common_displacement
+        a = np.array([3., -2., 0., 1., 1., 4.])
+        b = np.array([4., 1., 1., 2., 1., 3.])
+        u = np.array([8., 8., 8., 0., -1., 4.])
+        r, i, half = np.full_like(u, 2.), u/2., abs(u)
+        for mode in DUAL:
+            du, di = _common_displacement(mode, a, b, r, u, i, half)
+            mu, mi = _common_displacement(mode, -b, -a, r, -u, -i, half)
+            np.testing.assert_array_equal(mu, -du)
+            np.testing.assert_array_equal(mi, -di)
+            edge = 0. if mode == 'dual_gate' else 2.
+            np.testing.assert_array_equal(du, [edge, 0., 0., 0., .5, edge])
+
+    def test_dual_current_and_voltage_share_a_safe_fraction(self):
+        from portswitch_sr.port_resolution import _common_displacement
+        u = np.array([4., -4., 4., 0., 2.])
+        i = np.array([8., 8., 0., 1., 1.e-300])
+        half = np.array([.25, .5, .5, .5, 1.e30])
+        a = np.ones_like(u)
+        du, di = _common_displacement('dual_state', a, a, a, u, i, half)
+        np.testing.assert_array_equal(du, [.125, .25, 0., 0., 1.])
+        np.testing.assert_array_equal(di, [.25, -.5, 0., 0., .5e-300])
+        np.testing.assert_array_equal(i*du, u*di)
+        self.assertTrue((abs(di) <= half).all())
+
     def test_paired_measurements_preserve_branch_and_signed_zero(self):
         from portswitch_sr.port_resolution import PAIRED, _paired_measurements
         table = np.array([[.25, 2., 4.]]*4)

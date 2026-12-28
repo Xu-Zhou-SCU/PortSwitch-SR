@@ -53,6 +53,90 @@
     </section>
     <noscript>请开启 JavaScript 以查看模型核验结果与项目进度。</noscript>
     <div id="notice" role="status"></div>
+    <section class="panel" id="round64" aria-labelledby="round64-title">
+      <div class="head">
+        <h2 id="round64-title">第 64 轮 · 用两条对偶路径约束电压修正</h2>
+        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run64.md">实验报告与复现 ↗</a>
+      </div>
+      <p class="key"><strong>NPC 半精度偏差 1/8 下，X 错误从上轮实验方法的 999 次回到基准的 7 次。</strong> 两条路径对电压改变量方向一致时才修正，保留原支路电压判断开关状态。要求两条改变量均在原误差范围内，或让端口电流和电压按相同比例变化，都消除了该条件的大量新增误通。</p>
+      <p class="key">下表为完整开发集 X 错误次数，三次训练、两个方向和两种回放分别验收。每种方法共 3,096 项去重检查。原精度的交叉验证结果均为 NPC 6 次、TNPC 2 次、ANPC 0 次。</p>
+      <div id="round64-results">
+        <div class="series40-row">
+          <div><small>reciprocal</small><strong>Lab 56 重训</strong></div>
+          <div><small>NPC 半精度偏差 1/8 X</small>7</div>
+          <div><small>TNPC 四位第 5 档 X</small>11</div>
+          <div><small>全部条件最坏 X</small>68</div>
+          <div><small>超限项</small>228</div>
+        </div>
+        <div class="series40-row">
+          <div><small>dual_min</small><strong>取较小位移</strong></div>
+          <div><small>NPC 半精度偏差 1/8 X</small>8</div>
+          <div><small>TNPC 四位第 5 档 X</small>9</div>
+          <div><small>全部条件最坏 X</small>24</div>
+          <div><small>超限项</small>240</div>
+        </div>
+        <div class="series40-row">
+          <div><small>dual_gate</small><strong>两侧均在界内</strong></div>
+          <div><small>NPC 半精度偏差 1/8 X</small>7</div>
+          <div><small>TNPC 四位第 5 档 X</small>9</div>
+          <div><small>全部条件最坏 X</small>16</div>
+          <div><small>超限项</small>192</div>
+        </div>
+        <div class="series40-row">
+          <div><small>dual_joint</small><strong>联合电流平衡</strong></div>
+          <div><small>NPC 半精度偏差 1/8 X</small>8</div>
+          <div><small>TNPC 四位第 5 档 X</small>10</div>
+          <div><small>全部条件最坏 X</small>24</div>
+          <div><small>超限项</small>264</div>
+        </div>
+        <div class="series40-row">
+          <div><small>dual_state</small><strong>等比例修正</strong></div>
+          <div><small>NPC 半精度偏差 1/8 X</small>7</div>
+          <div><small>TNPC 四位第 5 档 X</small>9</div>
+          <div><small>全部条件最坏 X</small>16</div>
+          <div><small>超限项</small>204</div>
+        </div>
+      </div>
+      <p class="key"><strong>四种候选仍未通过，保留 Lab 56。</strong> 两侧均在界内的方法减少了 TNPC 同一拍的两次漏通，但在半精度第 8 档新增一次手工能判对的误通。按可比条件统计，超限最少的候选仍有 192 项，高于第 62 轮的 156 项。单独舍入电压或电流均未新增 X 错误。</p>
+      <p class="key">同一冻结基准在 NPC 真实 10 → 5 μs 迁移、原精度下 X、S 各错 5 次，镜像还原差异为零。低精度换算下 X 仍错 10 至 21 次。TNPC、ANPC、储能 VSC 缺同对象真实第二步长。</p>
+      <p class="key"><a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-lab56-preview">Windows x64 研究预览 56 ↗</a>　已复验离线训练、导出和双击界面，建议使用原精度输入。</p>
+      <details class="key">
+        <summary>下载历史状态分解、测量误差、逐器件和迁移结果</summary>
+        <a class="study" href="run64-history.csv" download>当拍与历史分解 ↓</a>
+        <a class="study" href="run64-projection.csv" download>端口投影误差 ↓</a>
+        <a class="study" href="run64-sensors.csv" download>电压与电流分开舍入 ↓</a>
+        <a class="study" href="run64-sensor-origins.csv" download>联合舍入新增错误 ↓</a>
+        <a class="study" href="run64-sensor-devices.csv" download>分量逐器件 ↓</a>
+        <a class="study" href="run64-sensor-checks.csv" download>分量复核 ↓</a>
+        <a class="study" href="run64-frozen-units.csv" download>冻结后单位换算 ↓</a>
+        <a class="study" href="run64-frozen-unit-devices.csv" download>冻结换算逐器件 ↓</a>
+        <a class="study" href="run64-frozen-unit-checks.csv" download>冻结换算复核 ↓</a>
+        <a class="study" href="run64.csv" download>完整评估 ↓</a>
+        <a class="study" href="run64-devices.csv" download>评估逐器件 ↓</a>
+        <a class="study" href="run64-checks.csv" download>模型和预测 ↓</a>
+        <a class="study" href="run64-reference.csv" download>手工与论文 ↓</a>
+        <a class="study" href="run64-fractions.csv" download>开发测量偏差 ↓</a>
+        <a class="study" href="run64-fraction-devices.csv" download>开发偏差逐器件 ↓</a>
+        <a class="study" href="run64-fraction-checks.csv" download>开发偏差复核 ↓</a>
+        <a class="study" href="run64-held.csv" download>冻结后追加验证 ↓</a>
+        <a class="study" href="run64-held-devices.csv" download>追加逐器件 ↓</a>
+        <a class="study" href="run64-held-checks.csv" download>追加复核 ↓</a>
+        <a class="study" href="run64-margins.csv" download>电压裕量 ↓</a>
+        <a class="study" href="run64-fine.csv" download>小幅偏差 ↓</a>
+        <a class="study" href="run64-coverage.csv" download>修正生效次数 ↓</a>
+        <a class="study" href="run64-controls.csv" download>开发对照 ↓</a>
+        <a class="study" href="run64-control-devices.csv" download>开发逐器件 ↓</a>
+        <a class="study" href="run64-units.csv" download>换算单位 ↓</a>
+        <a class="study" href="run64-unit-devices.csv" download>换算逐器件 ↓</a>
+        <a class="study" href="run64-unit-checks.csv" download>换算复核 ↓</a>
+        <a class="study" href="run64-shunt.csv" download>并联电导与记忆 ↓</a>
+        <a class="study" href="run64-lags.csv" download>两拍电流历史 ↓</a>
+        <a class="study" href="run64-interior.csv" download>中间幅度开发偏差 ↓</a>
+        <a class="study" href="run64-interior-devices.csv" download>中间幅度开发逐器件 ↓</a>
+        <a class="study" href="run64-interior-checks.csv" download>中间幅度开发复验 ↓</a>
+        <a class="study" href="run64.json" download>计时与运算图 ↓</a>
+      </details>
+    </section>
     <section class="panel" id="round63" aria-labelledby="round63-title">
       <div class="head">
         <h2 id="round63-title">第 63 轮 · 哪些误导通来自历史状态</h2>

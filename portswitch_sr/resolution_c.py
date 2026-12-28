@@ -1,5 +1,5 @@
 """C99 emission for the optional paired measurement observer."""
-from .port_resolution import PAIRED, TRUST, JOINT, LAG, LOCAL, MODES, ROBUST, SHUNT, SIGNED, slopes
+from .port_resolution import DUAL, PAIRED, TRUST, JOINT, LAG, LOCAL, MODES, ROBUST, SHUNT, SIGNED, slopes
 
 
 def _limited(mode):
@@ -157,6 +157,73 @@ def emit(model, weights, numbers, dual):
         code += """
         }
 """
+    if mode in DUAL:
+        # Raw branch and rail arrays remain unchanged in the observer.
+        code += """
+        if (t.eta*t.rho>DBL_EPSILON
+                && !(t.eta*t.eta>ps_max(t.rho,DBL_EPSILON))
+                && !(t.rho*t.rho>ps_max(t.eta,DBL_EPSILON))) {
+            double v[PS_N];"""
+        if mode == 'dual_joint':
+            code += """
+            double adjusted[PS_N];"""
+        code += """
+            for (int j=0;j<PS_N;j++) {
+                int on=(last>>j)&1u, passive=ps_gate[j]<0;
+                double base=ps_g[j][0], knee=f*base;
+                int state=ps_class(raw[j],f,on);
+                int other=ice[j]<(passive?0.:-knee) ? 1 : (on && ice[j]>knee ? 2 : 0);
+                v[j]=raw[j];"""
+        if mode == 'dual_joint':
+            code += """
+                adjusted[j]=ice[j];"""
+        code += """
+                if (state==other && raw[j] && ice[j]) {
+                    double g=ps_g[j][state], shift=passive ? g : state==1 ? g-base : base-g;
+                    double target=(ice[j]-f*shift)/g;
+                    double sv=t.rho*fabs(raw[j]), si=t.eta*fabs(ice[j])/g;
+                    double peak=ps_max(sv,si);
+                    double rv=peak ? sv/peak : 0., ri0=peak ? si/peak : 0.;
+                    double w=peak ? rv*rv/(rv*rv+ri0*ri0) : 0.;
+                    v[j]+=w*(target-raw[j]);
+                    if (!isfinite(v[j])) return -3;"""
+        if mode == 'dual_joint':
+            code += """
+                    adjusted[j]+=g*(v[j]-target);"""
+        code += """
+                }
+            }
+            int l=ps_flip[PS_K], r=ps_flip[PS_J];
+            double x1=(v[PS_J]-v[PS_K])-(raw[PS_J]-raw[PS_K]);
+            double x2=(v[l]-v[r])-(raw[l]-raw[r]);
+            int agree=(x1>0. && x2>0.) || (x1<0. && x2<0.);"""
+        if mode == 'dual_gate':
+            code += """
+            agree=agree && ps_max(fabs(x1),fabs(x2))<=radius;"""
+        code += """
+            double cap=fmin(radius,.5*fabs(u));
+            double du=agree ? copysign(fmin(fmin(fabs(x1),fabs(x2)),cap),x1) : 0.;
+            double di=0.;"""
+        if mode in ('dual_state', 'dual_joint'):
+            code += """
+            double half=.5*fabs(row[ps_input[2]]-projected);"""
+        if mode == 'dual_state':
+            code += """
+            double bound=i ? fmin(half,fabs(i))/fabs(i) : 0.;
+            double fraction=u ? du/u : 0.;
+            double ratio=fmax(-bound,fmin(fraction,bound));
+            du=ratio*u; di=ratio*i;"""
+        if mode == 'dual_joint':
+            code += """
+            double port=0.;"""
+            for j, k, w in weights:
+                code += f"\n            port+={numbers(w)}*(adjusted[{j}]-adjusted[{k}]);"
+            code += """
+            di=du ? fmax(-half,fmin(.5*(port-projected),half)) : 0.;"""
+        code += """
+            u+=du; radius+=fabs(du); i+=di; ri+=fabs(di);
+        }
+"""
     if mode in LOCAL:
         code = code.replace('double ri=.5*norm*t.eta;', 'double ri=.5*fabs(i-projected);')
     if mode == 'instant':
@@ -235,10 +302,10 @@ def emit(model, weights, numbers, dual):
                         && fabs(s->a+s->d)>=.5*fabs(s->a);
                     double coefficient=shared?s->a+s->d:s->a;
                     double move=error/coefficient;"""
-        elif mode == 'lag_center' or mode in TRUST or mode in PAIRED:
+        elif mode == 'lag_center' or mode in TRUST or mode in PAIRED or mode in DUAL:
             default['MOVE'] = """double move=limit>threshold && s->d<0.
                         ? s->a*error/(1.-s->d) : error/s->a;"""
-        if mode in TRUST or mode in PAIRED:
+        if mode in TRUST or mode in PAIRED or mode in DUAL:
             if mode == 'trust_linear':
                 confidence = "weight=removed/limit;"
             elif mode == 'trust_ratio':
