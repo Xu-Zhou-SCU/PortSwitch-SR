@@ -2,6 +2,8 @@
 
 [研究进展 / Live progress](https://xu-zhou-scu.github.io/PortSwitch-SR/) · [中文说明](GUIDE.zh.md) · [Model snapshots](models)
 
+**[Round 63 · Separating current inputs from observer history](docs/run63.md)** tested four ways to reconcile voltage and current on the same branch. Squared weighting cut TNPC errors from 11 to 9 in one unit conversion, but raised NPC errors from 7 to 999 under a partial rounding perturbation. In the most affected trajectory, 958 of 987 errors recurred with perturbed history alone and disappeared with only the current sample perturbed. All four methods failed screening. Lab 56 remains the research preview. [Port measurements](docs/run63-projection.csv) · [Per-device results](docs/run63-fraction-devices.csv)
+
 **[Round 62 · Weighting the current history](docs/run62.md)** preserved the improvement on NPC and prevented the extra TNPC errors seen in round 61. All four candidates still exceeded nine conduction errors on 156 of 2,088 development checks. Rounding either sensor family alone reproduced none of the new conduction errors. Rounding both together did. Lab 56 remains the research preview. [Sensor tests](docs/run62-sensors.csv) · [Frozen model at different units](docs/run62-frozen-units.csv)
 
 **[Round 61 · Lagged current correction](docs/run61.md)** reduced the worst conduction error count from 68 to 9 on the development measurement sweep. Three methods repeated that improvement across three training platforms. A TNPC unit conversion raised errors from 9 to 11 or 13, so the automatic checks rejected those methods. Lab 56 remains the preview. [Audit current history](examples/shunt_history.py) · [Additional measurement tests](docs/run61-interior.csv)

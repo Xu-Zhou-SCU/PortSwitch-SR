@@ -8,7 +8,8 @@ JOINT = ('transport', 'triple', 'consensus', 'hybrid', *ROBUST)
 SIGNED = ('transport', 'hybrid')
 SHUNT = ('project', 'damp', 'envelope', 'variance')
 TRUST = ('trust_linear', 'trust_square', 'trust_ratio', 'trust_joint')
-LAG = (*TRUST, 'lag_equal', 'lag_center', 'lag_budget', 'lag_joint')
+PAIRED = ('pair_mean', 'pair_power', 'pair_kcl', 'pair_clip')
+LAG = (*TRUST, *PAIRED, 'lag_equal', 'lag_center', 'lag_budget', 'lag_joint')
 METHODS = ('sign', 'spread', 'forward', 'reciprocal', *MODES, *JOINT, *SHUNT, *LAG)
 
 
@@ -44,6 +45,39 @@ def _device(table, passive, x, vf, last, inverse):
     g = table[np.arange(len(off)), state]
     offset = f*np.where(passive, g, np.where(state == 1, g-off, off-g))
     return (x-offset)/g if inverse else g*x+offset
+
+
+def _paired_measurements(mode, table, passive, v, branch, vf, last, rho, eta):
+    """Project compatible readings onto a shared affine branch segment.
+
+    At a knee, keep the raw pair if the measured quantities select different
+    sides. A zero reading is left untouched, including its sign bit.
+    """
+    f = vf[:, None]
+    off = table[:, 0]
+    knee = f*off
+    voltage_state = np.where(v < -f, 1, np.where((last == 1) & (v > f), 2, 0))
+    low = np.where(passive, 0., -knee)
+    current_state = np.where(branch < low, 1, np.where((last == 1) & (branch > knee), 2, 0))
+    same = (voltage_state == current_state) & (v != 0.) & (branch != 0.)
+    g = table[np.arange(len(off)), voltage_state]
+    target = _device(table, passive, branch, vf, last, True)
+    if mode == 'pair_mean':
+        weight = .5
+    else:
+        # Relative voltage and current errors in the same voltage units.
+        sv = rho[:, None]*abs(v)
+        si = eta[:, None]*abs(branch)/g
+        peak = np.maximum(sv, si)
+        rv = np.divide(sv, peak, out=np.zeros_like(sv), where=peak > 0.)
+        ri = np.divide(si, peak, out=np.zeros_like(si), where=peak > 0.)
+        weight = np.divide(rv*rv, rv*rv+ri*ri, out=np.zeros_like(rv), where=peak > 0.)
+    projected = np.where(same, v+weight*(target-v), v)
+    if mode in ('pair_kcl', 'pair_clip'):
+        current = np.where(same, branch+g*(projected-target), branch)
+    else:
+        current = branch
+    return projected, current
 
 
 def _limited(mode, delta, half):
@@ -106,6 +140,30 @@ def resolve(model, rails, voltage, current, vf, last, flip, branch, dual, rho, u
             u[inverse] = np.where(a < b, up, np.where(a > b, un, .5*(up+un)))
             er = eta[inverse]
             radius[inverse] = er*(2*np.minimum(a, b)+er*abs(rails[inverse]).sum(axis=1))
+        if mode in PAIRED:
+            mixed = (eta*rho > eps) & ~forward & ~inverse
+            if mixed.any():
+                v, balanced = _paired_measurements(
+                    mode, table, passive, voltage[mixed], branch[mixed],
+                    vf[mixed], last[mixed], rho[mixed], eta[mixed])
+                voltage = voltage.copy()
+                voltage[mixed] = v
+                j, k = model['balance']['pair']
+                p, q = flip[k], flip[j]
+                up, un = v[:, j]-v[:, k], v[:, p]-v[:, q]
+                a, b = abs(v[:, j])+abs(v[:, k]), abs(v[:, p])+abs(v[:, q])
+                updated = np.where(a < b, up, np.where(a > b, un, .5*(up+un)))
+                radius[mixed] += abs(updated-u[mixed])
+                u[mixed] = updated
+                if mode in ('pair_kcl', 'pair_clip'):
+                    port = sum(w*(balanced[:, j]-balanced[:, k]) for j, k, w in weights)
+                    updated = .5*(current[mixed]+port)
+                    if mode == 'pair_clip':
+                        lo = np.minimum(current[mixed], dual[mixed])
+                        hi = np.maximum(current[mixed], dual[mixed])
+                        updated = np.clip(updated, lo, hi)
+                    ri[mixed] += abs(updated-i[mixed])
+                    i[mixed] = updated
         if mode in JOINT:
             # Both measurement groups contribute only when neither dominates.
             mixed = (eta*rho > eps) & ~forward & ~inverse

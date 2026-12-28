@@ -204,6 +204,43 @@ class PortLaw(unittest.TestCase):
             if isinstance(observed[-1], tuple):
                 self.assertFalse(observed[-1][-1].any())
 
+    def test_paired_measurements_preserve_branch_and_signed_zero(self):
+        from portswitch_sr.port_resolution import PAIRED, _paired_measurements
+        table = np.array([[.25, 2., 4.]]*4)
+        passive = np.zeros(4, dtype=bool)
+        v = np.array([[2., -2., 2., -0.]])
+        i = np.array([[4., -1., -1., 0.]])
+        f, eps = np.array([0.]), np.array([.1])
+        for mode in PAIRED:
+            z, a = _paired_measurements(mode, table, passive, v, i, f, np.ones_like(v), eps, eps)
+            self.assertAlmostEqual(z[0, 0], 1.5 if mode == 'pair_mean' else 1.2)
+            self.assertEqual(z[0, 2], 2.)
+            self.assertTrue(np.signbit(z[0, 3]))
+            if mode in ('pair_kcl', 'pair_clip'):
+                self.assertAlmostEqual(a[0, 0], 4.*z[0, 0])
+                self.assertAlmostEqual(a[0, 1], 2.*z[0, 1])
+            else:
+                np.testing.assert_array_equal(a, i)
+
+    def test_paired_measurements_passive_and_permutation(self):
+        from portswitch_sr.port_resolution import PAIRED, _paired_measurements
+        table = np.array([[.1, 3., 0.], [.1, 3., 4.]])
+        passive = np.array([True, False])
+        v = np.array([[-.4, .5], [-.1, -.2]])
+        i = np.array([[-.6, 1.], [.02, -.2]])
+        f = np.full(2, .1)
+        rho, eta = np.array([.03, .02]), np.array([.02, .04])
+        for mode in PAIRED:
+            args = (mode, table, passive, v, i, f, np.array([[0., 1.]]*2), rho, eta)
+            z, a = _paired_measurements(*args)
+            rv, ri = _paired_measurements(mode, table[::-1], passive[::-1], v[:, ::-1],
+                                          i[:, ::-1], f, np.array([[1., 0.]]*2), rho, eta)
+            np.testing.assert_array_equal(rv[:, ::-1], z)
+            np.testing.assert_array_equal(ri[:, ::-1], a)
+            self.assertTrue(-.4 < z[0, 0] < -.3)
+            if mode in ('pair_kcl', 'pair_clip'):
+                self.assertAlmostEqual(a[0, 0], 3.*(z[0, 0]+.1))
+
     def test_confidence_from_contraction(self):
         law = np.array([.1, .7, .1, -.1, 0.])
         u = np.array([0., .1, .1])

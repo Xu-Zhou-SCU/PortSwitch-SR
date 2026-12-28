@@ -53,6 +53,89 @@
     </section>
     <noscript>请开启 JavaScript 以查看模型核验结果与项目进度。</noscript>
     <div id="notice" role="status"></div>
+    <section class="panel" id="round63" aria-labelledby="round63-title">
+      <div class="head">
+        <h2 id="round63-title">第 63 轮 · 哪些误导通来自历史状态</h2>
+        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run63.md">实验报告与复现 ↗</a>
+      </div>
+      <p class="key"><strong>保留 Lab 56。四种新方法都没有通过。</strong> 用支路电流反推电压并合并两类测量后，平方加权把 TNPC 四位有效数字第 5 档的 X 错误从 11 次降到 9 次，但在 NPC 半精度偏差 1/8 下从 7 次增至 999 次，其中误通 995 次、漏通 4 次。原精度的三个拓扑均没有改善。</p>
+      <p class="key">下表按完整开发集列出 X 错误次数。每种方法有 3,096 项去重检查，三次训练、两种方向和两种回放分别计数。单独舍入电压或电流时，每种方法最多错 6 次。</p>
+      <div id="round63-results">
+        <div class="series40-row">
+          <div><small>reciprocal</small><strong>Lab 56 重训</strong></div>
+          <div><small>TNPC 四位第 5 档 X</small>11</div>
+          <div><small>NPC 半精度偏差 1/8 X</small>7</div>
+          <div><small>全部开发条件最坏 X</small>68</div>
+          <div><small>超限项</small>228</div>
+        </div>
+        <div class="series40-row">
+          <div><small>pair_mean</small><strong>等权</strong></div>
+          <div><small>TNPC 四位第 5 档 X</small>6</div>
+          <div><small>NPC 半精度偏差 1/8 X</small>1,891</div>
+          <div><small>全部开发条件最坏 X</small>1,893</div>
+          <div><small>超限项</small>384</div>
+        </div>
+        <div class="series40-row">
+          <div><small>pair_power</small><strong>平方加权</strong></div>
+          <div><small>TNPC 四位第 5 档 X</small>9</div>
+          <div><small>NPC 半精度偏差 1/8 X</small>999</div>
+          <div><small>全部开发条件最坏 X</small>999</div>
+          <div><small>超限项</small>324</div>
+        </div>
+        <div class="series40-row">
+          <div><small>pair_kcl</small><strong>电流平衡</strong></div>
+          <div><small>TNPC 四位第 5 档 X</small>10</div>
+          <div><small>NPC 半精度偏差 1/8 X</small>999</div>
+          <div><small>全部开发条件最坏 X</small>999</div>
+          <div><small>超限项</small>324</div>
+        </div>
+        <div class="series40-row">
+          <div><small>pair_clip</small><strong>限制电流范围</strong></div>
+          <div><small>TNPC 四位第 5 档 X</small>10</div>
+          <div><small>NPC 半精度偏差 1/8 X</small>999</div>
+          <div><small>全部开发条件最坏 X</small>999</div>
+          <div><small>超限项</small>324</div>
+        </div>
+      </div>
+      <p class="key"><strong>把当拍输入和历史状态分开回放。</strong> 999 次中有 987 次集中在 NPC 工况 0。其中 958 次只用受扰历史就能重现，单独扰动当拍则不会在这些位置出错。四个新方法都出现这一现象。该诊断只用于定位问题。</p>
+      <p class="key">冻结基准在 NPC 真实 10 → 5 μs 迁移、原精度下，X 和 S 各错 5 次。镜像还原后差异均为零。低精度单位换算下 X 错 10 至 21 次。TNPC、ANPC、储能 VSC 仍缺同对象真实第二步长。</p>
+      <p class="key"><a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-lab56-preview">Windows x64 研究预览 56 ↗</a>　已复验离线训练、导出和双击界面，建议使用原精度输入。</p>
+      <details class="key">
+        <summary>下载误差来源、逐器件、镜像和跨步长结果</summary>
+        <a class="study" href="run63-projection.csv" download>端口投影误差 ↓</a>
+        <a class="study" href="run63-sensors.csv" download>电压与电流分开舍入 ↓</a>
+        <a class="study" href="run63-sensor-origins.csv" download>联合舍入新增错误 ↓</a>
+        <a class="study" href="run63-sensor-devices.csv" download>分量逐器件 ↓</a>
+        <a class="study" href="run63-sensor-checks.csv" download>分量复核 ↓</a>
+        <a class="study" href="run63-frozen-units.csv" download>冻结后单位换算 ↓</a>
+        <a class="study" href="run63-frozen-unit-devices.csv" download>冻结换算逐器件 ↓</a>
+        <a class="study" href="run63-frozen-unit-checks.csv" download>冻结换算复核 ↓</a>
+        <a class="study" href="run63.csv" download>完整评估 ↓</a>
+        <a class="study" href="run63-devices.csv" download>评估逐器件 ↓</a>
+        <a class="study" href="run63-checks.csv" download>模型和预测 ↓</a>
+        <a class="study" href="run63-reference.csv" download>手工与论文 ↓</a>
+        <a class="study" href="run63-fractions.csv" download>开发测量偏差 ↓</a>
+        <a class="study" href="run63-fraction-devices.csv" download>开发偏差逐器件 ↓</a>
+        <a class="study" href="run63-fraction-checks.csv" download>开发偏差复核 ↓</a>
+        <a class="study" href="run63-held.csv" download>冻结后追加验证 ↓</a>
+        <a class="study" href="run63-held-devices.csv" download>追加逐器件 ↓</a>
+        <a class="study" href="run63-held-checks.csv" download>追加复核 ↓</a>
+        <a class="study" href="run63-margins.csv" download>电压裕量 ↓</a>
+        <a class="study" href="run63-fine.csv" download>小幅偏差 ↓</a>
+        <a class="study" href="run63-coverage.csv" download>修正生效次数 ↓</a>
+        <a class="study" href="run63-controls.csv" download>开发对照 ↓</a>
+        <a class="study" href="run63-control-devices.csv" download>开发逐器件 ↓</a>
+        <a class="study" href="run63-units.csv" download>换算单位 ↓</a>
+        <a class="study" href="run63-unit-devices.csv" download>换算逐器件 ↓</a>
+        <a class="study" href="run63-unit-checks.csv" download>换算复核 ↓</a>
+        <a class="study" href="run63-shunt.csv" download>并联电导与记忆 ↓</a>
+        <a class="study" href="run63-lags.csv" download>两拍电流历史 ↓</a>
+        <a class="study" href="run63-interior.csv" download>中间幅度开发偏差 ↓</a>
+        <a class="study" href="run63-interior-devices.csv" download>中间幅度开发逐器件 ↓</a>
+        <a class="study" href="run63-interior-checks.csv" download>中间幅度开发复验 ↓</a>
+        <a class="study" href="run63.json" download>计时与运算图 ↓</a>
+      </details>
+    </section>
     <section class="panel" id="round62" aria-labelledby="round62-title">
       <div class="head">
         <h2 id="round62-title">第 62 轮 · 电压和电流同时舍入时，误差从哪里来</h2>
