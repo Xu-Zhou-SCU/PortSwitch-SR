@@ -204,6 +204,50 @@ class PortLaw(unittest.TestCase):
             if isinstance(observed[-1], tuple):
                 self.assertFalse(observed[-1][-1].any())
 
+    def test_shunt_resolved_signal_keeps_old_memory(self):
+        from portswitch_sr.port_resolution import SHUNT
+        law = np.array([.1, .7, .1, -.1, 0.])
+        u = np.array([0., .1, .09, .12, .05, .01])
+        i = np.array([0., 1., .95, 1.21, .51, .12])
+        gates = np.ones((len(i), 2))
+        r = np.full(len(i), 1.e-10)
+        before = _memory(i, u, law, 1., 1., gates, r, True)
+        self.assertTrue(before[1][1] > 0.)
+        for mode in SHUNT:
+            np.testing.assert_array_equal(_memory(i, u, law, 1., 1., gates, r, True, mode), before)
+
+    def test_shunt_projection_uses_measured_current(self):
+        law = np.array([.1, .7, .1, -.1, 0.])
+        gates = np.ones((3, 2))
+        u = np.array([0., .1, .09])
+        i = np.array([0., 1., 1.15])
+        radius = np.full(3, .01)
+        before, g = _memory(i, u, law, 1., 1., gates, radius, True)
+        h, new = _memory(i, u, law, 1., 1., gates, radius, True, 'project')
+        self.assertEqual(new[2], g[1])
+        v = (i[2]-h[1])/(new[1]+law[0])
+        expected = .7*(i[2]-new[1]*v)+.1*v-.1*(i[1]-new[1]*u[1])
+        self.assertAlmostEqual(h[2], expected)
+        self.assertNotAlmostEqual(h[2], before[2])
+
+    def test_shunt_observer_mirror_prefix_and_peak(self):
+        from portswitch_sr.port_resolution import SHUNT
+        law = np.array([.1, .7, .1, -.1, 0.])
+        gates = np.ones((5, 2))
+        u = np.array([0., .1, .09, .1, .11])
+        i = np.array([0., 1., 1.15, 1.06, 1.12])
+        radius = np.array([0., 0., .01, 0., 0.])
+        results = {}
+        for mode in SHUNT:
+            h, g = _memory(i, u, law, 1., 1., gates, radius, True, mode)
+            results[mode] = h
+            for k in range(1, len(u)+1):
+                rev, rg = _memory(-i[:k], -u[:k], law, 1., 1., gates[:k], radius[:k], True, mode)
+                np.testing.assert_array_equal(rev, -h[:k])
+                np.testing.assert_array_equal(rg, g[:k])
+        self.assertNotEqual(results['project'][3], results['envelope'][3])
+        self.assertNotEqual(results['damp'][2], results['variance'][2])
+
     def test_displacement_checks_guard_and_mirror(self):
         from examples.port_displacement import displacements, margins
         from examples.port_pressure import measurements

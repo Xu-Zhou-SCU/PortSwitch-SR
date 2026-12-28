@@ -285,7 +285,7 @@ def _resize(law, ratio):
     return np.array([B, A, C, D, E])
 
 
-def _memory(I, u, law, scale, signal, last, radius=None, smooth=False):
+def _memory(I, u, law, scale, signal, last, radius=None, smooth=False, observer=None):
     """Observe a changing parallel conductance using only completed (I,U) samples.
 
     Under constant G the residual has the factor U-a*U1-d*U2. Avoid division
@@ -296,6 +296,11 @@ def _memory(I, u, law, scale, signal, last, radius=None, smooth=False):
     h = np.empty_like(I)
     admittance = np.zeros_like(I)
     g = 0.
+    from .port_resolution import SHUNT
+    controlled = observer in SHUNT
+    peak = observer in ('envelope', 'variance')
+    project = observer in ('project', 'envelope')
+    maximum = 0.
     older = float(I[0])
     up = float(u[0])
     upp = up
@@ -315,12 +320,27 @@ def _memory(I, u, law, scale, signal, last, radius=None, smooth=False):
                 candidate = drift / ut
                 if candidate > scale and ((unchanged[k] and abs(ut) < abs(up)) or it/ut > scale):
                     g = candidate
+                    maximum = 0.
                     older = it - g*ut
                     up = ut
             elif g:
                 if radius is not None:
                     ut += max(-bound, min(bound, error/(g+b)))
                     error = it - h[k-1] - (g+b)*ut
+                    if controlled:
+                        # Current uncertainty from this voltage interval. The
+                        # peak is causal and resets when a new shunt appears.
+                        q = (g+b)*bound
+                        if peak:
+                            maximum = max(maximum, q)
+                            q = maximum
+                        if q > threshold:
+                            if project:
+                                error = 0.
+                            else:
+                                ratio = threshold/q
+                                error *= ratio*ratio if peak else ratio
+                            ut = (it-h[k-1]-error)/(g+b)
                     # A more precise observation can constrain the older
                     # dynamic current before we advance the recurrence.
                     if smooth and a and radius[k-1] > bound:
@@ -472,7 +492,7 @@ def predict(model, x, dt, diagnostics=False):
     boundary = model.get('boundary', {})
     mode = boundary.get('mode')
     h, g = _memory(I, u, law, model['scale'], model['signal'], last, radius,
-                   smooth=mode in ('history', 'joint'))
+                   smooth=mode in ('history', 'joint'), observer=model.get('resolution'))
     if 'edge' in model:
         from .port_edge import adjustment
         from .port_resolution import uncertainty
@@ -578,7 +598,8 @@ def main():
     residual = train.add_mutually_exclusive_group()
     residual.add_argument('--resolution', choices=('sign', 'spread', 'forward', 'reciprocal', 'instant', 'local', 'rms', 'deferred',
                                                     'transport', 'triple', 'consensus', 'hybrid',
-                                                    'bracket', 'winsor', 'biweight', 'cauchy'),
+                                                    'bracket', 'winsor', 'biweight', 'cauchy',
+                                                    'project', 'damp', 'envelope', 'variance'),
                           help='Fit a guarded residual and attach a dual measurement observer')
     residual.add_argument('--edge', choices=('edge', 'guard', 'soft', 'bounded'),
                        help='Experimental paired residual after a gate transition')

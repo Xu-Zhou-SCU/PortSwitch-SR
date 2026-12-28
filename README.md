@@ -2,6 +2,8 @@
 
 [研究进展 / Live progress](https://xu-zhou-scu.github.io/PortSwitch-SR/) · [中文说明](GUIDE.zh.md) · [Model snapshots](models)
 
+**[Round 60 · Shunt estimation under measurement error](docs/run60.md)** tested four experimental observers. Zeroing the residual reduced false turn-ons to 7 in one NPC test but raised them from 49 to 872 in another. All four methods failed development checks. We kept Lab 56 and verified its 5 conduction errors across 719,982 original-precision decisions at the second NPC time step. [Development stress tests](docs/run60-fractions.csv) · [Shunt diagnostics](docs/run60-shunt.csv)
+
 **[Round 59 · Sensitivity to partial rounding](docs/run59.md)** found that a small joint voltage and current perturbation can cause more false turn-ons than full rounding. A bounded current correction brought worst-case TNPC conduction errors from 11 to 9 across development unit conversions. It introduced errors on previously clean NPC devices in the new stress tests. The Lab 56 preview stays unchanged. Use original-precision inputs. [Measurement diagnostic](examples/port_displacement.py) · [Frozen model results](docs/run59-held.csv)
 
 **[Round 58 · Signed port errors and TNPC symmetry](docs/run58.md)** traced 13,014 of 13,015 orientation disagreements in the archived TNPC manual rule to one gate combination. Software predictions agreed after mapping both orientations to the same devices. The new signed correction kept five conduction errors on original-precision NPC transfer, but increased errors under joint rounding. Lab 56 remains the desktop preview. [Gate and device counts](docs/run58-gate-devices.csv)

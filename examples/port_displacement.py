@@ -44,7 +44,7 @@ def _readings(model, x, flip, law):
     rails, voltage, current, vf, gate, last = _fields(x, model['names'], len(flip))
     i, u, radius, _, v, ri = observe(model, x, rails, voltage, current, flip,
                                     resolve_inputs=(vf, last))
-    raw, g = _memory(i, u, law, model['scale'], model['signal'], last, radius, True)
+    raw, g = _memory(i, u, law, model['scale'], model['signal'], last, radius, True, model['resolution'])
     margin, eligible, edge = _reverse(v, vf, gate, last)
     z = i-law[0]*u-np.r_[raw[0], raw[:-1]]
     base = eligible & edge & (g == 0) & np.r_[False, g[:-1] == 0]

@@ -319,13 +319,13 @@ static inline void ps_observe(ps_context *s, double i, double u, int same, doubl
         } else if (!g && fabs(error)>threshold && u) {
             double candidate=drift/u;
             if (candidate>ps_scale[1] && ((same && fabs(u)<fabs(up)) || i/u>ps_scale[1])) {
-                g=candidate; older=i-g*u; up=u;
+                g=candidate; older=i-g*u; up=u;@NEW_SHUNT@
             }
         } else if (g) {
             if (PS_MODE>=2) {
                 double shift=error/(g+s->b);
                 u+=shift>radius ? radius : (shift < -radius ? -radius : shift);
-                error=i-s->h-(g+s->b)*u;
+                error=i-s->h-(g+s->b)*u;@OBSERVE@
                 if (PS_SMOOTH && s->a && s->previous_radius>radius) {
                     double limit=g*s->previous_radius;
                     double move=error/s->a;

@@ -53,6 +53,77 @@
     </section>
     <noscript>请开启 JavaScript 以查看模型核验结果与项目进度。</noscript>
     <div id="notice" role="status"></div>
+    <section class="panel" id="round60" aria-labelledby="round60-title">
+      <div class="head">
+        <h2 id="round60-title">第 60 轮 · NPC 误通与并联电导估计</h2>
+        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run60.md">误通分析与复现 ↗</a>
+      </div>
+      <p class="key"><strong>保留 Lab 56。四个新方案均未通过开发验证。</strong> 在一种舍入压力下，残差归零把三次重训的 X 错误从 54、68、54 次都降到 7 次。但在另一种压力下，错误由 49 次增至 872 次，其中 328 次手工法判对。</p>
+      <p class="key">NPC 10 μs 整组交叉验证，每项 239,988 个器件判断。电压和电流分别向四位有效数字舍入值移动 1/8，或向半精度舍入值移动 1/16。两列都是 X 错误次数，全部为误通，S 错误数相同。多个数按本机、AMD、Intel 顺序列出。</p>
+      <div id="round60-results">
+        <div class="series40-row">
+          <div><small>原基准</small><strong>Lab 56 重训</strong></div>
+          <div><small>四位偏差的 1/8</small><strong>54、68、54</strong></div>
+          <div><small>半精度偏差的 1/16</small><strong>49</strong></div>
+          <div><small>三拓扑常规最坏 X</small>9</div>
+          <div><small>三拓扑单位换算最坏 X</small>16</div>
+        </div>
+        <div class="series40-row">
+          <div><small>未采用</small><strong>残差归零</strong></div>
+          <div><small>四位偏差的 1/8</small><strong>7</strong></div>
+          <div><small>半精度偏差的 1/16</small><strong>872</strong></div>
+          <div><small>三拓扑常规最坏 X</small>13</div>
+          <div><small>三拓扑单位换算最坏 X</small>18</div>
+        </div>
+        <div class="series40-row">
+          <div><small>未采用</small><strong>按比例衰减</strong></div>
+          <div><small>四位偏差的 1/8</small><strong>1772</strong></div>
+          <div><small>半精度偏差的 1/16</small><strong>1772</strong></div>
+          <div><small>三拓扑常规最坏 X</small>9</div>
+          <div><small>三拓扑单位换算最坏 X</small>16</div>
+        </div>
+        <div class="series40-row">
+          <div><small>未采用</small><strong>峰值触发归零</strong></div>
+          <div><small>四位偏差的 1/8</small><strong>17</strong></div>
+          <div><small>半精度偏差的 1/16</small><strong>17</strong></div>
+          <div><small>三拓扑常规最坏 X</small>172</div>
+          <div><small>三拓扑单位换算最坏 X</small>516</div>
+        </div>
+        <div class="series40-row">
+          <div><small>未采用</small><strong>按峰值平方衰减</strong></div>
+          <div><small>四位偏差的 1/8</small><strong>12</strong></div>
+          <div><small>半精度偏差的 1/16</small><strong>17</strong></div>
+          <div><small>三拓扑常规最坏 X</small>15</div>
+          <div><small>三拓扑单位换算最坏 X</small>36</div>
+        </div>
+      </div>
+      <p class="key">两种偏差下手工法和论文对照均错 1,703 / 3,119 次。残差归零方案出现 872 次误通的测试中，并联电导估计在一个工况中断一拍，重新估计后该工况又发生 859 次误通。三次独立重训均复现这一过程。</p>
+      <p class="key"><strong>冻结基准，原始精度。</strong> 历史留出 X / S 为 NPC 1 / 1、TNPC 1 / 1、ANPC 0 / 1。NPC 真实 10 → 5 μs 迁移仍为 5 / 5，误通 2、漏通 3。联合舍入至半精度或四位有效数字时分别错 13 / 13、12 / 12，均超限。TNPC、ANPC 和储能 VSC 仍缺真实第二步长。</p>
+      <p class="key"><a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-lab56-preview">Windows x64 研究预览 56 ↗</a>　已复核离线训练、代码导出和桌面界面。建议保留原始测量精度。</p>
+      <details class="key">
+        <summary>下载逐条件、逐器件错误及电导诊断记录</summary>
+        <a class="study" href="run60.csv" download>完整评估 ↓</a>
+        <a class="study" href="run60-devices.csv" download>评估逐器件 ↓</a>
+        <a class="study" href="run60-checks.csv" download>模型和预测 ↓</a>
+        <a class="study" href="run60-reference.csv" download>手工与论文 ↓</a>
+        <a class="study" href="run60-fractions.csv" download>开发测量偏差 ↓</a>
+        <a class="study" href="run60-fraction-devices.csv" download>开发偏差逐器件 ↓</a>
+        <a class="study" href="run60-fraction-checks.csv" download>开发偏差复核 ↓</a>
+        <a class="study" href="run60-held.csv" download>冻结后追加验证 ↓</a>
+        <a class="study" href="run60-held-devices.csv" download>追加逐器件 ↓</a>
+        <a class="study" href="run60-held-checks.csv" download>追加复核 ↓</a>
+        <a class="study" href="run60-margins.csv" download>电压裕量 ↓</a>
+        <a class="study" href="run60-fine.csv" download>小幅偏差 ↓</a>
+        <a class="study" href="run60-coverage.csv" download>修正生效次数 ↓</a>
+        <a class="study" href="run60-controls.csv" download>开发对照 ↓</a>
+        <a class="study" href="run60-control-devices.csv" download>开发逐器件 ↓</a>
+        <a class="study" href="run60-units.csv" download>换算单位 ↓</a>
+        <a class="study" href="run60-unit-devices.csv" download>换算逐器件 ↓</a>
+        <a class="study" href="run60-unit-checks.csv" download>换算复核 ↓</a>
+        <a class="study" href="run60-shunt.csv" download>并联电导与记忆 ↓</a>
+        <a class="study" href="run60.json" download>计时与运算图 ↓</a>
+      </details>
+    </section>
     <section class="panel" id="round59" aria-labelledby="round59-title">
       <div class="head">
         <h2 id="round59-title">第 59 轮 · NPC 的小幅测量偏差也会触发误通</h2>

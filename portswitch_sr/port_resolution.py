@@ -6,7 +6,8 @@ MODES = (*LOCAL, 'deferred')
 ROBUST = ('bracket', 'winsor', 'biweight', 'cauchy')
 JOINT = ('transport', 'triple', 'consensus', 'hybrid', *ROBUST)
 SIGNED = ('transport', 'hybrid')
-METHODS = ('sign', 'spread', 'forward', 'reciprocal', *MODES, *JOINT)
+SHUNT = ('project', 'damp', 'envelope', 'variance')
+METHODS = ('sign', 'spread', 'forward', 'reciprocal', *MODES, *JOINT, *SHUNT)
 
 
 def attach(model, mode):
@@ -84,7 +85,7 @@ def resolve(model, rails, voltage, current, vf, last, flip, branch, dual, rho, u
     eta = np.maximum.accumulate(discrepancy)
     ri = .5*abs(current-dual) if mode in LOCAL else .5*scale*eta
     eps = np.finfo(float).eps
-    if mode in ('forward', 'reciprocal', *MODES, *JOINT):
+    if mode in ('forward', 'reciprocal', *MODES, *JOINT, *SHUNT):
         table, passive = slopes(model)
         forward = eta*eta > np.maximum(rho, eps)
         if forward.any():
@@ -92,7 +93,7 @@ def resolve(model, rails, voltage, current, vf, last, flip, branch, dual, rho, u
             i[forward] = sum(w*(alt[:, j]-alt[:, k]) for j, k, w in weights)
             ri[forward] = .5*scale[forward]*rho[forward]
         inverse = rho*rho > np.maximum(eta, eps)
-        if mode in ('reciprocal', *MODES, *JOINT) and inverse.any():
+        if mode in ('reciprocal', *MODES, *JOINT, *SHUNT) and inverse.any():
             v = _device(table, passive, branch[inverse], vf[inverse], last[inverse], True)
             voltage = voltage.copy()
             voltage[inverse] = v

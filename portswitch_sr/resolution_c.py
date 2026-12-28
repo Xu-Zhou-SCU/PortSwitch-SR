@@ -1,5 +1,5 @@
 """C99 emission for the optional paired measurement observer."""
-from .port_resolution import JOINT, LOCAL, MODES, ROBUST, SIGNED, slopes
+from .port_resolution import JOINT, LOCAL, MODES, ROBUST, SHUNT, SIGNED, slopes
 
 
 def _limited(mode):
@@ -29,7 +29,7 @@ def _limited(mode):
 
 def emit(model, weights, numbers, dual):
     mode = model.get('resolution')
-    default = dict(STATE='', PROPERTY='', DUAL=dual+"        i=.5*(i+projected);",
+    default = dict(STATE='', PROPERTY='', OBSERVE='', NEW_SHUNT='', DUAL=dual+"        i=.5*(i+projected);",
                    CHECK=' && !i', PAIR='!ice[j] && !ice[k]', SHRINK='')
     if mode is None:
         return default
@@ -44,7 +44,7 @@ def emit(model, weights, numbers, dual):
         double ri=.5*norm*t.eta;
         i=.5*(i+projected);
 """
-    if mode in ('forward', 'reciprocal', *MODES, *JOINT):
+    if mode in ('forward', 'reciprocal', *MODES, *JOINT, *SHUNT):
         table, _ = slopes(model)
         default['PROPERTY'] = 'static const double ps_g[PS_N][3] = '+numbers(table)+';\n'
         code += """        if (t.eta*t.eta>ps_max(t.rho,DBL_EPSILON)) {
@@ -62,7 +62,7 @@ def emit(model, weights, numbers, dual):
         code += """            ri=.5*norm*t.rho;
         }
 """
-    if mode in ('reciprocal', *MODES, *JOINT):
+    if mode in ('reciprocal', *MODES, *JOINT, *SHUNT):
         code += """        if (t.rho*t.rho>ps_max(t.eta,DBL_EPSILON)) {
             margin=-DBL_MAX;
             for (int j=0;j<PS_N;j++) {
@@ -157,4 +157,20 @@ def emit(model, weights, numbers, dual):
                 if (projected_error<err) err=projected_error;
             }
             z=copysign""")
+    if mode in SHUNT:
+        peak = mode in ('envelope', 'variance')
+        observe = "\n                double q=(g+s->b)*radius;"
+        if peak:
+            state += '    double peak_error;\n'
+            default['NEW_SHUNT'] = " s->peak_error=0.;"
+            observe += "\n                q=s->peak_error=ps_max(s->peak_error,q);"
+        observe += "\n                if (q>threshold) {"
+        if mode in ('project', 'envelope'):
+            observe += "\n                    error=0.;"
+        else:
+            observe += "\n                    double ratio=threshold/q;"
+            observe += "\n                    error*=" + ("ratio*ratio;" if peak else "ratio;")
+        default['OBSERVE'] = observe + """
+                    u=(i-s->h-error)/(g+s->b);
+                }"""
     return dict(default, DUAL=code, STATE=state, SHRINK=shrink)
