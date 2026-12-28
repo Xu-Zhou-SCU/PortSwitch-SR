@@ -296,8 +296,8 @@ def _memory(I, u, law, scale, signal, last, radius=None, smooth=False, observer=
     h = np.empty_like(I)
     admittance = np.zeros_like(I)
     g = 0.
-    from .port_resolution import DUAL, LAG, PAIRED, SHUNT, TRUST
-    trust = observer in TRUST or observer in PAIRED or observer in DUAL
+    from .port_resolution import DUAL, LAG, ORBIT, PAIRED, SHUNT, TRUST
+    trust = observer in TRUST or observer in PAIRED or observer in DUAL or observer in ORBIT
     controlled = observer in SHUNT
     lag = observer in LAG
     joint = observer == 'lag_joint'
@@ -640,7 +640,8 @@ def main():
                                                     'lag_equal', 'lag_center', 'lag_budget', 'lag_joint',
                                                     'trust_linear', 'trust_square', 'trust_ratio', 'trust_joint',
                                                     'pair_mean', 'pair_power', 'pair_kcl', 'pair_clip',
-                                                    'dual_min', 'dual_gate', 'dual_joint', 'dual_state'),
+                                                    'dual_min', 'dual_gate', 'dual_joint', 'dual_state',
+                                                    'orbit_fixed', 'orbit_flow', 'orbit_clear', 'orbit_ratio'),
                           help='Fit a guarded residual and attach a dual measurement observer')
     residual.add_argument('--edge', choices=('edge', 'guard', 'soft', 'bounded'),
                        help='Experimental paired residual after a gate transition')

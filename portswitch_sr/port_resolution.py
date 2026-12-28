@@ -10,7 +10,8 @@ SHUNT = ('project', 'damp', 'envelope', 'variance')
 TRUST = ('trust_linear', 'trust_square', 'trust_ratio', 'trust_joint')
 PAIRED = ('pair_mean', 'pair_power', 'pair_kcl', 'pair_clip')
 DUAL = ('dual_min', 'dual_gate', 'dual_joint', 'dual_state')
-LAG = (*TRUST, *PAIRED, *DUAL, 'lag_equal', 'lag_center', 'lag_budget', 'lag_joint')
+ORBIT = ('orbit_fixed', 'orbit_flow', 'orbit_clear', 'orbit_ratio')
+LAG = (*TRUST, *PAIRED, *DUAL, *ORBIT, 'lag_equal', 'lag_center', 'lag_budget', 'lag_joint')
 METHODS = ('sign', 'spread', 'forward', 'reciprocal', *MODES, *JOINT, *SHUNT, *LAG)
 
 
@@ -79,6 +80,26 @@ def _paired_measurements(mode, table, passive, v, branch, vf, last, rho, eta):
     else:
         current = branch
     return projected, current
+
+
+def _orbit_support(mode, flip, last, v, branch, off, vf, radius, eta):
+    """Check the completed sample, without making a decision for the next gate.
+
+    A gate pattern fixed by reflection can still have an open current path.
+    Look for a driven pair on opposite sides of the conduction knees. Both
+    senses of a pair are visited, so exchanging its terminals has no effect.
+    """
+    fixed = np.all(last == last[:, flip], axis=1) & np.any(last != 0., axis=1)
+    if mode == 'orbit_fixed':
+        return fixed
+    drop = vf[:, None]
+    knee = drop*off
+    if mode == 'orbit_clear':
+        drop = drop+radius[:, None]
+        knee = knee+eta[:, None]*abs(branch)
+    positive = (last != 0.) & (v > drop) & (branch > knee)
+    negative = (last != 0.) & (v < -drop) & (branch < -knee)
+    return fixed & np.any(positive & negative[:, flip], axis=1)
 
 
 def _common_displacement(mode, first, second, radius, u, i, half):
@@ -188,8 +209,12 @@ def resolve(model, rails, voltage, current, vf, last, flip, branch, dual, rho, u
                         updated = np.clip(updated, lo, hi)
                     ri[mixed] += abs(updated-i[mixed])
                     i[mixed] = updated
-        if mode in DUAL:
+        if mode in DUAL or mode in ORBIT:
             mixed = (eta*rho > eps) & ~forward & ~inverse
+            if mode in ORBIT and mixed.any():
+                mixed[mixed] = _orbit_support(
+                    mode, flip, last[mixed], voltage[mixed], branch[mixed],
+                    table[:, 0], vf[mixed], radius[mixed], eta[mixed])
             if mixed.any():
                 raw = voltage[mixed]
                 v, balanced = _paired_measurements(
@@ -202,8 +227,11 @@ def resolve(model, rails, voltage, current, vf, last, flip, branch, dual, rho, u
                 first = (v[:, j]-v[:, k])-(raw[:, j]-raw[:, k])
                 second = (v[:, p]-v[:, q])-(raw[:, p]-raw[:, q])
                 half = .5*abs(current[mixed]-dual[mixed])
+                policy = mode
+                if mode in ORBIT:
+                    policy = 'dual_state' if mode == 'orbit_ratio' else 'dual_gate'
                 du, di = _common_displacement(
-                    mode, first, second, radius[mixed], u[mixed], i[mixed], half)
+                    policy, first, second, radius[mixed], u[mixed], i[mixed], half)
                 if mode == 'dual_joint':
                     port = sum(w*(balanced[:, j]-balanced[:, k]) for j, k, w in weights)
                     change = .5*(port-dual[mixed])

@@ -204,6 +204,35 @@ class PortLaw(unittest.TestCase):
             if isinstance(observed[-1], tuple):
                 self.assertFalse(observed[-1][-1].any())
 
+    def test_gate_symmetry_does_not_imply_conduction(self):
+        from portswitch_sr.port_resolution import ORBIT, _orbit_support
+        flip = np.array([1, 0, 3, 2])
+        gate = np.array([[1, 1, 0, 0], [0, 0, 0, 0], [1, 1, 1, 0],
+                         [1, 1, 0, 0], [1, 1, 0, 0], [1, 1, 0, 0]])
+        v = np.tile([1., -1., 0., 0.], (6, 1))
+        branch = v.copy()
+        branch[3, 1] = 0.
+        branch[4, 1] = 1.
+        v[5, 1] = -.25
+        off = np.full(4, .125)
+        drop = np.full(6, .25)
+        for mode in ORBIT:
+            res = _orbit_support(mode, flip, gate, v, branch, off, drop, drop, drop)
+            expected = [1, 0, 0, 1, 1, 1] if mode == 'orbit_fixed' else [1, 0, 0, 0, 0, 0]
+            np.testing.assert_array_equal(res, expected)
+            reflected = _orbit_support(mode, flip, gate[:, flip], v[:, flip],
+                                       branch[:, flip], off[flip], drop, drop, drop)
+            np.testing.assert_array_equal(reflected, res)
+
+    def test_orbit_interval_excludes_a_knee_in_either_branch(self):
+        from portswitch_sr.port_resolution import _orbit_support
+        v = np.array([[1., -1.], [.75, -1.], [1., -1.], [1., -1.]])
+        branch = np.array([[1., -1.], [1., -1.], [.25, -1.], [1., -.25]])
+        args = (np.array([1, 0]), np.ones_like(v), v, branch, np.full(2, .25),
+                np.full(4, .5), np.full(4, .25), np.full(4, .5))
+        np.testing.assert_array_equal(_orbit_support('orbit_clear', *args), [1, 0, 0, 0])
+        np.testing.assert_array_equal(_orbit_support('orbit_flow', *args), [1]*4)
+
     def test_common_displacement_requires_agreement_and_respects_polarity(self):
         from portswitch_sr.port_resolution import DUAL, _common_displacement
         a = np.array([3., -2., 0., 1., 1., 4.])

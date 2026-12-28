@@ -1,5 +1,5 @@
 """C99 emission for the optional paired measurement observer."""
-from .port_resolution import DUAL, PAIRED, TRUST, JOINT, LAG, LOCAL, MODES, ROBUST, SHUNT, SIGNED, slopes
+from .port_resolution import DUAL, ORBIT, PAIRED, TRUST, JOINT, LAG, LOCAL, MODES, ROBUST, SHUNT, SIGNED, slopes
 
 
 def _limited(mode):
@@ -25,6 +25,32 @@ def _limited(mode):
             }
 """
     raise ValueError("Unknown bounded current estimator")
+
+
+def _orbit_test(mode):
+    """Generate only the predicates needed by this observer."""
+    code = """
+            int supported=last!=0;
+            for (int j=0;j<PS_N;j++) {
+                if (((last>>j)^(last>>ps_flip[j]))&1u) supported=0;
+            }"""
+    if mode != 'orbit_fixed':
+        code += """
+            int flow=0;
+            for (int j=0;j<PS_N;j++) {
+                int k=ps_flip[j];
+                if (!((last>>j)&(last>>k)&1u)) continue;
+                double drop=f, pos=f*ps_g[j][0], neg=f*ps_g[k][0];"""
+        if mode == 'orbit_clear':
+            code += """
+                drop+=radius;
+                pos+=t.eta*fabs(ice[j]);
+                neg+=t.eta*fabs(ice[k]);"""
+        code += """
+                if (raw[j]>drop && raw[k]<-drop && ice[j]>pos && ice[k]<-neg) flow=1;
+            }
+            supported=supported && flow;"""
+    return code
 
 
 def emit(model, weights, numbers, dual):
@@ -157,12 +183,17 @@ def emit(model, weights, numbers, dual):
         code += """
         }
 """
-    if mode in DUAL:
+    if mode in DUAL or mode in ORBIT:
         # Raw branch and rail arrays remain unchanged in the observer.
         code += """
         if (t.eta*t.rho>DBL_EPSILON
                 && !(t.eta*t.eta>ps_max(t.rho,DBL_EPSILON))
-                && !(t.rho*t.rho>ps_max(t.eta,DBL_EPSILON))) {
+                && !(t.rho*t.rho>ps_max(t.eta,DBL_EPSILON))) {"""
+        if mode in ORBIT:
+            code += _orbit_test(mode)
+            code += """
+            if (supported) {"""
+        code += """
             double v[PS_N];"""
         if mode == 'dual_joint':
             code += """
@@ -197,17 +228,17 @@ def emit(model, weights, numbers, dual):
             double x1=(v[PS_J]-v[PS_K])-(raw[PS_J]-raw[PS_K]);
             double x2=(v[l]-v[r])-(raw[l]-raw[r]);
             int agree=(x1>0. && x2>0.) || (x1<0. && x2<0.);"""
-        if mode == 'dual_gate':
+        if mode in ('dual_gate', 'orbit_fixed', 'orbit_flow', 'orbit_clear'):
             code += """
             agree=agree && ps_max(fabs(x1),fabs(x2))<=radius;"""
         code += """
             double cap=fmin(radius,.5*fabs(u));
             double du=agree ? copysign(fmin(fmin(fabs(x1),fabs(x2)),cap),x1) : 0.;
             double di=0.;"""
-        if mode in ('dual_state', 'dual_joint'):
+        if mode in ('dual_state', 'dual_joint', 'orbit_ratio'):
             code += """
             double half=.5*fabs(row[ps_input[2]]-projected);"""
-        if mode == 'dual_state':
+        if mode in ('dual_state', 'orbit_ratio'):
             code += """
             double bound=i ? fmin(half,fabs(i))/fabs(i) : 0.;
             double fraction=u ? du/u : 0.;
@@ -221,7 +252,11 @@ def emit(model, weights, numbers, dual):
             code += """
             di=du ? fmax(-half,fmin(.5*(port-projected),half)) : 0.;"""
         code += """
-            u+=du; radius+=fabs(du); i+=di; ri+=fabs(di);
+            u+=du; radius+=fabs(du); i+=di; ri+=fabs(di);"""
+        if mode in ORBIT:
+            code += """
+            }"""
+        code += """
         }
 """
     if mode in LOCAL:
@@ -302,10 +337,10 @@ def emit(model, weights, numbers, dual):
                         && fabs(s->a+s->d)>=.5*fabs(s->a);
                     double coefficient=shared?s->a+s->d:s->a;
                     double move=error/coefficient;"""
-        elif mode == 'lag_center' or mode in TRUST or mode in PAIRED or mode in DUAL:
+        elif mode == 'lag_center' or mode in TRUST or mode in PAIRED or mode in DUAL or mode in ORBIT:
             default['MOVE'] = """double move=limit>threshold && s->d<0.
                         ? s->a*error/(1.-s->d) : error/s->a;"""
-        if mode in TRUST or mode in PAIRED or mode in DUAL:
+        if mode in TRUST or mode in PAIRED or mode in DUAL or mode in ORBIT:
             if mode == 'trust_linear':
                 confidence = "weight=removed/limit;"
             elif mode == 'trust_ratio':
