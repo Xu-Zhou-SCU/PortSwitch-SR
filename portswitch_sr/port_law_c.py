@@ -328,14 +328,14 @@ static inline void ps_observe(ps_context *s, double i, double u, int same, doubl
                 error=i-s->h-(g+s->b)*u;@OBSERVE@
                 if (PS_SMOOTH && s->a && s->previous_radius>radius) {
                     double limit=g*s->previous_radius;
-                    double move=error/s->a;
+                    @MOVE@
                     move=move>limit ? limit : (move < -limit ? -limit : move);
-                    older+=move*(1.-radius/s->previous_radius);
+                    @CORRECT@
                 }
             }
             if (u && fabs(i)>threshold) {
                 double du=u-s->a*up-s->d*s->upp;
-                if (fabs(du)>.5*ps_max(fabs(u),ps_max(fabs(up),fabs(s->upp)))) {
+                @EXCITATION@
                     double change=error/du;
                     if (fabs(change)<.5*g) { older-=change*up; g+=change; }
                 }
@@ -345,7 +345,7 @@ static inline void ps_observe(ps_context *s, double i, double u, int same, doubl
     double j=i-g*u;
     s->h=s->a*j+s->c*u+s->d*older+s->e*up;
     s->older=j; s->upp=up; s->up=u; s->g=g;
-    if (PS_SMOOTH) s->previous_radius=radius;
+    @LAG_RADIUS@if (PS_SMOOTH) s->previous_radius=radius;
 }
 
 static inline double ps_dot(const double *p, const double *x) {

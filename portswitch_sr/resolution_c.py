@@ -1,5 +1,5 @@
 """C99 emission for the optional paired measurement observer."""
-from .port_resolution import JOINT, LOCAL, MODES, ROBUST, SHUNT, SIGNED, slopes
+from .port_resolution import JOINT, LAG, LOCAL, MODES, ROBUST, SHUNT, SIGNED, slopes
 
 
 def _limited(mode):
@@ -29,7 +29,10 @@ def _limited(mode):
 
 def emit(model, weights, numbers, dual):
     mode = model.get('resolution')
-    default = dict(STATE='', PROPERTY='', OBSERVE='', NEW_SHUNT='', DUAL=dual+"        i=.5*(i+projected);",
+    default = dict(STATE='', PROPERTY='', MOVE='double move=error/s->a;',
+                   CORRECT='older+=move*(1.-radius/s->previous_radius);',
+                   EXCITATION='if (fabs(du)>.5*ps_max(fabs(u),ps_max(fabs(up),fabs(s->upp)))) {',
+                   LAG_RADIUS='', OBSERVE='', NEW_SHUNT='', DUAL=dual+"        i=.5*(i+projected);",
                    CHECK=' && !i', PAIR='!ice[j] && !ice[k]', SHRINK='')
     if mode is None:
         return default
@@ -44,7 +47,7 @@ def emit(model, weights, numbers, dual):
         double ri=.5*norm*t.eta;
         i=.5*(i+projected);
 """
-    if mode in ('forward', 'reciprocal', *MODES, *JOINT, *SHUNT):
+    if mode in ('forward', 'reciprocal', *MODES, *JOINT, *SHUNT, *LAG):
         table, _ = slopes(model)
         default['PROPERTY'] = 'static const double ps_g[PS_N][3] = '+numbers(table)+';\n'
         code += """        if (t.eta*t.eta>ps_max(t.rho,DBL_EPSILON)) {
@@ -62,7 +65,7 @@ def emit(model, weights, numbers, dual):
         code += """            ri=.5*norm*t.rho;
         }
 """
-    if mode in ('reciprocal', *MODES, *JOINT, *SHUNT):
+    if mode in ('reciprocal', *MODES, *JOINT, *SHUNT, *LAG):
         code += """        if (t.rho*t.rho>ps_max(t.eta,DBL_EPSILON)) {
             margin=-DBL_MAX;
             for (int j=0;j<PS_N;j++) {
@@ -157,6 +160,27 @@ def emit(model, weights, numbers, dual):
                 if (projected_error<err) err=projected_error;
             }
             z=copysign""")
+    if mode in LAG:
+        if mode in ('lag_equal', 'lag_joint'):
+            default['MOVE'] = """int shared=limit>threshold && s->a*(s->a+s->d)>0.
+                        && fabs(s->a+s->d)>=.5*fabs(s->a);
+                    double coefficient=shared?s->a+s->d:s->a;
+                    double move=error/coefficient;"""
+        elif mode == 'lag_center':
+            default['MOVE'] = """double move=limit>threshold && s->d<0.
+                        ? s->a*error/(1.-s->d) : error/s->a;"""
+        if mode in ('lag_budget', 'lag_joint'):
+            coefficient = 'coefficient' if mode == 'lag_joint' else 's->a'
+            default['CORRECT'] = f"""double applied=move*(1.-radius/s->previous_radius);
+                    older+=applied;
+                    if (limit>threshold) error-={coefficient}*applied;"""
+        if mode == 'lag_joint':
+            state += '    double older_radius;\n'
+            default['LAG_RADIUS'] = 's->older_radius=s->previous_radius;\n    '
+            default['EXCITATION'] = """double cut=.5*ps_max(fabs(u),ps_max(fabs(up),fabs(s->upp)));
+                double span=radius+fabs(s->a)*s->previous_radius+fabs(s->d)*s->older_radius;
+                if (g*span>threshold) cut=ps_max(cut,span);
+                if (fabs(du)>cut) {"""
     if mode in SHUNT:
         peak = mode in ('envelope', 'variance')
         observe = "\n                double q=(g+s->b)*radius;"

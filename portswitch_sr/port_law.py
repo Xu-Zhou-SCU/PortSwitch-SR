@@ -296,8 +296,14 @@ def _memory(I, u, law, scale, signal, last, radius=None, smooth=False, observer=
     h = np.empty_like(I)
     admittance = np.zeros_like(I)
     g = 0.
-    from .port_resolution import SHUNT
+    from .port_resolution import LAG, SHUNT
     controlled = observer in SHUNT
+    lag = observer in LAG
+    joint = observer == 'lag_joint'
+    debit = joint or observer == 'lag_budget'
+    # A common error in the two lags contributes (a+d) times its size.
+    shared = (joint or observer == 'lag_equal') and a*(a+d) > 0. and abs(a+d) >= .5*abs(a)
+    center = observer == 'lag_center' and d < 0.
     peak = observer in ('envelope', 'variance')
     project = observer in ('project', 'envelope')
     maximum = 0.
@@ -345,11 +351,24 @@ def _memory(I, u, law, scale, signal, last, radius=None, smooth=False, observer=
                     # dynamic current before we advance the recurrence.
                     if smooth and a and radius[k-1] > bound:
                         limit = g*radius[k-1]
-                        shift = max(-limit, min(limit, error/a))
-                        older += shift*(1.-bound/radius[k-1])
+                        wide = lag and limit > threshold
+                        coefficient = a+d if wide and shared else a
+                        move = (a*error/(1.-d) if wide and center
+                                else error/coefficient)
+                        shift = max(-limit, min(limit, move))*(1.-bound/radius[k-1])
+                        older += shift
+                        if wide and debit:
+                            # Only unexplained innovation can identify a change in G.
+                            error -= coefficient*shift
                 if ut and abs(it) > threshold:
                     du = ut-a*up-d*upp
-                    if abs(du) > .5*max(abs(ut), abs(up), abs(upp)):
+                    cut = .5*max(abs(ut), abs(up), abs(upp))
+                    if joint and radius is not None:
+                        # Propagate the voltage intervals through the same two lags.
+                        span = bound+abs(a)*radius[k-1]+abs(d)*radius[k-2]
+                        if g*span > threshold:
+                            cut = max(cut, span)
+                    if abs(du) > cut:
                         change = error / du
                         if abs(change) < .5*g:
                             older -= change*up
@@ -599,7 +618,8 @@ def main():
     residual.add_argument('--resolution', choices=('sign', 'spread', 'forward', 'reciprocal', 'instant', 'local', 'rms', 'deferred',
                                                     'transport', 'triple', 'consensus', 'hybrid',
                                                     'bracket', 'winsor', 'biweight', 'cauchy',
-                                                    'project', 'damp', 'envelope', 'variance'),
+                                                    'project', 'damp', 'envelope', 'variance',
+                                                    'lag_equal', 'lag_center', 'lag_budget', 'lag_joint'),
                           help='Fit a guarded residual and attach a dual measurement observer')
     residual.add_argument('--edge', choices=('edge', 'guard', 'soft', 'bounded'),
                        help='Experimental paired residual after a gate transition')

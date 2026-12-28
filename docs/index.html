@@ -53,6 +53,81 @@
     </section>
     <noscript>请开启 JavaScript 以查看模型核验结果与项目进度。</noscript>
     <div id="notice" role="status"></div>
+    <section class="panel" id="round61" aria-labelledby="round61-title">
+      <div class="head">
+        <h2 id="round61-title">第 61 轮 · 两拍电流校正减少了 NPC 误通</h2>
+        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run61.md">完整结果与复现 ↗</a>
+      </div>
+      <p class="key"><strong>三种校正都把测量偏差测试的最坏 X 从 68 次降到 9 次。</strong> 在三个单端口拓扑的开发交叉验证中，每种校正的 1,080 项偏差测试和追加 360 项测试均未超限。三次重训的预测一致。原始精度的结果没有变化。</p>
+      <p class="key">下表列出 X 错误次数。前两列是 NPC 10 μs 的两种测量偏差，各含 239,988 个器件判断。三次数值按本机、AMD、Intel 排列。后两列分别为 TNPC 5 μs 的单位换算压力和三种拓扑的追加偏差测试。</p>
+      <div id="round61-results">
+        <div class="series40-row">
+          <div><small>reciprocal</small><strong>Lab 56 重训</strong></div>
+          <div><small>NPC 四位偏差 1/8</small><strong>54、68、54</strong></div>
+          <div><small>NPC 半精度偏差 1/16</small><strong>49</strong></div>
+          <div><small>TNPC 半精度换算第 8 档</small>9</div>
+          <div><small>追加偏差最坏 X</small>66</div>
+        </div>
+        <div class="series40-row">
+          <div><small>lag_equal</small><strong>两拍同向校正</strong></div>
+          <div><small>NPC 四位偏差 1/8</small><strong>7</strong></div>
+          <div><small>NPC 半精度偏差 1/16</small><strong>7</strong></div>
+          <div><small>TNPC 半精度换算第 8 档</small>13</div>
+          <div><small>追加偏差最坏 X</small>9</div>
+        </div>
+        <div class="series40-row">
+          <div><small>lag_center</small><strong>中心电流校正</strong></div>
+          <div><small>NPC 四位偏差 1/8</small><strong>7</strong></div>
+          <div><small>NPC 半精度偏差 1/16</small><strong>7</strong></div>
+          <div><small>TNPC 半精度换算第 8 档</small>11</div>
+          <div><small>追加偏差最坏 X</small>9</div>
+        </div>
+        <div class="series40-row">
+          <div><small>lag_budget</small><strong>扣除已解释残差</strong></div>
+          <div><small>NPC 四位偏差 1/8</small><strong>54、68、54</strong></div>
+          <div><small>NPC 半精度偏差 1/16</small><strong>49</strong></div>
+          <div><small>TNPC 半精度换算第 8 档</small>9</div>
+          <div><small>追加偏差最坏 X</small>66</div>
+        </div>
+        <div class="series40-row">
+          <div><small>lag_joint</small><strong>两拍联合校正</strong></div>
+          <div><small>NPC 四位偏差 1/8</small><strong>7</strong></div>
+          <div><small>NPC 半精度偏差 1/16</small><strong>7</strong></div>
+          <div><small>TNPC 半精度换算第 8 档</small>11</div>
+          <div><small>追加偏差最坏 X</small>9</div>
+        </div>
+      </div>
+      <p class="key"><strong>保留 Lab 56。</strong> 中心电流和两拍联合校正在 TNPC 第 8 档都修复了 2 次错误，又新增 4 次误通，X 从 9 次升至 11 次。新增错误集中在 S3、S4 同时误通的两拍。纯手工法这 4 次也错，论文拟合对照均正确。四个新方法都未进入迁移确认。</p>
+      <p class="key">冻结基准在原精度历史留出上的 X / S 为 NPC 1 / 1、TNPC 1 / 1、ANPC 0 / 1。NPC 真实 10 → 5 μs 迁移 5 / 5，误通 2、漏通 3。半精度与四位联合舍入仍分别错 13 / 13、12 / 12。TNPC、ANPC、储能 VSC 仍缺真实第二步长。</p>
+      <p class="key"><a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-lab56-preview">Windows x64 研究预览 56 ↗</a>　已核验离线训练、导出和双击界面。新增的电导与电流历史诊断可从研究仓库运行。</p>
+      <details class="key">
+        <summary>下载逐工况、器件、跨平台及追加偏差数据</summary>
+        <a class="study" href="run61.csv" download>完整评估 ↓</a>
+        <a class="study" href="run61-devices.csv" download>评估逐器件 ↓</a>
+        <a class="study" href="run61-checks.csv" download>模型和预测 ↓</a>
+        <a class="study" href="run61-reference.csv" download>手工与论文 ↓</a>
+        <a class="study" href="run61-fractions.csv" download>开发测量偏差 ↓</a>
+        <a class="study" href="run61-fraction-devices.csv" download>开发偏差逐器件 ↓</a>
+        <a class="study" href="run61-fraction-checks.csv" download>开发偏差复核 ↓</a>
+        <a class="study" href="run61-held.csv" download>冻结后追加验证 ↓</a>
+        <a class="study" href="run61-held-devices.csv" download>追加逐器件 ↓</a>
+        <a class="study" href="run61-held-checks.csv" download>追加复核 ↓</a>
+        <a class="study" href="run61-margins.csv" download>电压裕量 ↓</a>
+        <a class="study" href="run61-fine.csv" download>小幅偏差 ↓</a>
+        <a class="study" href="run61-coverage.csv" download>修正生效次数 ↓</a>
+        <a class="study" href="run61-controls.csv" download>开发对照 ↓</a>
+        <a class="study" href="run61-control-devices.csv" download>开发逐器件 ↓</a>
+        <a class="study" href="run61-units.csv" download>换算单位 ↓</a>
+        <a class="study" href="run61-unit-devices.csv" download>换算逐器件 ↓</a>
+        <a class="study" href="run61-unit-checks.csv" download>换算复核 ↓</a>
+        <a class="study" href="run61-shunt.csv" download>并联电导与记忆 ↓</a>
+        <a class="study" href="run61-lags.csv" download>两拍电流历史 ↓</a>
+        <a class="study" href="run61-interior.csv" download>追加开发偏差 ↓</a>
+        <a class="study" href="run61-interior-devices.csv" download>追加开发逐器件 ↓</a>
+        <a class="study" href="run61-interior-checks.csv" download>追加开发复验 ↓</a>
+        <a class="study" href="run61.json" download>计时与运算图 ↓</a>
+      </details>
+    </section>
     <section class="panel" id="round60" aria-labelledby="round60-title">
       <div class="head">
         <h2 id="round60-title">第 60 轮 · NPC 误通与并联电导估计</h2>

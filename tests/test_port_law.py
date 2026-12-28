@@ -204,6 +204,51 @@ class PortLaw(unittest.TestCase):
             if isinstance(observed[-1], tuple):
                 self.assertFalse(observed[-1][-1].any())
 
+    def test_shunt_lag_gains(self):
+        law = np.array([.1, .7, .1, -.1, 0.])
+        u = np.array([0., .1, .1])
+        i = np.array([0., 1., 1.026])
+        r = np.array([0., .01, 0.])
+        gates = np.ones((3, 2))
+        for mode, gain in [('lag_equal', 1/.6), ('lag_center', .7/1.1),
+                           ('lag_budget', 1/.7), ('lag_joint', 1/.6)]:
+            h, g = _memory(i, u, law, 1., 1., gates, r, True, mode)
+            self.assertAlmostEqual(g[2], 9.9)
+            self.assertAlmostEqual(h[2], .7*.036+.01-.1*(.01+.01*gain))
+
+    def test_shunt_debit_and_interval(self):
+        law = np.array([.1, .7, .1, -.1, 0.])
+        u = np.array([0., .1, .005])
+        i = np.array([0., 1., .076])
+        gates = np.ones((3, 2))
+        r = np.array([0., .01, 0.])
+        _, before = _memory(i, u, law, 1., 1., gates, r, True)
+        self.assertNotAlmostEqual(before[2], before[1])
+        for mode in ('lag_budget', 'lag_joint'):
+            _, g = _memory(i, u, law, 1., 1., gates, r, True, mode)
+            self.assertAlmostEqual(g[2], g[1])
+        # The two-step interval alone can obscure the voltage difference.
+        r = np.array([1., 0., 0.])
+        _, g = _memory(i, u, law, 1., 1., gates, r, True, 'lag_joint')
+        self.assertEqual(g[2], g[1])
+
+    def test_shunt_lag_mirror_causal_and_resolved(self):
+        from portswitch_sr.port_resolution import LAG
+        law = np.array([.1, .7, .1, -.1, 0.])
+        gates = np.ones((5, 2))
+        u = np.array([0., .1, .09, .1, .11])
+        i = np.array([0., 1., 1.15, 1.06, 1.12])
+        r = np.array([0., .01, .002, 0., 0.])
+        small = r*1.e-10
+        ref = _memory(i, u, law, 1., 1., gates, small, True)
+        for mode in LAG:
+            np.testing.assert_array_equal(_memory(i, u, law, 1., 1., gates, small, True, mode), ref)
+            h, g = _memory(i, u, law, 1., 1., gates, r, True, mode)
+            for k in range(1, len(u)+1):
+                rev, rg = _memory(-i[:k], -u[:k], law, 1., 1., gates[:k], r[:k], True, mode)
+                np.testing.assert_array_equal(rev, -h[:k])
+                np.testing.assert_array_equal(rg, g[:k])
+
     def test_shunt_resolved_signal_keeps_old_memory(self):
         from portswitch_sr.port_resolution import SHUNT
         law = np.array([.1, .7, .1, -.1, 0.])
