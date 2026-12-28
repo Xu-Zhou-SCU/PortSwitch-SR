@@ -7,7 +7,8 @@ ROBUST = ('bracket', 'winsor', 'biweight', 'cauchy')
 JOINT = ('transport', 'triple', 'consensus', 'hybrid', *ROBUST)
 SIGNED = ('transport', 'hybrid')
 SHUNT = ('project', 'damp', 'envelope', 'variance')
-LAG = ('lag_equal', 'lag_center', 'lag_budget', 'lag_joint')
+TRUST = ('trust_linear', 'trust_square', 'trust_ratio', 'trust_joint')
+LAG = (*TRUST, 'lag_equal', 'lag_center', 'lag_budget', 'lag_joint')
 METHODS = ('sign', 'spread', 'forward', 'reciprocal', *MODES, *JOINT, *SHUNT, *LAG)
 
 

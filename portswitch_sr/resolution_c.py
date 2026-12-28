@@ -1,5 +1,5 @@
 """C99 emission for the optional paired measurement observer."""
-from .port_resolution import JOINT, LAG, LOCAL, MODES, ROBUST, SHUNT, SIGNED, slopes
+from .port_resolution import TRUST, JOINT, LAG, LOCAL, MODES, ROBUST, SHUNT, SIGNED, slopes
 
 
 def _limited(mode):
@@ -161,14 +161,36 @@ def emit(model, weights, numbers, dual):
             }
             z=copysign""")
     if mode in LAG:
-        if mode in ('lag_equal', 'lag_joint'):
+        if mode in ('lag_equal', 'lag_joint', 'trust_joint'):
             default['MOVE'] = """int shared=limit>threshold && s->a*(s->a+s->d)>0.
                         && fabs(s->a+s->d)>=.5*fabs(s->a);
                     double coefficient=shared?s->a+s->d:s->a;
                     double move=error/coefficient;"""
-        elif mode == 'lag_center':
+        elif mode == 'lag_center' or mode in TRUST:
             default['MOVE'] = """double move=limit>threshold && s->d<0.
                         ? s->a*error/(1.-s->d) : error/s->a;"""
+        if mode in TRUST:
+            if mode == 'trust_linear':
+                confidence = "weight=removed/limit;"
+            elif mode == 'trust_ratio':
+                confidence = """double ratio=removed/(removed+threshold);
+                        weight=ratio*ratio/(ratio*ratio+(1.-ratio)*(1.-ratio));"""
+            else:
+                confidence = """double ratio=removed>=threshold ? 1. : removed/threshold;
+                        weight=ratio*ratio;"""
+            default['CORRECT'] = """double taper=1.-radius/s->previous_radius;
+                    double weight=0.;
+                    if (limit>threshold) {
+                        double removed=(limit-threshold)*taper;
+                        """ + confidence + """
+                        double base=error/s->a;
+                        base=base>limit ? limit : (base < -limit ? -limit : base);
+                        move=base+weight*(move-base);
+                    }
+                    move*=taper;
+                    older+=move;"""
+            if mode == 'trust_joint':
+                default['CORRECT'] += "\n                    if (limit>threshold) error-=coefficient*weight*move;"
         if mode in ('lag_budget', 'lag_joint'):
             coefficient = 'coefficient' if mode == 'lag_joint' else 's->a'
             default['CORRECT'] = f"""double applied=move*(1.-radius/s->previous_radius);

@@ -296,14 +296,15 @@ def _memory(I, u, law, scale, signal, last, radius=None, smooth=False, observer=
     h = np.empty_like(I)
     admittance = np.zeros_like(I)
     g = 0.
-    from .port_resolution import LAG, SHUNT
+    from .port_resolution import LAG, SHUNT, TRUST
+    trust = observer in TRUST
     controlled = observer in SHUNT
     lag = observer in LAG
     joint = observer == 'lag_joint'
     debit = joint or observer == 'lag_budget'
     # A common error in the two lags contributes (a+d) times its size.
-    shared = (joint or observer == 'lag_equal') and a*(a+d) > 0. and abs(a+d) >= .5*abs(a)
-    center = observer == 'lag_center' and d < 0.
+    shared = (joint or observer in ('lag_equal', 'trust_joint')) and a*(a+d) > 0. and abs(a+d) >= .5*abs(a)
+    center = (observer == 'lag_center' or (trust and observer != 'trust_joint')) and d < 0.
     peak = observer in ('envelope', 'variance')
     project = observer in ('project', 'envelope')
     maximum = 0.
@@ -355,7 +356,24 @@ def _memory(I, u, law, scale, signal, last, radius=None, smooth=False, observer=
                         coefficient = a+d if wide and shared else a
                         move = (a*error/(1.-d) if wide and center
                                 else error/coefficient)
-                        shift = max(-limit, min(limit, move))*(1.-bound/radius[k-1])
+                        taper = 1.-bound/radius[k-1]
+                        shift = max(-limit, min(limit, move))
+                        if wide and trust:
+                            # Current uncertainty removed above the load tolerance.
+                            removed = (limit-threshold)*taper
+                            if observer == 'trust_linear':
+                                weight = removed/limit
+                            elif observer == 'trust_ratio':
+                                ratio = removed/(removed+threshold)
+                                weight = ratio*ratio/(ratio*ratio+(1.-ratio)*(1.-ratio))
+                            else:
+                                ratio = 1. if removed >= threshold else removed/threshold
+                                weight = ratio*ratio
+                            base = max(-limit, min(limit, error/a))
+                            shift = base+weight*(shift-base)
+                        shift *= taper
+                        if wide and observer == 'trust_joint':
+                            error -= coefficient*weight*shift
                         older += shift
                         if wide and debit:
                             # Only unexplained innovation can identify a change in G.
@@ -619,7 +637,8 @@ def main():
                                                     'transport', 'triple', 'consensus', 'hybrid',
                                                     'bracket', 'winsor', 'biweight', 'cauchy',
                                                     'project', 'damp', 'envelope', 'variance',
-                                                    'lag_equal', 'lag_center', 'lag_budget', 'lag_joint'),
+                                                    'lag_equal', 'lag_center', 'lag_budget', 'lag_joint',
+                                                    'trust_linear', 'trust_square', 'trust_ratio', 'trust_joint'),
                           help='Fit a guarded residual and attach a dual measurement observer')
     residual.add_argument('--edge', choices=('edge', 'guard', 'soft', 'bounded'),
                        help='Experimental paired residual after a gate transition')

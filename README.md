@@ -2,6 +2,8 @@
 
 [研究进展 / Live progress](https://xu-zhou-scu.github.io/PortSwitch-SR/) · [中文说明](GUIDE.zh.md) · [Model snapshots](models)
 
+**[Round 62 · Weighting the current history](docs/run62.md)** preserved the improvement on NPC and prevented the extra TNPC errors seen in round 61. All four candidates still exceeded nine conduction errors on 156 of 2,088 development checks. Rounding either sensor family alone reproduced none of the new conduction errors. Rounding both together did. Lab 56 remains the research preview. [Sensor tests](docs/run62-sensors.csv) · [Frozen model at different units](docs/run62-frozen-units.csv)
+
 **[Round 61 · Lagged current correction](docs/run61.md)** reduced the worst conduction error count from 68 to 9 on the development measurement sweep. Three methods repeated that improvement across three training platforms. A TNPC unit conversion raised errors from 9 to 11 or 13, so the automatic checks rejected those methods. Lab 56 remains the preview. [Audit current history](examples/shunt_history.py) · [Additional measurement tests](docs/run61-interior.csv)
 
 **[Round 60 · Shunt estimation under measurement error](docs/run60.md)** tested four experimental observers. Zeroing the residual reduced false turn-ons to 7 in one NPC test but raised them from 49 to 872 in another. All four methods failed development checks. We kept Lab 56 and verified its 5 conduction errors across 719,982 original-precision decisions at the second NPC time step. [Development stress tests](docs/run60-fractions.csv) · [Shunt diagnostics](docs/run60-shunt.csv)

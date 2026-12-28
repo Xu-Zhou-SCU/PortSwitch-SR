@@ -204,6 +204,43 @@ class PortLaw(unittest.TestCase):
             if isinstance(observed[-1], tuple):
                 self.assertFalse(observed[-1][-1].any())
 
+    def test_confidence_from_contraction(self):
+        law = np.array([.1, .7, .1, -.1, 0.])
+        u = np.array([0., .1, .1])
+        gates = np.ones((3, 2))
+        # G*r1 = 2T, half of the radius is removed. Innovation after clipping is T/2.
+        t = .001
+        r = np.array([0., 2*t/9.9, t/9.9])
+        i = np.array([0., 1., 1.016+10*r[2]+t/2])
+        for mode, w in [('trust_linear', .25), ('trust_square', .25),
+                        ('trust_ratio', .2), ('trust_joint', .25)]:
+            h, g = _memory(i, u, law, 1., 1., gates, r, True, mode)
+            gain = 1/.6 if mode == 'trust_joint' else .7/1.1
+            shift = t/4*((1.-w)/.7+w*gain)
+            self.assertAlmostEqual(g[2], 9.9)
+            self.assertAlmostEqual(h[2], .7*(i[2]-9.9*(.1+r[2]))+.1*(.1+r[2])-.1*(.01+shift))
+
+    def test_confidence_full_and_unresolved(self):
+        from portswitch_sr.port_resolution import TRUST
+        law = np.array([.1, .7, .1, -.1, 0.])
+        u = np.array([0., .1, .1])
+        i = np.array([0., 1., 1.026])
+        gates = np.ones((3, 2))
+        for radius in ([0., .01, 0.], [0., .01, .01], [0., .00001, 0.]):
+            args = i, u, law, 1., 1., gates, np.array(radius), True
+            for mode in TRUST:
+                ref = 'lag_joint' if mode == 'trust_joint' else 'lag_center'
+                if radius[2] or radius[1] < .001:
+                    ref = 'reciprocal'
+                expected = np.array(_memory(*args, ref))
+                if ref == 'lag_center' and mode != 'trust_square':
+                    # Only the capped weight reaches unity at a finite signal.
+                    e = 9.9*radius[1]-.001
+                    w = e/(e+.001) if mode == 'trust_linear' else e*e/(e*e+1.e-6)
+                    base = np.array(_memory(*args, 'reciprocal'))
+                    expected = base+w*(expected-base)
+                np.testing.assert_allclose(_memory(*args, mode), expected, atol=1.e-14)
+
     def test_shunt_lag_gains(self):
         law = np.array([.1, .7, .1, -.1, 0.])
         u = np.array([0., .1, .1])
