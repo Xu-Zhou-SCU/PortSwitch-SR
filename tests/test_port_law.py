@@ -204,6 +204,35 @@ class PortLaw(unittest.TestCase):
             if isinstance(observed[-1], tuple):
                 self.assertFalse(observed[-1][-1].any())
 
+    def test_voltage_band_endpoints(self):
+        from portswitch_sr.port_resolution import _voltage_band
+        radius = np.array([0., 1., 1., 1., 1.])
+        shift = np.array([0., -1., -.25, .5, 1.])
+        center, width = _voltage_band('band_inner', shift, radius)
+        np.testing.assert_array_equal(center, shift)
+        np.testing.assert_array_equal(width, [0., 0., .75, .5, 0.])
+        self.assertTrue(np.all(abs(center)+width <= radius))
+        for mode in ('band_overlap', 'band_dual'):
+            center, width = _voltage_band(mode, shift, radius)
+            np.testing.assert_array_equal(center-width, np.maximum(-radius, shift-radius))
+            np.testing.assert_array_equal(center+width, np.minimum(radius, shift+radius))
+
+    def test_voltage_band_reflection_and_saturation(self):
+        from portswitch_sr.port_resolution import BAND, _voltage_band
+        shift = np.array([-.5, -.25, 0., .25, .5])
+        radius = np.full_like(shift, .5)
+        for mode in BAND:
+            du, r = _voltage_band(mode, shift, radius)
+            opposite, reflected = _voltage_band(mode, -shift, radius)
+            np.testing.assert_array_equal(du, -opposite)
+            np.testing.assert_array_equal(r, reflected)
+            # At the saturated endpoint in the direction of the correction,
+            # the endpoint cannot travel farther than the proposed shift.
+            self.assertTrue(np.all(abs(du)+r <= radius+abs(shift)))
+            if mode != 'band_move':
+                np.testing.assert_array_equal(abs(du)+r, radius)
+        np.testing.assert_array_equal(radius, .5)
+
     def test_gate_symmetry_does_not_imply_conduction(self):
         from portswitch_sr.port_resolution import ORBIT, _orbit_support
         flip = np.array([1, 0, 3, 2])

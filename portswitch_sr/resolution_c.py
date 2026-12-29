@@ -1,5 +1,6 @@
 """C99 emission for the optional paired measurement observer."""
-from .port_resolution import DUAL, ORBIT, PAIRED, TRUST, JOINT, LAG, LOCAL, MODES, ROBUST, SHUNT, SIGNED, slopes
+from .port_resolution import (BAND, DUAL, ORBIT, PAIRED, TRUST, JOINT, LAG, LOCAL,
+                              MODES, ROBUST, SHUNT, SIGNED, SUPPORTED, slopes)
 
 
 def _limited(mode):
@@ -183,13 +184,13 @@ def emit(model, weights, numbers, dual):
         code += """
         }
 """
-    if mode in DUAL or mode in ORBIT:
+    if mode in DUAL or mode in ORBIT or mode in BAND:
         # Raw branch and rail arrays remain unchanged in the observer.
         code += """
         if (t.eta*t.rho>DBL_EPSILON
                 && !(t.eta*t.eta>ps_max(t.rho,DBL_EPSILON))
                 && !(t.rho*t.rho>ps_max(t.eta,DBL_EPSILON))) {"""
-        if mode in ORBIT:
+        if mode in SUPPORTED:
             code += _orbit_test(mode)
             code += """
             if (supported) {"""
@@ -228,13 +229,14 @@ def emit(model, weights, numbers, dual):
             double x1=(v[PS_J]-v[PS_K])-(raw[PS_J]-raw[PS_K]);
             double x2=(v[l]-v[r])-(raw[l]-raw[r]);
             int agree=(x1>0. && x2>0.) || (x1<0. && x2<0.);"""
-        if mode in ('dual_gate', 'orbit_fixed', 'orbit_flow', 'orbit_clear'):
+        if mode in ('dual_gate', 'orbit_fixed', 'orbit_flow', 'orbit_clear') or mode in BAND:
             code += """
             agree=agree && ps_max(fabs(x1),fabs(x2))<=radius;"""
         code += """
             double cap=fmin(radius,.5*fabs(u));
-            double du=agree ? copysign(fmin(fmin(fabs(x1),fabs(x2)),cap),x1) : 0.;
-            double di=0.;"""
+            double du=agree ? copysign(fmin(fmin(fabs(x1),fabs(x2)),cap),x1) : 0.;"""
+        if mode not in BAND:
+            code += "\n            double di=0.;"
         if mode in ('dual_state', 'dual_joint', 'orbit_ratio'):
             code += """
             double half=.5*fabs(row[ps_input[2]]-projected);"""
@@ -251,9 +253,17 @@ def emit(model, weights, numbers, dual):
                 code += f"\n            port+={numbers(w)}*(adjusted[{j}]-adjusted[{k}]);"
             code += """
             di=du ? fmax(-half,fmin(.5*(port-projected),half)) : 0.;"""
-        code += """
+        if mode in BAND:
+            # No current displacement in the voltage-only observers.
+            if mode in ('band_overlap', 'band_dual'):
+                code += "\n            du*=.5;"
+            if mode != 'band_move':
+                code += "\n            radius=fmax(0.,radius-fabs(du));"
+            code += "\n            u+=du;"
+        else:
+            code += """
             u+=du; radius+=fabs(du); i+=di; ri+=fabs(di);"""
-        if mode in ORBIT:
+        if mode in SUPPORTED:
             code += """
             }"""
         code += """
@@ -337,10 +347,10 @@ def emit(model, weights, numbers, dual):
                         && fabs(s->a+s->d)>=.5*fabs(s->a);
                     double coefficient=shared?s->a+s->d:s->a;
                     double move=error/coefficient;"""
-        elif mode == 'lag_center' or mode in TRUST or mode in PAIRED or mode in DUAL or mode in ORBIT:
+        elif mode == 'lag_center' or mode in TRUST or mode in PAIRED or mode in DUAL or mode in ORBIT or mode in BAND:
             default['MOVE'] = """double move=limit>threshold && s->d<0.
                         ? s->a*error/(1.-s->d) : error/s->a;"""
-        if mode in TRUST or mode in PAIRED or mode in DUAL or mode in ORBIT:
+        if mode in TRUST or mode in PAIRED or mode in DUAL or mode in ORBIT or mode in BAND:
             if mode == 'trust_linear':
                 confidence = "weight=removed/limit;"
             elif mode == 'trust_ratio':

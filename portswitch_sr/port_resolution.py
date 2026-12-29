@@ -11,7 +11,11 @@ TRUST = ('trust_linear', 'trust_square', 'trust_ratio', 'trust_joint')
 PAIRED = ('pair_mean', 'pair_power', 'pair_kcl', 'pair_clip')
 DUAL = ('dual_min', 'dual_gate', 'dual_joint', 'dual_state')
 ORBIT = ('orbit_fixed', 'orbit_flow', 'orbit_clear', 'orbit_ratio')
-LAG = (*TRUST, *PAIRED, *DUAL, *ORBIT, 'lag_equal', 'lag_center', 'lag_budget', 'lag_joint')
+BAND = ('band_move', 'band_inner', 'band_overlap', 'band_dual')
+# All of these require evidence from the last driven pair. The dual-only
+# band uses agreement of the two measurement paths without a gate predicate.
+SUPPORTED = (*ORBIT, 'band_move', 'band_inner', 'band_overlap')
+LAG = (*TRUST, *PAIRED, *DUAL, *ORBIT, *BAND, 'lag_equal', 'lag_center', 'lag_budget', 'lag_joint')
 METHODS = ('sign', 'spread', 'forward', 'reciprocal', *MODES, *JOINT, *SHUNT, *LAG)
 
 
@@ -100,6 +104,20 @@ def _orbit_support(mode, flip, last, v, branch, off, vf, radius, eta):
     positive = (last != 0.) & (v > drop) & (branch > knee)
     negative = (last != 0.) & (v < -drop) & (branch < -knee)
     return fixed & np.any(positive & negative[:, flip], axis=1)
+
+
+def _voltage_band(mode, shift, radius):
+    """Update the center and radius once for a displacement inside the band.
+
+    The largest symmetric interval about the new center contained in the
+    original interval has radius r - |shift|. Intersecting the original and
+    translated intervals instead moves the center by half the displacement.
+    """
+    if mode == 'band_move':
+        return shift, radius
+    if mode in ('band_overlap', 'band_dual'):
+        shift = .5*shift
+    return shift, np.maximum(0., radius-abs(shift))
 
 
 def _common_displacement(mode, first, second, radius, u, i, half):
@@ -209,9 +227,9 @@ def resolve(model, rails, voltage, current, vf, last, flip, branch, dual, rho, u
                         updated = np.clip(updated, lo, hi)
                     ri[mixed] += abs(updated-i[mixed])
                     i[mixed] = updated
-        if mode in DUAL or mode in ORBIT:
+        if mode in DUAL or mode in ORBIT or mode in BAND:
             mixed = (eta*rho > eps) & ~forward & ~inverse
-            if mode in ORBIT and mixed.any():
+            if mode in SUPPORTED and mixed.any():
                 mixed[mixed] = _orbit_support(
                     mode, flip, last[mixed], voltage[mixed], branch[mixed],
                     table[:, 0], vf[mixed], radius[mixed], eta[mixed])
@@ -228,7 +246,7 @@ def resolve(model, rails, voltage, current, vf, last, flip, branch, dual, rho, u
                 second = (v[:, p]-v[:, q])-(raw[:, p]-raw[:, q])
                 half = .5*abs(current[mixed]-dual[mixed])
                 policy = mode
-                if mode in ORBIT:
+                if mode in ORBIT or mode in BAND:
                     policy = 'dual_state' if mode == 'orbit_ratio' else 'dual_gate'
                 du, di = _common_displacement(
                     policy, first, second, radius[mixed], u[mixed], i[mixed], half)
@@ -236,8 +254,11 @@ def resolve(model, rails, voltage, current, vf, last, flip, branch, dual, rho, u
                     port = sum(w*(balanced[:, j]-balanced[:, k]) for j, k, w in weights)
                     change = .5*(port-dual[mixed])
                     di = np.where(du != 0., np.clip(change, -half, half), 0.)
+                if mode in BAND:
+                    du, radius[mixed] = _voltage_band(mode, du, radius[mixed])
+                else:
+                    radius[mixed] += abs(du)
                 u[mixed] += du
-                radius[mixed] += abs(du)
                 i[mixed] += di
                 ri[mixed] += abs(di)
         if mode in JOINT:

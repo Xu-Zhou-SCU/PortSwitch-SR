@@ -53,6 +53,93 @@
     </section>
     <noscript>请开启 JavaScript 以查看模型核验结果与项目进度。</noscript>
     <div id="notice" role="status"></div>
+    <section class="panel" id="round66" aria-labelledby="round66-title">
+      <div class="head">
+        <h2 id="round66-title">第 66 轮 · 电压区间修正消除了六次漏通</h2>
+        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run66.md">实验报告与复现 ↗</a>
+      </div>
+      <p class="key"><strong>TNPC 上轮新增的 6 次 X 漏通，本轮有 3 种方法全部修复。</strong> 同一电压修正曾同时移动区间中心、扩大半径，限幅后实际位移翻倍。保留原区间边界后，三个压力条件下的 S3、S4 都恢复导通。三次训练、两种方向和两种回放均复现。</p>
+      <p class="key">下表为完整开发集的 X 错误次数，每个方法共 3,096 项去重检查。同一栏出现多个数时，依次为本机、AMD、Intel。只有一组数字时，三次训练结果相同。</p>
+      <div id="round66-results">
+        <div class="series40-row">
+          <div><small>reciprocal</small><strong>Lab 56 重训</strong></div>
+          <div><small>TNPC 半精度偏差 3/16 X</small>9</div>
+          <div><small>TNPC 四位第 5 档 X</small>11</div>
+          <div><small>全部条件最坏 X</small>68</div>
+          <div><small>超限项</small>228</div>
+        </div>
+        <div class="series40-row">
+          <div><small>band_move</small><strong>只移中心</strong></div>
+          <div><small>TNPC 半精度偏差 3/16 X</small>9</div>
+          <div><small>TNPC 四位第 5 档 X</small>11</div>
+          <div><small>全部条件最坏 X</small>16</div>
+          <div><small>超限项</small>156</div>
+        </div>
+        <div class="series40-row">
+          <div><small>band_inner</small><strong>扣除位移</strong></div>
+          <div><small>TNPC 半精度偏差 3/16 X</small>9</div>
+          <div><small>TNPC 四位第 5 档 X</small>9、11、9</div>
+          <div><small>全部条件最坏 X</small>16</div>
+          <div><small>超限项</small>148</div>
+        </div>
+        <div class="series40-row">
+          <div><small>band_overlap</small><strong>取区间交集</strong></div>
+          <div><small>TNPC 半精度偏差 3/16 X</small>9</div>
+          <div><small>TNPC 四位第 5 档 X</small>11</div>
+          <div><small>全部条件最坏 X</small>16</div>
+          <div><small>超限项</small>156</div>
+        </div>
+        <div class="series40-row">
+          <div><small>band_dual</small><strong>无门极限制的交集</strong></div>
+          <div><small>TNPC 半精度偏差 3/16 X</small>8</div>
+          <div><small>TNPC 四位第 5 档 X</small>9</div>
+          <div><small>全部条件最坏 X</small>16</div>
+          <div><small>超限项</small>156</div>
+        </div>
+      </div>
+      <p class="key"><strong>本轮最少 148 项超限，上轮最少 168 项。仍保留 Lab 56。</strong> 扣除位移的方法在 TNPC 四位第 5 档出现跨平台差异，AMD 多漏通同一拍的两只器件。手工和论文拟合对照均判对。逐项替换历史量后，只有动态电流历史能改变这两次判断。区间交集法消除了上轮六次漏通，三次训练一致，但仍有 156 项超限。</p>
+      <p class="key">四种方法均未通过全部检查。原精度交叉验证 X / S 错误为 NPC 6 / 6、TNPC 2 / 2、ANPC 0 / 2。单独舍入电压或电流均未新增 X 错误。</p>
+      <p class="key">冻结基准在 NPC 真实 10 → 5 μs 迁移、原精度下 X、S 各错 5 次。单步和递推、原向与镜像映回均一致。低精度换算下 X 仍错 10 至 21 次。TNPC、ANPC 和储能 VSC 缺同对象真实第二步长，储能 VSC 的变门极测试仍未通过。</p>
+      <p class="key"><a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-lab56-preview">Windows x64 研究预览 56 ↗</a>　已复验离线训练、导出和双击界面，建议使用原精度输入。</p>
+      <details class="key">
+        <summary>下载区间边界、导通路径、历史分解和迁移结果</summary>
+        <a class="study" href="run66-bands.csv" download>电压区间的变化 ↓</a>
+        <a class="study" href="run66-paths.csv" download>对称门极与实际导通 ↓</a>
+        <a class="study" href="run66-history.csv" download>当拍与历史分解 ↓</a>
+        <a class="study" href="run66-projection.csv" download>端口投影误差 ↓</a>
+        <a class="study" href="run66-sensors.csv" download>电压与电流分开舍入 ↓</a>
+        <a class="study" href="run66-sensor-origins.csv" download>联合舍入新增错误 ↓</a>
+        <a class="study" href="run66-sensor-devices.csv" download>分量逐器件 ↓</a>
+        <a class="study" href="run66-sensor-checks.csv" download>分量复核 ↓</a>
+        <a class="study" href="run66-frozen-units.csv" download>冻结后单位换算 ↓</a>
+        <a class="study" href="run66-frozen-unit-devices.csv" download>冻结换算逐器件 ↓</a>
+        <a class="study" href="run66-frozen-unit-checks.csv" download>冻结换算复核 ↓</a>
+        <a class="study" href="run66.csv" download>完整评估 ↓</a>
+        <a class="study" href="run66-devices.csv" download>评估逐器件 ↓</a>
+        <a class="study" href="run66-checks.csv" download>模型和预测 ↓</a>
+        <a class="study" href="run66-reference.csv" download>手工与论文 ↓</a>
+        <a class="study" href="run66-fractions.csv" download>开发测量偏差 ↓</a>
+        <a class="study" href="run66-fraction-devices.csv" download>开发偏差逐器件 ↓</a>
+        <a class="study" href="run66-fraction-checks.csv" download>开发偏差复核 ↓</a>
+        <a class="study" href="run66-held.csv" download>冻结后追加验证 ↓</a>
+        <a class="study" href="run66-held-devices.csv" download>追加逐器件 ↓</a>
+        <a class="study" href="run66-held-checks.csv" download>追加复核 ↓</a>
+        <a class="study" href="run66-margins.csv" download>电压裕量 ↓</a>
+        <a class="study" href="run66-fine.csv" download>小幅偏差 ↓</a>
+        <a class="study" href="run66-coverage.csv" download>修正生效次数 ↓</a>
+        <a class="study" href="run66-controls.csv" download>开发对照 ↓</a>
+        <a class="study" href="run66-control-devices.csv" download>开发逐器件 ↓</a>
+        <a class="study" href="run66-units.csv" download>换算单位 ↓</a>
+        <a class="study" href="run66-unit-devices.csv" download>换算逐器件 ↓</a>
+        <a class="study" href="run66-unit-checks.csv" download>换算复核 ↓</a>
+        <a class="study" href="run66-shunt.csv" download>并联电导与记忆 ↓</a>
+        <a class="study" href="run66-lags.csv" download>两拍电流历史 ↓</a>
+        <a class="study" href="run66-interior.csv" download>中间幅度开发偏差 ↓</a>
+        <a class="study" href="run66-interior-devices.csv" download>中间幅度开发逐器件 ↓</a>
+        <a class="study" href="run66-interior-checks.csv" download>中间幅度开发复验 ↓</a>
+        <a class="study" href="run66.json" download>计时与运算图 ↓</a>
+      </details>
+    </section>
     <section class="panel" id="round65" aria-labelledby="round65-title">
       <div class="head">
         <h2 id="round65-title">第 65 轮 · 对称门极下的实际导通路径</h2>
