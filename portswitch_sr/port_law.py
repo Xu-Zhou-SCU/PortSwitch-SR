@@ -6,6 +6,7 @@ All modes share the same network and mirrored orientation.
 """
 from itertools import combinations, product
 
+import math
 import numpy as np
 
 from .mirror import augment, reversal
@@ -298,7 +299,9 @@ def _memory(I, u, law, scale, signal, last, radius=None, smooth=False, observer=
     g = 0.
     from .port_resolution import BAND, DUAL, LAG, ORBIT, PAIRED, SHUNT, TRUST
     trust = (observer in TRUST or observer in PAIRED or observer in DUAL
-             or observer in ORBIT or observer in BAND)
+             or observer in ORBIT or observer in BAND or observer == 'budget_clip')
+    pair = observer == 'budget_pair'
+    limit_gain = observer in ('budget_span', 'budget_clip')
     controlled = observer in SHUNT
     lag = observer in LAG
     joint = observer == 'lag_joint'
@@ -357,6 +360,13 @@ def _memory(I, u, law, scale, signal, last, radius=None, smooth=False, observer=
                         coefficient = a+d if wide and shared else a
                         move = (a*error/(1.-d) if wide and center
                                 else error/coefficient)
+                        if wide and pair:
+                            # Minimum norm correction to a*j1 + d*j2, clipped
+                            # independently by each completed measurement.
+                            norm = a*a+d*d
+                            move = a*error/norm
+                            bound2 = g*radius[k-2]
+                            lag2 = max(-bound2, min(bound2, d*error/norm))
                         taper = 1.-bound/radius[k-1]
                         shift = max(-limit, min(limit, move))
                         if wide and trust:
@@ -373,6 +383,11 @@ def _memory(I, u, law, scale, signal, last, radius=None, smooth=False, observer=
                             base = max(-limit, min(limit, error/a))
                             shift = base+weight*(shift-base)
                         shift *= taper
+                        if wide and observer == 'budget_lag':
+                            error -= a*weight*shift
+                        if wide and pair:
+                            # The second lag expires after this observation.
+                            error -= a*shift+d*(weight*taper*lag2)
                         if wide and observer == 'trust_joint':
                             error -= coefficient*weight*shift
                         older += shift
@@ -387,6 +402,15 @@ def _memory(I, u, law, scale, signal, last, radius=None, smooth=False, observer=
                         span = bound+abs(a)*radius[k-1]+abs(d)*radius[k-2]
                         if g*span > threshold:
                             cut = max(cut, span)
+                    if limit_gain and smooth and radius is not None:
+                        # Only prior voltages contribute here. The current
+                        # interval has already been charged by clipping ut.
+                        width = g*(abs(a)*radius[k-1]+abs(d)*radius[k-2])
+                        if width > threshold:
+                            if observer == 'budget_span':
+                                error *= threshold/width
+                            else:
+                                error = math.copysign(max(0., abs(error)-width), error)
                     if abs(du) > cut:
                         change = error / du
                         if abs(change) < .5*g:
@@ -643,7 +667,8 @@ def main():
                                                     'pair_mean', 'pair_power', 'pair_kcl', 'pair_clip',
                                                     'dual_min', 'dual_gate', 'dual_joint', 'dual_state',
                                                     'orbit_fixed', 'orbit_flow', 'orbit_clear', 'orbit_ratio',
-                                                    'band_move', 'band_inner', 'band_overlap', 'band_dual'),
+                                                    'band_move', 'band_inner', 'band_overlap', 'band_dual',
+                                                    'budget_lag', 'budget_pair', 'budget_span', 'budget_clip'),
                           help='Fit a guarded residual and attach a dual measurement observer')
     residual.add_argument('--edge', choices=('edge', 'guard', 'soft', 'bounded'),
                        help='Experimental paired residual after a gate transition')

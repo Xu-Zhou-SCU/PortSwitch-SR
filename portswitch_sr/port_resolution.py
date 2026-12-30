@@ -11,11 +11,12 @@ TRUST = ('trust_linear', 'trust_square', 'trust_ratio', 'trust_joint')
 PAIRED = ('pair_mean', 'pair_power', 'pair_kcl', 'pair_clip')
 DUAL = ('dual_min', 'dual_gate', 'dual_joint', 'dual_state')
 ORBIT = ('orbit_fixed', 'orbit_flow', 'orbit_clear', 'orbit_ratio')
-BAND = ('band_move', 'band_inner', 'band_overlap', 'band_dual')
+BUDGET = ('budget_lag', 'budget_pair', 'budget_span')
+BAND = (*BUDGET, 'band_move', 'band_inner', 'band_overlap', 'band_dual')
 # All of these require evidence from the last driven pair. The dual-only
 # band uses agreement of the two measurement paths without a gate predicate.
-SUPPORTED = (*ORBIT, 'band_move', 'band_inner', 'band_overlap')
-LAG = (*TRUST, *PAIRED, *DUAL, *ORBIT, *BAND, 'lag_equal', 'lag_center', 'lag_budget', 'lag_joint')
+SUPPORTED = (*ORBIT, *BUDGET, 'band_move', 'band_inner', 'band_overlap')
+LAG = ('budget_clip', *TRUST, *PAIRED, *DUAL, *ORBIT, *BAND, 'lag_equal', 'lag_center', 'lag_budget', 'lag_joint')
 METHODS = ('sign', 'spread', 'forward', 'reciprocal', *MODES, *JOINT, *SHUNT, *LAG)
 
 

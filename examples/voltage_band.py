@@ -59,8 +59,8 @@ def limits(model, x, flip):
 
 
 def summarize(model, x):
-    if model.get('resolution') not in (*BAND, 'orbit_flow'):
-        raise ValueError('Expected a paired voltage band or orbit_flow observer')
+    if model.get('resolution') not in (*BAND, 'orbit_flow', 'budget_clip'):
+        raise ValueError('Expected a paired voltage band, orbit_flow or budget_clip observer')
     idx, sign, flip = reversal(model['names'], model['channels'], model['symmetries'])
     a = limits(model, x, flip)
     b = limits(model, x[:, idx]*sign, flip)

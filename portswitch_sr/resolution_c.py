@@ -347,10 +347,10 @@ def emit(model, weights, numbers, dual):
                         && fabs(s->a+s->d)>=.5*fabs(s->a);
                     double coefficient=shared?s->a+s->d:s->a;
                     double move=error/coefficient;"""
-        elif mode == 'lag_center' or mode in TRUST or mode in PAIRED or mode in DUAL or mode in ORBIT or mode in BAND:
+        elif mode == 'lag_center' or mode in TRUST or mode in PAIRED or mode in DUAL or mode in ORBIT or mode in BAND or mode == 'budget_clip':
             default['MOVE'] = """double move=limit>threshold && s->d<0.
                         ? s->a*error/(1.-s->d) : error/s->a;"""
-        if mode in TRUST or mode in PAIRED or mode in DUAL or mode in ORBIT or mode in BAND:
+        if mode in TRUST or mode in PAIRED or mode in DUAL or mode in ORBIT or mode in BAND or mode == 'budget_clip':
             if mode == 'trust_linear':
                 confidence = "weight=removed/limit;"
             elif mode == 'trust_ratio':
@@ -377,9 +377,31 @@ def emit(model, weights, numbers, dual):
             default['CORRECT'] = f"""double applied=move*(1.-radius/s->previous_radius);
                     older+=applied;
                     if (limit>threshold) error-={coefficient}*applied;"""
-        if mode == 'lag_joint':
+        if mode == 'budget_lag':
+            default['CORRECT'] += """
+                    if (limit>threshold) error-=s->a*weight*move;"""
+        if mode == 'budget_pair':
+            default['MOVE'] = """double move=error/s->a, lag2=0.;
+                    if (limit>threshold) {
+                        double norm=s->a*s->a+s->d*s->d;
+                        double bound2=g*s->older_radius;
+                        move=s->a*error/norm;
+                        lag2=s->d*error/norm;
+                        lag2=lag2>bound2 ? bound2 : (lag2 < -bound2 ? -bound2 : lag2);
+                    }"""
+            default['CORRECT'] += """
+                    if (limit>threshold) error-=s->a*move+s->d*(weight*taper*lag2);"""
+        if mode in ('lag_joint', 'budget_pair', 'budget_span', 'budget_clip'):
             state += '    double older_radius;\n'
             default['LAG_RADIUS'] = 's->older_radius=s->previous_radius;\n    '
+        if mode in ('budget_span', 'budget_clip'):
+            update = ('error*=threshold/width;' if mode == 'budget_span'
+                      else 'error=copysign(fmax(0.,fabs(error)-width),error);')
+            default['EXCITATION'] = """
+                double width=g*(fabs(s->a)*s->previous_radius+fabs(s->d)*s->older_radius);
+                if (PS_SMOOTH && width>threshold) """ + update + """
+                """ + default['EXCITATION']
+        if mode == 'lag_joint':
             default['EXCITATION'] = """double cut=.5*ps_max(fabs(u),ps_max(fabs(up),fabs(s->upp)));
                 double span=radius+fabs(s->a)*s->previous_radius+fabs(s->d)*s->older_radius;
                 if (g*span>threshold) cut=ps_max(cut,span);

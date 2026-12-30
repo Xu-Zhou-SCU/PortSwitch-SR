@@ -204,6 +204,31 @@ class PortLaw(unittest.TestCase):
             if isinstance(observed[-1], tuple):
                 self.assertFalse(observed[-1][-1].any())
 
+    def test_conductance_after_history_projection(self):
+        law = np.array([.1, .7, .1, -.1, 0.])
+        u = np.array([0., .1, .005])
+        i = np.array([0., 1., .076])
+        gates = np.ones((3, 2))
+        r = np.array([.01, .01, 0.])
+        e, du = .010, -.055
+        for mode, residual in [('budget_lag', e*(1.-.7*.7/1.1)),
+                               ('budget_pair', 0.),
+                               ('budget_span', e*.001/(9.9*.008)),
+                               ('budget_clip', 0.)]:
+            _, g = _memory(i, u, law, 1., 1., gates, r, True, mode)
+            self.assertAlmostEqual(g[2], 9.9+residual/du, msg=mode)
+
+    def test_second_lag_respects_its_own_interval(self):
+        law = np.array([.1, .7, .1, -.1, 0.])
+        u = np.array([0., .1, .005])
+        i = np.array([0., 1., .076])
+        gates = np.ones((3, 2))
+        for radius in (0., .0001, .01):
+            r = np.array([radius, .01, 0.])
+            _, g = _memory(i, u, law, 1., 1., gates, r, True, 'budget_pair')
+            unexplained = .010*(1.-.49/.5)-.1*min(9.9*radius, .010*.1/.5)
+            self.assertAlmostEqual(g[2], 9.9-unexplained/.055)
+
     def test_voltage_band_endpoints(self):
         from portswitch_sr.port_resolution import _voltage_band
         radius = np.array([0., 1., 1., 1., 1.])
