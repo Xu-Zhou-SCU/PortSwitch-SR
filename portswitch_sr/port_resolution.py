@@ -11,7 +11,8 @@ TRUST = ('trust_linear', 'trust_square', 'trust_ratio', 'trust_joint')
 PAIRED = ('pair_mean', 'pair_power', 'pair_kcl', 'pair_clip')
 DUAL = ('dual_min', 'dual_gate', 'dual_joint', 'dual_state')
 ORBIT = ('orbit_fixed', 'orbit_flow', 'orbit_clear', 'orbit_ratio')
-BUDGET = ('budget_lag', 'budget_pair', 'budget_span')
+RAIL = ('rail_joint', 'rail_odd', 'rail_even', 'rail_concord')
+BUDGET = (*RAIL, 'budget_lag', 'budget_pair', 'budget_span')
 BAND = (*BUDGET, 'band_move', 'band_inner', 'band_overlap', 'band_dual')
 # All of these require evidence from the last driven pair. The dual-only
 # band uses agreement of the two measurement paths without a gate predicate.
@@ -166,7 +167,37 @@ def _limited(mode, delta, half):
     raise ValueError("Unknown bounded current estimator")
 
 
-def resolve(model, rails, voltage, current, vf, last, flip, branch, dual, rho, u, radius):
+def _rail_update(mode, ep, en, cost, top_cost, bottom_cost, u, radius):
+    """Fuse completed loop residuals in reflection-even and odd coordinates.
+
+    The even part shifts both rails without entering current history.
+    A differential shift consumes part of the port voltage interval and
+    enters the same recurrence as the lower-cancellation path voltage.
+    """
+    if mode == 'rail_concord':
+        # Remove the part that either path alone would contradict.
+        common = np.copysign(np.minimum(abs(ep), abs(en)), ep)
+        alike = (ep > 0.) == (en > 0.)
+        even = np.where(alike, .5*common, 0.)
+        odd = np.where(alike, 0., common)
+    else:
+        even = np.zeros_like(ep) if mode == 'rail_odd' else .25*(ep+en)
+        if mode == 'rail_even':
+            return even, np.zeros_like(ep)
+        odd = .5*(ep-en)
+    # Normalize before squaring. Zero path cost has zero leverage.
+    peak = np.maximum(cost, np.maximum(top_cost, bottom_cost))
+    def relative(x):
+        return np.divide(x, peak, out=np.zeros_like(peak), where=peak > 0.)
+    a, t, b = relative(cost), relative(top_cost), relative(bottom_cost)
+    den = a*a+.25*(t*t+b*b)
+    w = np.divide(a*a, den, out=np.zeros_like(den), where=den > 0.)
+    bound = np.minimum(radius, .5*abs(u))
+    return even, np.clip(w*odd, -bound, bound)
+
+
+def resolve(model, rails, voltage, current, vf, last, flip, branch, dual, rho, u, radius, *,
+            rail_offset=None):
     """Compare relative loop disagreement and KCL disagreement on the prefix.
 
     Use a complementary measurement only if its disagreement is smaller
@@ -262,6 +293,29 @@ def resolve(model, rails, voltage, current, vf, last, flip, branch, dual, rho, u
                 u[mixed] += du
                 i[mixed] += di
                 ri[mixed] += abs(di)
+        if mode in RAIL:
+            mixed = (eta*rho > eps) & ~forward & ~inverse
+            if mixed.any():
+                raw = voltage[mixed]
+                j, k = model['balance']['pair']
+                cost = np.minimum(abs(raw[:, j])+abs(raw[:, k]),
+                                  abs(raw[:, flip[k]])+abs(raw[:, flip[j]]))
+                p, n = rails[mixed].T
+                top, bottom = np.zeros_like(p), np.zeros_like(n)
+                ct, cb = abs(p), abs(n)
+                for ch in model['network']['path']:
+                    top += raw[:, ch]
+                    bottom += raw[:, flip[ch]]
+                    ct += abs(raw[:, ch])
+                    cb += abs(raw[:, flip[ch]])
+                port = u[mixed]
+                even, odd = _rail_update(mode, p-(top+port), n-(bottom-port),
+                                         cost, ct, cb, port, radius[mixed])
+                if rail_offset is not None:
+                    rail_offset[mixed] = even
+                if mode != 'rail_even':
+                    u[mixed] += odd
+                    radius[mixed] = np.maximum(0., radius[mixed]-abs(odd))
         if mode in JOINT:
             # Both measurement groups contribute only when neither dominates.
             mixed = (eta*rho > eps) & ~forward & ~inverse

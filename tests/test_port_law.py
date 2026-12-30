@@ -229,6 +229,36 @@ class PortLaw(unittest.TestCase):
             unexplained = .010*(1.-.49/.5)-.1*min(9.9*radius, .010*.1/.5)
             self.assertAlmostEqual(g[2], 9.9-unexplained/.055)
 
+    def test_rail_reflection_and_limits(self):
+        from portswitch_sr.port_resolution import RAIL, _rail_update
+        ep = np.array([1., 0., -2., -3., 1.])
+        en = np.array([-2., 3., -1., 2., 0.])
+        r = np.array([0., 1., 2., .5, 1.])
+        u = np.array([.25, -.5, 1., -1., 0.])
+        for mode in RAIL:
+            even, odd = _rail_update(mode, ep, en, r, abs(ep), abs(en), u, r)
+            a, b = _rail_update(mode, en, ep, r, abs(en), abs(ep), -u, r)
+            np.testing.assert_array_equal(a, even)
+            np.testing.assert_array_equal(b, -odd)
+            self.assertTrue((abs(odd) <= np.minimum(r, .5*abs(u))).all())
+
+    def test_rail_measurement_cost_and_parity(self):
+        from portswitch_sr.port_resolution import _rail_update
+        x = np.array([0., 1., 1.])
+        p, n = np.array([0., 1., 1.]), np.array([0., 1., -1.])
+        for mode in ('rail_joint', 'rail_even', 'rail_odd', 'rail_concord'):
+            even, odd = _rail_update(mode, p, n, x, x, x, 2*x, x)
+            np.testing.assert_allclose(even, [0., 0. if mode == 'rail_odd' else .5, 0.])
+            np.testing.assert_allclose(odd, [0., 0., 0. if mode == 'rail_even' else 2./3.])
+
+    def test_concord_does_not_exceed_weaker_path(self):
+        from portswitch_sr.port_resolution import _rail_update
+        x = np.ones(4)
+        even, odd = _rail_update('rail_concord', 2*x, np.array([.2, -.2, 0., -3.]),
+                                 x, x, x, x, x)
+        np.testing.assert_allclose(even, [.1, 0., 0., 0.])
+        np.testing.assert_allclose(odd, [0., .2*2./3., 0., .5])
+
     def test_voltage_band_endpoints(self):
         from portswitch_sr.port_resolution import _voltage_band
         radius = np.array([0., 1., 1., 1., 1.])

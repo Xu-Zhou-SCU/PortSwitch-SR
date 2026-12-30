@@ -1,5 +1,5 @@
 """C99 emission for the optional paired measurement observer."""
-from .port_resolution import (BAND, DUAL, ORBIT, PAIRED, TRUST, JOINT, LAG, LOCAL,
+from .port_resolution import (BAND, RAIL, DUAL, ORBIT, PAIRED, TRUST, JOINT, LAG, LOCAL,
                               MODES, ROBUST, SHUNT, SIGNED, SUPPORTED, slopes)
 
 
@@ -265,6 +265,39 @@ def emit(model, weights, numbers, dual):
             u+=du; radius+=fabs(du); i+=di; ri+=fabs(di);"""
         if mode in SUPPORTED:
             code += """
+            }"""
+        code += """
+        }
+"""
+    if mode in RAIL:
+        code += """
+        if (t.eta*t.rho>DBL_EPSILON
+                && !(t.eta*t.eta>ps_max(t.rho,DBL_EPSILON))
+                && !(t.rho*t.rho>ps_max(t.eta,DBL_EPSILON))) {
+            double ep=p-(top+u), en=n-(bottom-u);"""
+        if mode == 'rail_concord':
+            code += """
+            double common=copysign(fmin(fabs(ep),fabs(en)),ep);
+            int alike=(ep>0.)==(en>0.);
+            double even=alike ? .5*common : 0., odd=alike ? 0. : common;"""
+        else:
+            if mode != 'rail_odd':
+                code += "\n            double even=.25*(ep+en);"
+            if mode != 'rail_even':
+                code += "\n            double odd=.5*(ep-en);"
+        if mode != 'rail_odd':
+            code += "\n            top+=even; bottom+=even;"
+        if mode != 'rail_even':
+            code += """
+            int l=ps_flip[PS_K], r=ps_flip[PS_J];
+            double cost=fmin(fabs(raw[PS_J])+fabs(raw[PS_K]),fabs(raw[l])+fabs(raw[r]));
+            double peak=ps_max(cost,ps_max(ct,cb));
+            if (peak>0.) {
+                double a=cost/peak, b=ct/peak, c=cb/peak;
+                double w=a*a/(a*a+.25*(b*b+c*c));
+                double bound=fmin(radius,.5*fabs(u));
+                double shift=fmax(-bound,fmin(w*odd,bound));
+                u+=shift; radius=fmax(0.,radius-fabs(shift));
             }"""
         code += """
         }

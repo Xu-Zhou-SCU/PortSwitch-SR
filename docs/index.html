@@ -53,6 +53,93 @@
     </section>
     <noscript>请开启 JavaScript 以查看模型核验结果与项目进度。</noscript>
     <div id="notice" role="status"></div>
+    <section class="panel" id="round68" aria-labelledby="round68-title">
+      <div class="head">
+        <h2 id="round68-title">第 68 轮 · 端口电压对称性与跨平台复现</h2>
+        <a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/blob/main/docs/run68.md">实验报告与复现 ↗</a>
+      </div>
+      <p class="key"><strong>同样的训练矩阵，三台机器给出了不同的二阶电流递推系数。</strong> 使用固定顺序求和与两次正交化后，9 组矩阵的系数和残差在三轮计算中逐位一致。这项诊断未接入模型搜索，完整模型的跨平台一致性仍待验证。</p>
+      <p class="key">每种方法分别核对 3,096 项开发结果。每项统计所有工况和器件的 X 错误次数，10 次起计为超限。同一格内多个数字依次为本机、AMD、Intel 的结果。</p>
+      <div id="round68-results">
+        <div class="series40-row">
+          <div><small>reciprocal</small><strong>Lab 56 重训</strong></div>
+          <div><small>TNPC 四位第 5 档 X</small>11</div>
+          <div><small>NPC 半精度第 6 档 X</small>16</div>
+          <div><small>全部条件最坏 X</small>68</div>
+          <div><small>超限项</small>228</div>
+        </div>
+        <div class="series40-row">
+          <div><small>rail_joint</small><strong>共模与差模联合修正</strong></div>
+          <div><small>TNPC 四位第 5 档 X</small>10</div>
+          <div><small>NPC 半精度第 6 档 X</small>16</div>
+          <div><small>全部条件最坏 X</small>16</div>
+          <div><small>超限项</small>240</div>
+        </div>
+        <div class="series40-row">
+          <div><small>rail_odd</small><strong>仅差模修正</strong></div>
+          <div><small>TNPC 四位第 5 档 X</small>10</div>
+          <div><small>NPC 半精度第 6 档 X</small>16</div>
+          <div><small>全部条件最坏 X</small>16</div>
+          <div><small>超限项</small>240</div>
+        </div>
+        <div class="series40-row">
+          <div><small>rail_even</small><strong>仅共模修正</strong></div>
+          <div><small>TNPC 四位第 5 档 X</small>9、11、9</div>
+          <div><small>NPC 半精度第 6 档 X</small>16</div>
+          <div><small>全部条件最坏 X</small>16</div>
+          <div><small>超限项</small>160</div>
+        </div>
+        <div class="series40-row">
+          <div><small>rail_concord</small><strong>双路径同向支持</strong></div>
+          <div><small>TNPC 四位第 5 档 X</small>10</div>
+          <div><small>NPC 半精度第 6 档 X</small>16</div>
+          <div><small>全部条件最坏 X</small>16</div>
+          <div><small>超限项</small>168</div>
+        </div>
+      </div>
+      <p class="key">共模和差模一起校正后，TNPC 四位第 5 档在三台机器上都修复了原来有分歧的两次漏通，却在另一处新增一次 S1 漏通，整组仍错 10 次。仅修正共模有 160 项超限，上一轮最好为 148 项。</p>
+      <p class="key"><strong>四个候选均未通过，保留 Lab 56。</strong> 原精度交叉验证 X / S 错误为 NPC 6 / 6、TNPC 2 / 2、ANPC 0 / 2。原精度留出为 NPC 1 / 1、TNPC 1 / 1、ANPC 0 / 1。</p>
+      <p class="key">同一冻结基准从 10 μs 迁移到真实 5 μs。NPC 原精度下 X 误通 2 次、漏通 3 次，S 错 5 次。手工与论文拟合对照单步分别为 1,495 / 3,679、1,495 / 3,679。低精度换算时基准 X 仍错 10 至 21 次。TNPC、ANPC、储能 VSC 仍缺同对象第二步长。储能 VSC 变门极检查未通过。</p>
+      <p class="key"><a class="study" href="https://github.com/Xu-Zhou-SCU/PortSwitch-SR/releases/tag/v0.2.0-lab56-preview">Windows x64 研究预览 56 ↗</a>　双击界面、离线训练和导出已复验。</p>
+      <details class="key">
+        <summary>下载误通与漏通统计、逐器件对照、镜像和真实跨步长结果</summary>
+        <a class="study" href="run68-relative.csv" download>共模与差模校正结果 ↓</a>
+        <a class="study" href="run68-paths.csv" download>对称门极与实际导通 ↓</a>
+        <a class="study" href="run68-matched.csv" download>同机交错计时 ↓</a>
+        <a class="study" href="run68-reductions.csv" download>跨平台训练矩阵复核 ↓</a>
+        <a class="study" href="run68-sensors.csv" download>电压与电流分开舍入 ↓</a>
+        <a class="study" href="run68-control-checks.csv" download>开发折预测哈希 ↓</a>
+        <a class="study" href="run68-sensor-devices.csv" download>分量逐器件 ↓</a>
+        <a class="study" href="run68-sensor-checks.csv" download>分量复核 ↓</a>
+        <a class="study" href="run68-frozen-units.csv" download>冻结后单位换算 ↓</a>
+        <a class="study" href="run68-frozen-unit-devices.csv" download>冻结换算逐器件 ↓</a>
+        <a class="study" href="run68-frozen-unit-checks.csv" download>冻结换算复核 ↓</a>
+        <a class="study" href="run68.csv" download>完整评估 ↓</a>
+        <a class="study" href="run68-devices.csv" download>评估逐器件 ↓</a>
+        <a class="study" href="run68-checks.csv" download>模型和预测 ↓</a>
+        <a class="study" href="run68-reference.csv" download>手工与论文 ↓</a>
+        <a class="study" href="run68-fractions.csv" download>开发测量偏差 ↓</a>
+        <a class="study" href="run68-fraction-devices.csv" download>开发偏差逐器件 ↓</a>
+        <a class="study" href="run68-fraction-checks.csv" download>开发偏差复核 ↓</a>
+        <a class="study" href="run68-held.csv" download>冻结后追加验证 ↓</a>
+        <a class="study" href="run68-held-devices.csv" download>追加逐器件 ↓</a>
+        <a class="study" href="run68-held-checks.csv" download>追加复核 ↓</a>
+        <a class="study" href="run68-margins.csv" download>电压裕量 ↓</a>
+        <a class="study" href="run68-fine.csv" download>小幅偏差 ↓</a>
+        <a class="study" href="run68-coverage.csv" download>修正生效次数 ↓</a>
+        <a class="study" href="run68-controls.csv" download>开发对照 ↓</a>
+        <a class="study" href="run68-control-devices.csv" download>开发逐器件 ↓</a>
+        <a class="study" href="run68-units.csv" download>换算单位 ↓</a>
+        <a class="study" href="run68-unit-devices.csv" download>换算逐器件 ↓</a>
+        <a class="study" href="run68-unit-checks.csv" download>换算复核 ↓</a>
+        <a class="study" href="run68-shunt.csv" download>并联电导与记忆 ↓</a>
+        <a class="study" href="run68-lags.csv" download>两拍电流历史 ↓</a>
+        <a class="study" href="run68-interior.csv" download>中间幅度开发偏差 ↓</a>
+        <a class="study" href="run68-interior-devices.csv" download>中间幅度开发逐器件 ↓</a>
+        <a class="study" href="run68-interior-checks.csv" download>中间幅度开发复验 ↓</a>
+        <a class="study" href="run68.json" download>计时与运算图 ↓</a>
+      </details>
+    </section>
     <section class="panel" id="round67" aria-labelledby="round67-title">
       <div class="head">
         <h2 id="round67-title">第 67 轮 · 动态电流与并联电导的联合修正</h2>

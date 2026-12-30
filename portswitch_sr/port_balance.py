@@ -56,7 +56,7 @@ def checked(model, flip):
     return canonical
 
 
-def observe(model, x, rails, v, i, flip, *, resolve_inputs=None):
+def observe(model, x, rails, v, i, flip, *, resolve_inputs=None, rail_offset=None):
     """Choose the lower cancellation path, pooling ties without a direction bias."""
     cfg = checked(model, flip)
     j, k = cfg['pair']
@@ -96,7 +96,8 @@ def observe(model, x, rails, v, i, flip, *, resolve_inputs=None):
     if resolve_inputs is not None:
         from .port_resolution import resolve
         vf, last = resolve_inputs
-        return resolve(model, rails, v, i, vf, last, flip, branch, dual, rho, u, radius)
+        return resolve(model, rails, v, i, vf, last, flip, branch, dual, rho, u, radius,
+                       rail_offset=rail_offset)
     return .5*(i+dual), u, radius, branch if cfg['mode'] == 'signed' else None
 
 

@@ -539,12 +539,16 @@ def predict(model, x, dt, diagnostics=False):
         raise ValueError("Invalid gates or forward drops")
     if not np.array_equal(last[1:], gates[:-1]):
         raise ValueError("Reset at trajectory boundaries and provide contiguous gate history")
-    radius = branch = ri = None
+    radius = branch = ri = rail_offset = None
     if 'balance' in model:
         from .port_balance import observe, prior_signs
         if 'resolution' in model:
-            I, u, radius, branch, v, ri = observe(model, x, rails, v, I, flip,
-                                                  resolve_inputs=(vf, last))
+            from .port_resolution import RAIL
+            if model['resolution'] in RAIL and model['resolution'] != 'rail_odd':
+                rail_offset = np.zeros_like(I)
+            I, u, radius, branch, v, ri = observe(
+                model, x, rails, v, I, flip, resolve_inputs=(vf, last),
+                rail_offset=rail_offset)
         else:
             I, u, radius, branch = observe(model, x, rails, v, I, flip)
     else:
@@ -563,8 +567,12 @@ def predict(model, x, dt, diagnostics=False):
     steady = (gates == last).all(axis=1)
     if mode in ('rails', 'joint'):
         path = model['network']['path']
-        rails = np.column_stack((v[:, path].sum(axis=1) + u,
-                                 v[:, flip[path]].sum(axis=1) - u))
+        top = v[:, path].sum(axis=1)
+        bottom = v[:, flip[path]].sum(axis=1)
+        if rail_offset is not None:
+            top += rail_offset
+            bottom += rail_offset
+        rails = np.column_stack((top + u, bottom - u))
     corr = model['correction']
     if corr:
         margin, eligible, edge = _reverse(v, vf, gates, last)
@@ -668,7 +676,8 @@ def main():
                                                     'dual_min', 'dual_gate', 'dual_joint', 'dual_state',
                                                     'orbit_fixed', 'orbit_flow', 'orbit_clear', 'orbit_ratio',
                                                     'band_move', 'band_inner', 'band_overlap', 'band_dual',
-                                                    'budget_lag', 'budget_pair', 'budget_span', 'budget_clip'),
+                                                    'budget_lag', 'budget_pair', 'budget_span', 'budget_clip',
+                                                    'rail_joint', 'rail_odd', 'rail_even', 'rail_concord'),
                           help='Fit a guarded residual and attach a dual measurement observer')
     residual.add_argument('--edge', choices=('edge', 'guard', 'soft', 'bounded'),
                        help='Experimental paired residual after a gate transition')
